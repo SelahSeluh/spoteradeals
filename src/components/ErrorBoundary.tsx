@@ -35,6 +35,10 @@ export class ErrorBoundary extends React.Component<Props, State> {
   };
 
   private handleRetry = () => {
+    if (/chunk|dynamically imported module|importing a module|module script/i.test(this.state.error?.message || '')) {
+      window.location.reload();
+      return;
+    }
     this.setState({ hasError: false, error: null });
   };
 
