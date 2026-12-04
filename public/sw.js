@@ -50,7 +50,7 @@ self.addEventListener('fetch', (event) => {
   if (event.request.mode === 'navigate' || event.request.headers.get('accept')?.includes('text/html')) {
     event.respondWith(
       fetch(event.request).catch(() => {
-        return caches.match('/index.html') || fetch(event.request);
+        return new Response('<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>SpoteraDeals offline</title><h1>You are offline</h1><p>Reconnect and reload this page to continue.</p><a href="/">Try again</a></html>', {status:503, headers:{'Content-Type':'text/html; charset=utf-8'}});
       })
     );
     return;
