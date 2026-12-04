@@ -627,12 +627,15 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       if (s === 'membership' || s === 'vip' || s === 'vip-pass' || s === 'passport') return 'membership';
       if (s === 'rewards' || s === 'points') return 'rewards';
       if (s === 'search') return 'search';
+      if (s === 'login') return 'auth';
       if (s === 'booking/confirm' || s === 'booking-confirm' || s === 'booking_confirm') return 'booking-confirm';
       if (['deals','dubai','abu-dhabi','dining'].includes(s)) return 'explore';
       if (s === 'favorites' || s === 'saved') return 'wishlist';
       const validViews: ViewMode[] = [
         'home',
         'explore',
+        'family',
+        'requests',
         'categories',
         'deal-detail',
         'business-detail',
@@ -668,7 +671,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     if (locationView === 'admin') return 'admin';
     // Explicit public URLs must be accessible without an account; private actions still require auth.
     const explicitPublicUrl = Boolean(window.location.hash || window.location.pathname !== '/');
-    if (explicitPublicUrl && ['home','explore','deal-detail','about','faq','contact','privacy','terms','categories','search'].includes(locationView)) return locationView;
+    if (explicitPublicUrl && ['home','explore','family','deal-detail','about','faq','contact','privacy','terms','categories','search'].includes(locationView)) return locationView;
     if (initialAuthUser) return locationView || 'home';
     if (safeSessionStorage.getItem('paper_guest_entered') === 'true') return locationView;
     return 'auth';
@@ -982,7 +985,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   useEffect(() => {
     const handleLocationChange = () => {
       const matched = parseViewFromLocation();
-      const publicLocation = ['home','explore','deal-detail','about','faq','contact','privacy','terms','categories','search'].includes(matched) && Boolean(window.location.hash || window.location.pathname !== '/');
+      const publicLocation = ['home','explore','family','deal-detail','about','faq','contact','privacy','terms','categories','search'].includes(matched) && Boolean(window.location.hash || window.location.pathname !== '/');
       if (publicLocation || matched === 'admin' || initialAuthUser || safeSessionStorage.getItem('paper_guest_entered') === 'true') {
         setActiveViewState(matched);
       }
