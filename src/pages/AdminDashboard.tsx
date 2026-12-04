@@ -173,7 +173,7 @@ export const AdminDashboard: React.FC = () => {
   const [newLinkUrl, setNewLinkUrl] = useState('');
   const [newLinkTargetView, setNewLinkTargetView] = useState('');
   const [bookingSearch, setBookingSearch] = useState('');
-  const [bookingFilterStatus, setBookingFilterStatus] = useState<'all' | 'confirmed' | 'completed'>('all');
+  const [bookingFilterStatus, setBookingFilterStatus] = useState<'all' | 'confirmed' | 'redeemed'>('all');
 
   // Scanner Simulator State
   const [scanInputCode, setScanInputCode] = useState('');
@@ -228,11 +228,11 @@ export const AdminDashboard: React.FC = () => {
     }
   };
 
-  const handleScanVerify = (e: React.FormEvent) => {
+  const handleScanVerify = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!scanInputCode.trim()) return;
-    const res = redeemCoupon(scanInputCode);
-    if (res) {
+    const res = await redeemCode(scanInputCode);
+    if (res.success) {
       setScanResult({ success: true, msg: `Coupon "${scanInputCode}" verified and redeemed successfully!` });
       showToast.success(`Coupon "${scanInputCode}" verified & redeemed!`);
     } else {
@@ -508,7 +508,7 @@ export const AdminDashboard: React.FC = () => {
             <div className="bg-emerald-50 p-5 rounded-3xl border border-emerald-100 shadow-sm space-y-1">
               <div className="text-xs font-bold text-emerald-800 uppercase tracking-wider"><LocaleText value={"Redeemed / Completed"}/></div>
               <div className="text-2xl font-black text-emerald-950">
-                {bookings.filter((b) => b.status === 'completed').length}
+                {bookings.filter((b) => b.status === 'redeemed').length}
               </div>
               <div className="text-[10px] text-emerald-700 font-bold"><LocaleText value={"Scanned at partner venues"}/></div>
             </div>
@@ -566,11 +566,11 @@ export const AdminDashboard: React.FC = () => {
                 ><LocaleText value={"Pending ("}/>{bookings.filter((b) => b.status === 'confirmed').length})
                 </button>
                 <button
-                  onClick={() => setBookingFilterStatus('completed')}
+                  onClick={() => setBookingFilterStatus('redeemed')}
                   className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all ${
-                    bookingFilterStatus === 'completed' ? 'bg-emerald-600 text-white shadow-sm' : 'text-slate-600 hover:text-slate-900'
+                    bookingFilterStatus === 'redeemed' ? 'bg-emerald-600 text-white shadow-sm' : 'text-slate-600 hover:text-slate-900'
                   }`}
-                ><LocaleText value={"Redeemed ("}/>{bookings.filter((b) => b.status === 'completed').length})
+                ><LocaleText value={"Redeemed ("}/>{bookings.filter((b) => b.status === 'redeemed').length})
                 </button>
               </div>
             </div>
@@ -631,14 +631,14 @@ export const AdminDashboard: React.FC = () => {
                           <div className="space-y-1">
                             <span
                               className={`px-2.5 py-1 rounded-full text-[10px] font-extrabold uppercase inline-block ${
-                                b.status === 'completed'
+                                b.status === 'redeemed'
                                   ? 'bg-emerald-100 text-emerald-800 border border-emerald-300/50'
                                   : b.status === 'cancelled'
                                   ? 'bg-rose-100 text-rose-800'
                                   : 'bg-amber-100 text-amber-800 border border-amber-300/50'
                               }`}
                             >
-                              {b.status === 'completed' ? 'Redeemed' : 'Pending Scan'}
+                              {b.status === 'redeemed' ? 'Redeemed' : 'Pending Scan'}
                             </span>
                             {b.redeemedAt && (
                               <div className="text-[9px] text-emerald-700 font-bold"><LocaleText value={"On:"}/>{b.redeemedAt}
