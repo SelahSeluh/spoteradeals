@@ -73,7 +73,7 @@ const MainAppContent: React.FC = () => {
 
   const scanner = isQrScannerOpen && (isAdminAuthenticated || isPartnerAuthenticated) && (
     <ErrorBoundary>
-      <React.Suspense fallback={null}>
+      <React.Suspense fallback={<div role="status" className="fixed bottom-24 left-1/2 -translate-x-1/2 z-50 rounded-xl bg-white px-5 py-3 shadow-lg text-slate-900">Loading…</div>}>
         <QrScannerModal />
       </React.Suspense>
     </ErrorBoundary>
@@ -134,7 +134,7 @@ const MainAppContent: React.FC = () => {
       <Navbar />
 
       {/* Main View Area */}
-      <ErrorBoundary>
+      <ErrorBoundary key={activeView}>
         <main data-paper-page={activeView} className="flex-1 w-full max-w-full overflow-x-hidden pb-20 md:pb-8">
           {isAppInitializing || isViewLoading ? (
             <MainViewSkeleton activeView={activeView} />
@@ -184,7 +184,7 @@ const MainAppContent: React.FC = () => {
       </ErrorBoundary>
 
       <ErrorBoundary>
-        <React.Suspense fallback={null}>
+        <React.Suspense fallback={<div role="status" className="fixed bottom-24 left-1/2 -translate-x-1/2 z-50 rounded-xl bg-white px-5 py-3 shadow-lg text-slate-900">Loading…</div>}>
           {claimedCouponModalData && (
             <CouponModal
               coupon={claimedCouponModalData}
