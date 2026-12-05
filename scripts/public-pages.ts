@@ -1,6 +1,7 @@
 import type {Plugin} from 'vite';
 import {readFile,writeFile,mkdir} from 'node:fs/promises';
 import path from 'node:path';
+import release from '../public/release.json';
 import {publicSeoPages,publicNavigation} from '../src/lib/publicSeo';
 const escape=(s:string)=>s.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]!));
 export function publicPages():Plugin{let outDir:string;return {name:'spotera-public-pages',apply:'build',configResolved(config){outDir=path.resolve(config.root,config.build.outDir)},async closeBundle(){
@@ -14,6 +15,11 @@ export function publicPages():Plugin{let outDir:string;return {name:'spotera-pub
   html=html.replace(/<!-- PUBLIC-CONTENT-START -->[\s\S]*?<!-- PUBLIC-CONTENT-END -->/,`<!-- PUBLIC-CONTENT-START -->${content}<!-- PUBLIC-CONTENT-END -->`);
   const destination=route==='/'?outDir:path.join(outDir,route.slice(1));await mkdir(destination,{recursive:true});await writeFile(path.join(destination,'index.html'),html);
  }
+ const commit = process.env.VERCEL_GIT_COMMIT_SHA || process.env.GITHUB_SHA;
+ await writeFile(
+  path.join(outDir, 'release.json'),
+  JSON.stringify({...release, ...(commit ? {version: commit} : {})}) + '\n',
+ );
  const urls=Object.keys(publicSeoPages).map(route=>`<url><loc>https://spoteradeals.com${route}</loc></url>`).join('');
  await writeFile(path.join(outDir,'sitemap.xml'),`<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${urls}</urlset>\n`);
 }}}
