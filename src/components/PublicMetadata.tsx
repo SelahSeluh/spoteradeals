@@ -4,7 +4,7 @@ import {publicPathForView,publicSeoPages,discoveryPathForFilters} from '../lib/p
 export function PublicMetadata(){const {activeView,selectedDealId,deals,selectedCity,selectedCategory}=useApp();useEffect(()=>{
  const path=activeView==='explore'?discoveryPathForFilters(selectedCity,selectedCategory):publicPathForView(activeView);
  const deal=activeView==='deal-detail'?deals.find(d=>d.id===selectedDealId):undefined;
- const rootAuth=activeView==='auth'&&window.location.pathname==='/'&&!window.location.hash;
+ const rootAuth=activeView==='auth'&&window.location.pathname==='/'&&['', '#auth'].includes(window.location.hash);
  const meta=path?publicSeoPages[path]:rootAuth?publicSeoPages['/']:null;
  const canonical=deal?`/deal/${encodeURIComponent(deal.id)}`:path||'/';
  document.title=deal?`${deal.title} | SpoteraDeals`:meta?.title||`${activeView==='auth'?'Sign in':'My account'} | SpoteraDeals`;
