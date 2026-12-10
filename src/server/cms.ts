@@ -8,6 +8,14 @@ export type CmsScope = typeof CMS_SCOPES[number];
 export function strongEtag(etag:string){return etag.replace(/^W\//,'')}
 export async function readPublished() {
   const current=await readStoredJson<Record<string,any>>('cms/published.json',()=>({}));
+  if (Array.isArray(current.data.deals)) {
+    // Older catalog entries omitted the price mode for this single-child pass.
+    current.data.deals = current.data.deals.map(deal =>
+      deal.id === 'deal_kidzania_1' && deal.priceMode == null
+        ? { ...deal, priceMode: 'guest' }
+        : deal
+    );
+  }
   current.data.businesses=completeBusinessProfiles(current.data.businesses,current.data.deals);
   return current;
 }

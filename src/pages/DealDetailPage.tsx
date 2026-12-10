@@ -369,7 +369,7 @@ export const DealDetailPage: React.FC<DealDetailPageProps> = ({ onClaimCoupon, o
 
               <div className="flex items-center gap-2.5 pt-1">
                 <span className="text-sm sm:text-base text-slate-400 line-through">
-                  AED {deal.originalPrice}
+                  AED {deal.originalPrice * (deal.priceMode === 'guest' ? guestsCount : 1)}
                 </span>
                 <span className="text-xl sm:text-2xl font-black text-[#F5820A]">
                   AED {deal.discountPrice * (deal.priceMode==='guest'?guestsCount:1)}
@@ -459,7 +459,7 @@ export const DealDetailPage: React.FC<DealDetailPageProps> = ({ onClaimCoupon, o
                   <span className="text-xs font-bold text-slate-400 uppercase tracking-wider block">{t('specialPassRate')}</span>
                   <div className="flex items-baseline gap-2 mt-1">
                     <span className="text-3xl font-black text-[#0D1B3E]">AED {deal.discountPrice * (deal.priceMode==='guest'?guestsCount:1)}</span>
-                    <span className="text-sm text-slate-400 line-through">AED {deal.originalPrice}</span>
+                    <span className="text-sm text-slate-400 line-through">AED {deal.originalPrice * (deal.priceMode === 'guest' ? guestsCount : 1)}</span>
                   </div>
                 </div>
                 <span className="px-3 py-1 rounded-full bg-[#FFF3E8] text-[#F5820A] text-xs font-black border border-[#F5820A]/30">
@@ -500,6 +500,7 @@ export const DealDetailPage: React.FC<DealDetailPageProps> = ({ onClaimCoupon, o
                     <div className="flex items-center gap-2.5">
                       <button
                         type="button"
+                        aria-label={`− ${t('guestsCount')}`}
                         disabled={guestsCount <= 1}
                         onClick={() => setGuestsCount((c) => Math.max(1, c - 1))}
                         className="w-7 h-7 rounded-full bg-slate-100 flex items-center justify-center disabled:opacity-40 cursor-pointer"
@@ -509,8 +510,9 @@ export const DealDetailPage: React.FC<DealDetailPageProps> = ({ onClaimCoupon, o
                       <span className="font-bold text-sm">{guestsCount}</span>
                       <button
                         type="button"
+                        aria-label={`+ ${t('guestsCount')}`}
                         disabled={guestsCount >= 6}
-                        onClick={() => setGuestsCount((c) => c + 1)}
+                        onClick={() => setGuestsCount((c) => Math.min(6, c + 1))}
                         className="w-7 h-7 rounded-full bg-slate-100 flex items-center justify-center disabled:opacity-40 cursor-pointer"
                       >
                         <Plus className="w-3.5 h-3.5" />
@@ -521,7 +523,7 @@ export const DealDetailPage: React.FC<DealDetailPageProps> = ({ onClaimCoupon, o
 
                 <div className="pt-3 border-t border-slate-100 space-y-2">
                   <div className="flex items-center justify-between">
-                    <span className="text-slate-500 font-medium">{t('subtotal')}</span>
+                    <span className="text-slate-500 font-medium">{t('subtotal')}{deal.priceMode === 'guest' && ` (${guestsCount} × AED ${deal.discountPrice})`}</span>
                     <span className="font-bold text-slate-700">AED {deal.discountPrice * (deal.priceMode==='guest'?guestsCount:1)}</span>
                   </div>
                   <div className="flex items-center justify-between">
@@ -656,6 +658,7 @@ export const DealDetailPage: React.FC<DealDetailPageProps> = ({ onClaimCoupon, o
                   <div className="flex items-center gap-2">
                     <button
                       type="button"
+                      aria-label={`− ${t('guestsCount')}`}
                       disabled={guestsCount <= 1}
                       onClick={() => setGuestsCount((c) => Math.max(1, c - 1))}
                       className="w-6 h-6 rounded-full bg-slate-100 flex items-center justify-center disabled:opacity-40"
@@ -665,8 +668,9 @@ export const DealDetailPage: React.FC<DealDetailPageProps> = ({ onClaimCoupon, o
                     <span className="font-bold">{guestsCount}</span>
                     <button
                       type="button"
+                      aria-label={`+ ${t('guestsCount')}`}
                       disabled={guestsCount >= 6}
-                      onClick={() => setGuestsCount((c) => c + 1)}
+                      onClick={() => setGuestsCount((c) => Math.min(6, c + 1))}
                       className="w-6 h-6 rounded-full bg-slate-100 flex items-center justify-center disabled:opacity-40"
                     >
                       <Plus className="w-3 h-3" />
