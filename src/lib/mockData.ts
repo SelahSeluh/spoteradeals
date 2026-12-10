@@ -353,6 +353,7 @@ export const initialDeals: Deal[] = [
   },
   {
     id: 'deal_kidzania_1',
+    priceMode: 'guest',
     businessId: 'biz_kidzania_dubai',
     businessName: 'KidZania Dubai Mall',
     title: 'All-Day Junior Pass + KidZos Bonus Currency Pack',
