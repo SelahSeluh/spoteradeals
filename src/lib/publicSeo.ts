@@ -1,5 +1,5 @@
-import type {Deal} from '../types';
-import {isOfferAvailable} from '../utils/offerAvailability';
+import type {Deal} from '../types.js';
+import {isOfferAvailable} from '../utils/offerAvailability.js';
 export const publicSeoPages = {
  '/': {title:'SpoteraDeals — UAE Deals, Dining & Things to Do',heading:'SpoteraDeals — discover your next great day out',description:'Discover dining offers, attractions and experiences in Dubai, Abu Dhabi and across the UAE. Great days out for individuals, couples, friends and families.'},
  '/explore': {title:'Explore UAE Deals & Experiences | SpoteraDeals',heading:'Explore deals, dining and things to do across the UAE',description:'Find dining offers, attractions, activities and experiences across the UAE. Browse family-friendly places for a solo outing, a day with friends or a family adventure.'},
