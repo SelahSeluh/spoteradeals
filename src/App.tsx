@@ -104,6 +104,7 @@ const MainAppContent: React.FC = () => {
     return (
       <div id="spotera-auth-screen" className="min-h-screen w-full spotera-mesh-canvas flex flex-col justify-center items-center select-none relative">
         <AuthPage />
+        <PaperChat />
         <ToastContainer />
       </div>
     );

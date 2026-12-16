@@ -453,17 +453,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     return safeStorage.getItem('spotera_has_entered') === 'true';
   });
 
-  const directPublicRoute = typeof window !== 'undefined' && /^\/(explore|dubai|abu-dhabi|dining|about|faq|contact|privacy|terms|deal|deals)(\/|$)/.test(window.location.pathname);
-  const directAdminRoute = typeof window !== 'undefined' && (window.location.hash.replace(/^#\/?/,'') === 'admin' || window.location.pathname === '/admin');
-  const [startupPhase, setStartupPhase] = useState<StartupPhase>(() => {
-    const alreadySeen = safeSessionStorage.getItem('spotera_animated');
-    return alreadySeen || directAdminRoute || directPublicRoute ? 'app' : 'intro';
-  });
-
-  const [showOpeningAnimation, setShowOpeningAnimation] = useState<boolean>(() => {
-    const alreadySeen = safeSessionStorage.getItem('spotera_animated');
-    return !alreadySeen && !directAdminRoute && !directPublicRoute;
-  });
+  // Open the requested view immediately. The branded animation is available via replay.
+  const [startupPhase, setStartupPhase] = useState<StartupPhase>('app');
+  const [showOpeningAnimation, setShowOpeningAnimation] = useState<boolean>(false);
 
   const [showWelcomeModal, setShowWelcomeModal] = useState<boolean>(false);
 
@@ -1052,8 +1044,6 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     setShowOpeningAnimation(false);
     setStartupPhase('app');
     safeSessionStorage.setItem('spotera_animated', 'true');
-    setActiveViewState('auth');
-    window.history.replaceState(null, '', '#auth');
   }, []);
 
   const replaySplashAnimation = () => {
