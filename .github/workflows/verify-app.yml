@@ -18,6 +18,8 @@ jobs:
           cache: npm
       - name: Install locked dependencies
         run: npm ci --fetch-retries=3 --fetch-retry-mintimeout=10000 --fetch-retry-maxtimeout=60000
+      - name: Block high or critical dependency vulnerabilities
+        run: npm audit --audit-level=high
       - name: Compile production serverless API
         run: npx esbuild api/status.ts --bundle --platform=node --format=esm --packages=external --outfile=/tmp/spotera-api-check.mjs
       - name: Check TypeScript

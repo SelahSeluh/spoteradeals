@@ -1,3 +1,4 @@
+import {publicDealForId} from '../lib/publicSeo';
 import {PaymentAvailability} from '../components/PaymentAvailability';
 import {translateLiteral} from '../components/LocaleText';
 import {LocaleText} from '../components/LocaleText';
@@ -65,66 +66,8 @@ export const DealDetailPage: React.FC<DealDetailPageProps> = ({ onClaimCoupon, o
   const [isPopping, setIsPopping] = useState(false);
   const [hasExpiredLive, setHasExpiredLive] = useState(false);
 
-  // Parse active deal (respects selectedDealId, query params, hash, and route paths)
-  const deal = useMemo(() => {
-    // 1. Try selectedDealId from context
-    if (selectedDealId) {
-      const found = deals.find(
-        (d) => d.id === selectedDealId || d.id.toLowerCase() === selectedDealId.toLowerCase()
-      );
-      if (found) return found;
-    }
-
-    // 2. Try URL search params (?deal=, ?id=, ?dealId=)
-    try {
-      const urlParams = new URLSearchParams(window.location.search);
-      const queryId = urlParams.get('deal') || urlParams.get('dealId') || urlParams.get('id');
-      if (queryId) {
-        const found = deals.find(
-          (d) => d.id === queryId || d.id.toLowerCase() === queryId.toLowerCase()
-        );
-        if (found) return found;
-      }
-    } catch (_) {}
-
-    // 3. Try Hash (#deal/..., #/deal/..., #deal-detail?id=...)
-    try {
-      const hash = window.location.hash.replace(/^[#\/]+/, '').trim();
-      let extractedId = '';
-      if (hash.toLowerCase().startsWith('deal/')) {
-        extractedId = hash.replace(/^deal\//i, '').split('?')[0].split('&')[0];
-      } else if (hash.includes('id=')) {
-        extractedId = hash.split('id=')[1]?.split('&')[0];
-      } else if (hash.toLowerCase().startsWith('deal-detail/')) {
-        extractedId = hash.replace(/^deal-detail\//i, '').split('?')[0];
-      }
-      if (extractedId) {
-        const found = deals.find(
-          (d) => d.id === extractedId || d.id.toLowerCase() === extractedId.toLowerCase()
-        );
-        if (found) return found;
-      }
-    } catch (_) {}
-
-    // 4. Try Pathname (/deal/:id or /deals/:id)
-    try {
-      const path = window.location.pathname.replace(/^\/+/, '').trim();
-      if (path.toLowerCase().startsWith('deal/')) {
-        const pId = path.replace(/^deal\//i, '').split('/')[0];
-        const found = deals.find(
-          (d) => d.id === pId || d.id.toLowerCase() === pId.toLowerCase()
-        );
-        if (found) return found;
-      }
-    } catch (_) {}
-
-    // Fallback: AquaPlay or first active deal
-    return (
-      deals.find((d) => d.id === 'deal_aquaplay') ||
-      deals.find((d) => d.title.toLowerCase().includes('aquaplay')) ||
-      deals[0]
-    );
-  }, [selectedDealId, deals]);
+  // The context resolves canonical, hash, and legacy share links. Never substitute a different deal.
+  const deal = useMemo(() => publicDealForId(deals,selectedDealId), [selectedDealId, deals]);
 
   useEffect(() => {
     if (deal && selectedDealId !== deal.id) {

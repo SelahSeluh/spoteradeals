@@ -5,6 +5,10 @@
   "outputDirectory": "dist",
   "rewrites": [
     {
+      "source": "/sitemap.xml",
+      "destination": "/api/status?route=sitemap"
+    },
+    {
       "source": "/dubai",
       "destination": "/dubai/index.html"
     },
@@ -62,6 +66,24 @@
     }
   ],
   "headers": [
+    {
+      "source": "/:view(bookings|settings|profile|admin|partners|rewards|booking-confirm|auth|dashboard|admin-dashboard|partner|vendors|vendor|wallet|vouchers|points|booking_confirm|favorites|saved|login|wishlist|membership|coupons)",
+      "headers": [
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex, follow"
+        }
+      ]
+    },
+    {
+      "source": "/booking/confirm",
+      "headers": [
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex, follow"
+        }
+      ]
+    },
     {
       "source": "/index.html",
       "headers": [

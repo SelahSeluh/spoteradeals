@@ -1,5 +1,6 @@
 // Customer interface copy. Column order: Arabic, Russian, French, Urdu, Afrikaans, Chinese.
 const rows = [
+['Date','التاريخ','Дата','Date','تاریخ','Datum','日期'],
 ['Dates:','التواريخ:','Даты:','Dates :','تاریخیں:','Datums:','日期：'],
 ['Anytime','أي وقت','В любое время','À tout moment','کسی بھی وقت','Enige tyd','不限日期'],
 ['This Weekend','نهاية هذا الأسبوع','В эти выходные','Ce week-end','اس ہفتے کا اختتام','Hierdie naweek','本周末'],

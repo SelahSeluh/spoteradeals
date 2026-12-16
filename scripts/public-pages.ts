@@ -20,6 +20,5 @@ export function publicPages():Plugin{let outDir:string;return {name:'spotera-pub
   path.join(outDir, 'release.json'),
   JSON.stringify({...release, ...(commit ? {version: commit} : {})}) + '\n',
  );
- const urls=Object.keys(publicSeoPages).map(route=>`<url><loc>https://spoteradeals.com${route}</loc></url>`).join('');
- await writeFile(path.join(outDir,'sitemap.xml'),`<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${urls}</urlset>\n`);
+
 }}}
