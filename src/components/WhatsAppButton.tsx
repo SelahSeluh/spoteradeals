@@ -98,7 +98,7 @@ export const WhatsAppButton: React.FC = () => {
 
             {/* 3. Email Inquiries */}
             <a
-              href="mailto:support@spoteradeals.com?subject=Spotera%20Deals%20Assistance"
+              href="/contact"
               onClick={() => setIsOpen(false)}
               className="flex items-center justify-between p-2.5 bg-slate-50 hover:bg-amber-50/50 border border-slate-200 hover:border-amber-300 rounded-xl transition-all group"
             >
@@ -108,7 +108,7 @@ export const WhatsAppButton: React.FC = () => {
                 </div>
                 <div className="text-left">
                   <div className="text-xs font-bold text-slate-900 group-hover:text-[#FD9302]"><LocaleText value={"Email Support"}/></div>
-                  <div className="text-[10px] text-slate-500"><LocaleText value={"support@spoteradeals.com"}/></div>
+                  <div className="text-[10px] text-slate-500"><LocaleText value={"Contact support"}/></div>
                 </div>
               </div>
               <ChevronRight className="w-4 h-4 text-slate-400 group-hover:translate-x-0.5 transition-transform" />

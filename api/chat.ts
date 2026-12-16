@@ -9,9 +9,11 @@ export function publishedOffers(input:unknown,now=Date.now()):CatalogOffer[]{
  return input.filter((d):d is Deal=>!!d&&typeof d.title==='string'&&typeof d.businessName==='string'&&typeof d.city==='string'&&typeof d.category==='string'&&typeof d.discountPrice==='number'&&Number.isFinite(d.discountPrice)&&d.discountPrice>0&&typeof d.expiryDate==='string'&&/^\d{4}-\d{2}-\d{2}/.test(d.expiryDate)&&[d.startDate,d.flashDealStartsAt,d.flashDealExpiresAt].every(v=>v==null||typeof v==='string')&&isOfferAvailable(d,now)).slice(0,100).map(d=>({title:d.title.slice(0,150),venue:d.businessName.slice(0,90),city:d.city,category:d.category,price:d.discountPrice,priceMode:d.priceMode==='guest'?'per guest':'listed offer price',indoor:d.isIndoor===true,outdoor:d.isOutdoor===true}));
 }
 export function matchingOffers(question:string,offers:CatalogOffer[]){
- const city=/\b(dubai|abu dhabi|sharjah|ajman|fujairah|ras al khaimah|umm al quwain)\b/i.exec(question)?.[1]?.toLowerCase();
- const budget=/(?:under|below|up to|less than|maximum|budget(?: of)?)\s*(?:aed\s*)?(\d{1,5})/i.exec(question)?.[1];
- const indoor=/\bindoor\b/i.test(question),outdoor=/\boutdoor\b/i.test(question);
+ const arabicCities:[RegExp,string][]=[[/دبي/,'dubai'],[/أبو\s*ظبي|ابو\s*ظبي/,'abu dhabi'],[/الشارقة/,'sharjah'],[/عجمان/,'ajman'],[/الفجيرة/,'fujairah'],[/رأس\s*الخيمة|راس\s*الخيمة/,'ras al khaimah'],[/أم\s*القيوين|ام\s*القيوين/,'umm al quwain']];
+ const city=/\b(dubai|abu dhabi|sharjah|ajman|fujairah|ras al khaimah|umm al quwain)\b/i.exec(question)?.[1]?.toLowerCase()||arabicCities.find(([pattern])=>pattern.test(question))?.[1];
+ const normalized=question.replace(/[٠-٩۰-۹]/g,d=>String('٠١٢٣٤٥٦٧٨٩'.includes(d)?'٠١٢٣٤٥٦٧٨٩'.indexOf(d):'۰۱۲۳۴۵۶۷۸۹'.indexOf(d)));
+ const budget=/(?:under|below|up to|less than|maximum|budget(?: of)?|أقل من|اقل من|تحت|حتى|بحد أقصى|ميزانية)\s*(?:aed\s*)?(\d{1,5})/i.exec(normalized)?.[1];
+ const indoor=/\bindoor\b|داخلية|داخلي|مغلقة/i.test(question),outdoor=/\boutdoor\b|خارجية|خارجي|في الهواء الطلق/i.test(question);
  return offers.filter(o=>(!city||o.city.toLowerCase()===city)&&(!budget||o.price<=Number(budget))&&(!indoor||o.indoor)&&(!outdoor||o.outdoor)).sort((a,b)=>a.price-b.price).slice(0,4);
 }
 let providerRetryAfter=0;
@@ -25,13 +27,13 @@ export function helpReply(question:string,locale?:unknown,offers:CatalogOffer[]=
  const ar=/[\u0600-\u06ff]/.test(question)||(!/[a-z]/i.test(question)&&locale==='ar');
  const refund=/refund|cancel|points|wallet|استرداد|إلغاء|نقاط|محفظة/i.test(question);
  const booking=/book|payment|pay|ticket|qr|apple pay|حجز|دفع|تذكرة/i.test(question);
- const discovery=/dubai|abu dhabi|activities|indoor|outdoor|family|children|kids|budget|aed|restaurant|dining|دبي|أبوظبي|أنشطة|أطفال|عائلة|مطاعم|درهم/i.test(question);
+ const discovery=/dubai|abu dhabi|sharjah|ajman|fujairah|ras al khaimah|umm al quwain|activities|indoor|outdoor|family|children|kids|budget|aed|restaurant|dining|offers|deals|دبي|أبو\s*ظبي|ابو\s*ظبي|الشارقة|عجمان|الفجيرة|الخيمة|القيوين|أنشطة|أطفال|عائلة|مطاعم|درهم|عروض|داخلية|خارجية/i.test(question);
  const support=/support|contact|partner|merchant|sign in|login|account|password|دعم|تواصل|شريك|حساب|كلمة المرور/i.test(question);
  const answers:string[]=[ar?'وضع المساعدة: الذكاء الاصطناعي غير متاح مؤقتاً.':'Help mode: the AI service is temporarily unavailable.'];
  if(refund)answers.push(ar?'يمكن إلغاء الحجوزات المؤهلة غير المستخدمة وتحويل المبلغ المدفوع إلى نقاط استرداد (100 نقطة = درهم واحد). الحجوزات غير المدفوعة لا تحصل على نقاط. راجع الدعم للاستثناءات.':'Eligible unused paid bookings can be cancelled for refund points (100 points = AED 1). Unpaid cancellations receive no points. Contact support for exceptions.');
  if(booking)answers.push(ar?'سجّل الدخول واختر العرض والتاريخ. لا تصدر تذكرة أو رمز QR إلا بعد التحقق من الدفع. تحقق من حالة الدفع في الموقع.':'Sign in, choose an offer and date, and use the payment option shown. A ticket or QR is issued only after verified payment. Check the site for current checkout availability.');
  if(discovery)answers.push(ar?'استكشف العروض حسب المدينة والميزانية والفئة. للأنشطة الداخلية، ابحث عن مناطق اللعب والمتاحف والمعالم المغلقة. تحقق من سعر العرض وتوافره وشروط المكان.':'In Explore, filter by emirate, budget and category. For indoor outings consider play areas, museums and indoor attractions. Check each listed price, availability and venue terms.');
- if(discovery&&offers.length&&!ar){const matches=matchingOffers(question,offers);if(matches.length)answers.push('Matching published offers: '+matches.map(o=>o.venue+' — '+o.title+' (AED '+o.price+', '+o.priceMode+')').join('; ')+'. Check the deal page before booking.');}
+ if(discovery&&offers.length){const matches=matchingOffers(question,offers);if(matches.length)answers.push(ar?'عروض منشورة مطابقة: '+matches.map(o=>o.venue+' — '+o.title+' ('+o.price+' درهم، '+(o.priceMode==='per guest'?'لكل ضيف':'سعر العرض المُدرج')+')').join('؛ ')+'. راجع صفحة العرض قبل الحجز.':'Matching published offers: '+matches.map(o=>o.venue+' — '+o.title+' (AED '+o.price+', '+o.priceMode+')').join('; ')+'. Check the deal page before booking.');else answers.push(ar?'لا توجد عروض منشورة مطابقة لهذه الشروط حالياً.':'No matching published offers were found for these filters.');}
  if(support||answers.length===1)answers.push(ar?'للمساعدة بشأن حسابك أو الحجز، افتح نموذج التواصل من صفحة المساعدة. يمكنك تصفح العروض من استكشف.':'For account, booking or partner support, open Contact Support in Help or visit spoteradeals.com/contact. Browse current offers in Explore.');
  return answers.join(' ');
 }
@@ -59,7 +61,8 @@ const handler=async(req:IncomingMessage & {body?:unknown},res:ServerResponse)=>{
   const locale=(body as {language?:unknown})?.language;
   const messages=input.map((m:any)=>({role:m.role==='assistant'?'assistant' as const:'user' as const,content:String(m.content||'').slice(0,1500)}));
   const offers=await currentCatalog();
-  if(Date.now()<providerRetryAfter)return reply(200,{reply:helpReply(question,locale,offers),mode:'help'});
+  // Explicit opt-in allows the no-billing help mode to skip unavailable provider calls.
+  if(process.env.SPOTERA_AI_ENABLED!=='true'||Date.now()<providerRetryAfter)return reply(200,{reply:helpReply(question,locale,offers),mode:'help'});
   try{
    const {text}=await generateText({
     model:'openai/gpt-5.4-mini',
