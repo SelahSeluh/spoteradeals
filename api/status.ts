@@ -1,3 +1,4 @@
+import {renderSitemap} from '../src/lib/publicSeo.js';
 import type {IncomingMessage,ServerResponse} from 'node:http';
 import {get,put} from '@vercel/blob';
 import {createHash,randomBytes} from 'node:crypto';
@@ -35,6 +36,13 @@ export default async function handler(req:Request,res:ServerResponse){
   if(path==='/api/auth/status')return send(200,{adminConfigured:configured,accountsConfigured:configured});
   if(path==='/api/auth/logout' && req.method==='POST'){res.setHeader('Set-Cookie',['spotera_admin=; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age=0','spotera_account=; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age=0']);return send(200,{success:true})}
   try{
+    if((path==='/api/sitemap'||path==='/sitemap.xml')&&req.method==='GET'){
+      if(!process.env.BLOB_READ_WRITE_TOKEN)return send(503,{error:'CONTENT_STORE_UNAVAILABLE'});
+      const {data}=await readPublished();
+      res.setHeader('Content-Type','application/xml; charset=utf-8');
+      res.setHeader('Cache-Control','public, max-age=60, s-maxage=300');
+      res.statusCode=200;return res.end(renderSitemap(data.deals));
+    }
     if(path==='/api/payments/webhook'&&req.method==='POST'){
       if(!paymentsConfigured())return send(503,{message:'Payments are not configured.'});
       const signature=req.headers['stripe-signature'];if(typeof signature!=='string')return send(400,{message:'Missing payment signature.'});
@@ -55,7 +63,7 @@ export default async function handler(req:Request,res:ServerResponse){
     if(path==='/api/auth/register'&&req.method==='POST'){
       const input=await body(req);const email=String(input.email||'').trim().toLowerCase();
       if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)||email.length>254||typeof input.password!=='string'||input.password.length<12||input.password.length>128||typeof input.name!=='string'||!input.name.trim()||input.name.length>120)return send(400,{message:'Use a valid email, name, and a password of 12–128 characters.'});
-      const ip=String(req.headers['x-forwarded-for']||req.socket?.remoteAddress||'unknown');if(!await consumeLoginAttempt(ip))return send(429,{message:'Please wait 15 minutes before trying again.'});
+      const ip=String(req.headers['x-vercel-forwarded-for']||req.headers['x-forwarded-for']||req.socket?.remoteAddress||'unknown').split(',')[0].trim();if(!await consumeLoginAttempt(ip))return send(429,{message:'Please wait 15 minutes before trying again.'});
       const created=await transact(state=>{if(state.users.some(u=>u.email===email)||email===process.env.ADMIN_EMAIL)throw new CommerceError(409,'This email is already registered.');const a={id:randomUUID(),email,name:input.name.trim(),phone:String(input.phone||'').slice(0,40),hash:hashPassword(input.password),role:'CUSTOMER' as const};state.users.push(a);return a});
       res.setHeader('Set-Cookie',[`spotera_account=${accountCookie(created)}; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age=28800`,'spotera_admin=; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age=0']);return send(200,{success:true,token:'cookie-session',user:publicAccount(created)});
     }
@@ -99,12 +107,14 @@ export default async function handler(req:Request,res:ServerResponse){
       if(!await consumeLoginAttempt(ip))return send(429,{message:'Too many attempts. Please try again later.'});
       const eligible=email===process.env.ADMIN_EMAIL||(await readCommerce()).data.users.some(u=>u.email===email&&!u.disabled);
       if(!eligible)return send(200,{success:true,message:generic});
-      if(!process.env.RESEND_API_KEY||!process.env.PASSWORD_RESET_FROM)return send(503,{message:'Password recovery email delivery is not configured yet.'});
+      if(!process.env.RESEND_API_KEY||!process.env.PASSWORD_RESET_FROM){console.warn('Password recovery delivery is not configured');return send(200,{success:true,message:generic});}
+      try{
       const token=randomBytes(32).toString('hex'),id=createHash('sha256').update(token).digest('hex');
       await put('auth/resets/'+id+'.json',JSON.stringify({email,expires:Date.now()+15*60*1000,used:false}),{access:'private',addRandomSuffix:false,allowOverwrite:false,contentType:'application/json',cacheControlMaxAge:0});
       const link='https://www.spoteradeals.com/?reset_token='+encodeURIComponent(token)+'#auth';
       const sent=await fetch('https://api.resend.com/emails',{method:'POST',headers:{Authorization:'Bearer '+process.env.RESEND_API_KEY,'Content-Type':'application/json'},body:JSON.stringify({from:process.env.PASSWORD_RESET_FROM,to:[email],subject:'Reset your SpoteraDeals password',text:'Use this link to reset your password. It expires in 15 minutes: '+link})});
-      if(!sent.ok){console.error('Password reset email delivery failed',sent.status);return send(503,{message:'Email delivery is temporarily unavailable. Please try again.'})}
+      if(!sent.ok)console.error('Password reset email delivery failed',sent.status);
+      }catch(error){console.error('Password recovery delivery unavailable',error instanceof Error?error.name:'unknown')}
       return send(200,{success:true,message:generic});
     }
     if(path==='/api/auth/reset-password'&&req.method==='POST'){
@@ -141,7 +151,7 @@ export default async function handler(req:Request,res:ServerResponse){
       const hash=await adminPasswordHash();
       const valid=verifyPassword(input.password,hash);
       if(!valid||input.email.trim().toLowerCase()!==process.env.ADMIN_EMAIL)return send(401,{error:'INVALID_CREDENTIALS',message:'Incorrect email or password.'});
-      res.setHeader('Set-Cookie',`spotera_admin=${issueAdminSession(process.env.ADMIN_EMAIL!,Date.now(),hash)}; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age=28800`);
+      res.setHeader('Set-Cookie',[`spotera_admin=${issueAdminSession(process.env.ADMIN_EMAIL!,Date.now(),hash)}; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age=28800`,'spotera_account=; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age=0']);
       return send(200,{success:true,token:'cookie-session',user:user()});
     }
     if(path==='/api/auth/change-password'&&req.method==='POST'){

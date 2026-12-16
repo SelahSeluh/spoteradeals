@@ -1,3 +1,5 @@
+import type {Deal} from '../types';
+import {isOfferAvailable} from '../utils/offerAvailability';
 export const publicSeoPages = {
  '/': {title:'SpoteraDeals — UAE Deals, Dining & Things to Do',heading:'SpoteraDeals — discover your next great day out',description:'Discover dining offers, attractions and experiences in Dubai, Abu Dhabi and across the UAE. Great days out for individuals, couples, friends and families.'},
  '/explore': {title:'Explore UAE Deals & Experiences | SpoteraDeals',heading:'Explore deals, dining and things to do across the UAE',description:'Find dining offers, attractions, activities and experiences across the UAE. Browse family-friendly places for a solo outing, a day with friends or a family adventure.'},
@@ -30,3 +32,24 @@ export function discoveryPathForFilters(city:string,category:string):PublicSeoPa
  return '/explore';
 }
 export function publicPathForView(view:string):PublicSeoPath|null{if(view==='home'||view==='deals')return '/';const path=`/${view}`;return path in publicSeoPages?path as PublicSeoPath:null}
+
+// Shared deal resolution prevents a broken or private link from opening an unrelated offer.
+export function publicDealForId(deals:Deal[],id:string|null|undefined):Deal|undefined {
+ if(!id)return undefined;
+ return deals.find(deal=>deal.isPublished!==false && deal.id.toLowerCase()===id.toLowerCase());
+}
+export function publicDealPath(id:string):string{return '/deal/'+encodeURIComponent(id)}
+export function sitemapPaths(deals:unknown,now=Date.now()):string[]{
+ const paths=new Set<string>(Object.keys(publicSeoPages));
+ if(!Array.isArray(deals))return [...paths];
+ for(const deal of deals){
+  if(!deal||typeof deal.id!=='string'||!/^[-A-Za-z0-9_]{1,160}$/.test(deal.id)||typeof deal.title!=='string'||!deal.title.trim())continue;
+  if(typeof deal.expiryDate!=='string'||!/^\d{4}-\d{2}-\d{2}(?:T.*)?$/.test(deal.expiryDate)||Number.isNaN(Date.parse(deal.expiryDate)))continue;
+  if([deal.startDate,deal.flashDealStartsAt,deal.flashDealExpiresAt].some(v=>v!=null&&typeof v!=='string'))continue;
+  if(isOfferAvailable(deal,now))paths.add(publicDealPath(deal.id));
+ }
+ return [...paths];
+}
+export function renderSitemap(deals:unknown,now=Date.now()):string{
+ return '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'+sitemapPaths(deals,now).map(path=>'<url><loc>https://spoteradeals.com'+path+'</loc></url>').join('')+'</urlset>\n';
+}

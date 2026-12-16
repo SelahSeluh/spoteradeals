@@ -265,7 +265,7 @@ export const ExplorePage: React.FC<ExplorePageProps> = ({ onClaimCoupon, onBookN
         </div>
 
         {/* Date Range & UAE Holiday Period Picker */}
-        <details className="pp-date-picker"><summary>{language==='en'?'Date':t('date')} <span>⌄</span></summary><DateRangeFilter
+        <details className="pp-date-picker"><summary>{translateLiteral('Date',language)} <span>⌄</span></summary><DateRangeFilter
           key={filterResetKey}
           startDate={dateFilter.startDate}
           endDate={dateFilter.endDate}
