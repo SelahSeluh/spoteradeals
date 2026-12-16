@@ -1,3 +1,4 @@
+import {parseSupportRequest,deliverSupport} from '../src/server/support.js';
 import {renderSitemap} from '../src/lib/publicSeo.js';
 import type {IncomingMessage,ServerResponse} from 'node:http';
 import {get,put} from '@vercel/blob';
@@ -54,6 +55,15 @@ export default async function handler(req:Request,res:ServerResponse){
         const s=event.data.object as any;await transact(state=>{const b=state.bookings.find(b=>b.checkoutSessionId===s.id);if(b&&b.status==='pending_payment'&&b.paymentStatus==='unpaid'){b.status='cancelled';b.paymentStatus=event.type==='checkout.session.expired'?'expired':'failed'}return true});
       }
       return send(200,{received:true});
+    }
+    if(path==='/api/support'&&req.method==='POST'){
+      const input=parseSupportRequest(await body(req));
+      if(!input)return send(400,{success:false,message:'Enter a valid name, email, subject and a message of 10–2000 characters.'});
+      if(!process.env.SUPPORT_EMAIL||!process.env.RESEND_API_KEY||!process.env.PASSWORD_RESET_FROM)return send(503,{success:false,message:'Support delivery is temporarily unavailable. Please try again later.'});
+      const ip=String(req.headers['x-vercel-forwarded-for']||req.socket?.remoteAddress||'unknown').split(',')[0].trim();
+      if(!await consumeLoginAttempt('support:'+ip))return send(429,{success:false,message:'Too many messages. Please try again in 15 minutes.'});
+      try{await deliverSupport(input,{key:process.env.RESEND_API_KEY,from:process.env.PASSWORD_RESET_FROM,to:process.env.SUPPORT_EMAIL});return send(200,{success:true})}
+      catch(error){console.error('Support delivery failed',error instanceof Error?error.message:'unknown');return send(503,{success:false,message:'We could not confirm delivery. Please try again later.'})}
     }
     const owner=await session(req);
     const accountToken=req.headers.cookie?.split(';').map(c=>c.trim()).find(c=>c.startsWith('spotera_account='))?.slice(16);

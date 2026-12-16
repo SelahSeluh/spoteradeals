@@ -35,3 +35,5 @@ test('public discovery routes render the corresponding context filters without s
   try{assert.equal(new JSDOM(renderToStaticMarkup(<AppProvider><Filters/></AppProvider>)).window.document.body.textContent,expected)}finally{dom.window.close()}
  }
 });
+
+test('startup no longer blocks a new visitor with an automatic splash',()=>{function Probe(){const {startupPhase,showOpeningAnimation}=useApp();return <p>{startupPhase}|{String(showOpeningAnimation)}</p>};const dom=new JSDOM('',{url:'https://spoteradeals.com/'});Object.assign(globalThis,{window:dom.window,document:dom.window.document});try{assert.match(renderToStaticMarkup(<AppProvider><Probe/></AppProvider>),/app\|false/)}finally{dom.window.close()}});

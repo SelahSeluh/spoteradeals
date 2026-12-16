@@ -31,27 +31,12 @@ export const StoreLinks: React.FC = () => {
 
 export const SocialLinks: React.FC = () => <nav className="spotera-social" aria-label="Social and support">
   <a href="https://www.instagram.com/spoteradealsae/" target="_blank" rel="noopener noreferrer" aria-label="Instagram"><Instagram size={19}/></a>
-  <a href="mailto:support@spoteradeals.com" aria-label="Email support"><Mail size={19}/></a>
+  <a href="/contact" aria-label="Email support"><Mail size={19}/></a>
   {whatsappUrl && <a href={whatsappUrl} target="_blank" rel="noopener noreferrer">WhatsApp</a>}
   {youtubeUrl && <a href={youtubeUrl} target="_blank" rel="noopener noreferrer">YouTube</a>}
 </nav>;
 
-const Feedback: React.FC = () => {
-  const [rating,setRating] = useState(0);
-  const [message,setMessage] = useState('');
-  return <details className="spotera-feedback-panel">
-    <summary><span><Star size={18}/> Share your experience or suggest a deal</span><ArrowUpRight size={17}/></summary>
-    <form onSubmit={e=>{
-      e.preventDefault();
-      window.location.href='mailto:support@spoteradeals.com?subject='+encodeURIComponent('SpoteraDeals feedback')+'&body='+encodeURIComponent('Rating: '+(rating||'Not rated')+'/5\n\n'+message);
-    }}>
-      <label htmlFor="spotera-footer-feedback">Your feedback</label>
-      <textarea id="spotera-footer-feedback" required minLength={10} maxLength={1500} rows={3} placeholder="What could we improve? What deals would you like?" value={message} onChange={e=>setMessage(e.target.value)}/>
-      <div className="spotera-feedback-actions"><div className="spotera-rating" aria-label="Optional rating">{[1,2,3,4,5].map(n=><button type="button" key={n} onClick={()=>setRating(n)} aria-pressed={rating===n} aria-label={n+' stars'}><Star size={18} fill={n<=rating?'currentColor':'none'}/></button>)}</div><button className="spotera-feedback-submit" type="submit"><Send size={15}/> Send feedback</button></div>
-      <small>Opens your email app. Feedback is private and not automatically published.</small>
-    </form>
-  </details>;
-};
+const Feedback: React.FC = () => <a className="spotera-feedback-submit" href="/contact"><Send size={15}/> Share feedback with our team</a>;
 
 export const WebDiscoverySections: React.FC = () => {
   const [installed,setInstalled] = useState(isInstalledApp);
@@ -65,12 +50,6 @@ export const WebDiscoverySections: React.FC = () => {
       <StoreLinks/>
       <Feedback/>
     </div>
-    <svg className="spotera-skyline" viewBox="0 0 700 130" preserveAspectRatio="xMidYMax meet" aria-hidden="true"><path d="M0 128V100h35V76h22v52h24V88h24V60h20v68h28V92h28V44h15V21h7v23h15v84h22V81h18V63h24v65h18V91h28V70h16v58h20V54h13V32h9V12h5v20h9v22h13v74h27V84h20v44h25V66h28v62h23V99h35V76h18v52h24V88h25v40h27V97h20v31h30V104h30v24Z" fill="currentColor"/></svg><div className="spotera-device-wrap" aria-label="Live preview of the SpoteraDeals website">
-      <div className="spotera-device">
-        <div className="spotera-device-notch"/>
-        <iframe title="SpoteraDeals live homepage preview" src="/?spotera_preview=1" loading="lazy" tabIndex={-1} aria-hidden="true"/>
-      </div>
-      <span className="spotera-preview-caption">Live website preview · SpoteraDeals</span>
-    </div>
+    <svg className="spotera-skyline" viewBox="0 0 700 130" preserveAspectRatio="xMidYMax meet" aria-hidden="true"><path d="M0 128V100h35V76h22v52h24V88h24V60h20v68h28V92h28V44h15V21h7v23h15v84h22V81h18V63h24v65h18V91h28V70h16v58h20V54h13V32h9V12h5v20h9v22h13v74h27V84h20v44h25V66h28v62h23V99h35V76h18v52h24V88h25v40h27V97h20v31h30V104h30v24Z" fill="currentColor"/></svg><div className="spotera-device-wrap"><a href="/explore" className="spotera-device" aria-label="Explore SpoteraDeals"><img src="/paper-family.webp" loading="lazy" alt="Family adventure" style={{width:'100%',height:'100%',objectFit:'cover'}}/></a><span className="spotera-preview-caption">Explore SpoteraDeals</span></div>
   </section>;
 };
