@@ -1,3 +1,4 @@
+import {VenueDirectory} from '../components/VenueDirectory';
 import {offerSearchText} from '../utils/i18nHelper';
 import {isOfferAvailable} from '../utils/offerAvailability';
 import React, { useState, useMemo, useRef, useEffect } from 'react';
@@ -231,6 +232,7 @@ export const SearchPage: React.FC = () => {
           </div>
         </div>
 
+        {localQuery.trim()&&!Object.values(filterState).some(Boolean)&&<VenueDirectory query={localQuery}/>}
         {/* Responsive Grid for Deals */}
         {results.length > 0 ? (
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 sm:gap-6">

@@ -3,12 +3,12 @@ import {randomBytes,randomUUID,createHmac,timingSafeEqual} from 'node:crypto';
 import {readStoredJson} from './storedJson.js';
 import {validBookingSchedule} from '../utils/bookingSchedule.js';
 import {isOfferAvailable} from '../utils/offerAvailability.js';
-import type {Booking} from '../types.js';
+import type {Booking,FamilyProfile} from '../types.js';
 export type StoredBooking=Booking & {businessId?:string;amountMinor:number;currency:string;refundPolicyVersion:string;refundPolicyAcceptedAt:string;checkoutSessionId?:string};
-export type Account={id:string;email:string;name:string;role:'CUSTOMER'|'PARTNER';businessId?:string;hash:string;phone?:string;disabled?:boolean;refundPoints?:number};
+export type Account={id:string;email:string;name:string;role:'CUSTOMER'|'PARTNER';businessId?:string;hash:string;phone?:string;disabled?:boolean;refundPoints?:number;familyProfile?:FamilyProfile};
 export type Commerce={users:Account[];bookings:any[];auditLogs:any[];pointsLedger?:any[]};
 export const emptyCommerce=():Commerce=>({users:[],bookings:[],auditLogs:[]});
-export function publicAccount(account:Account){const {hash,...safe}=account;return {...safe,membership:'Free'}}
+export function publicAccount(account:Account,includeFamily=false){const {hash,familyProfile,...safe}=account;return {...safe,...(includeFamily?{familyProfile:familyProfile||null}:{}),membership:'Free'}}
 export async function readCommerce(){const current=await readStoredJson<Commerce>('operations/state.json',emptyCommerce);if(!Array.isArray(current.data.users)||!Array.isArray(current.data.bookings)||!Array.isArray(current.data.auditLogs))throw new Error('INVALID_COMMERCE_DATA');return current}
 // Each mutation rereads after a conflict. A failed write never reports a successful redemption.
 export async function transact<T>(change:(state:Commerce)=>T){for(let attempt=0;attempt<6;attempt++){const current=await readCommerce();const result=change(current.data);try{await put('operations/state.json',JSON.stringify(current.data),{access:'private',addRandomSuffix:false,allowOverwrite:!!current.etag,contentType:'application/json',cacheControlMaxAge:0,...(current.etag?{ifMatch:current.etag}:{})});return result}catch(error){if(attempt===5||(!(error instanceof BlobPreconditionFailedError)&&current.etag))throw error}}throw new Error('CONFLICT')}

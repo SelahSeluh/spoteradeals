@@ -38,4 +38,16 @@ main[data-paper-page='about']>div>div:first-child,main[data-paper-page='privacy'
 .fn-home>.pp-discovery-links{order:99}
 
 /* Pre-cropped approved artwork: avoid downloading and decoding the full design board. */
-.pp-family-photo,.paper-photo-family{background-image:url('/paper-family.webp')!important;background-size:cover!important;background-position:center!important}.pp-intro-water,.paper-photo-waterpark{background-image:url('/paper-waterpark.webp')!important;background-size:cover!important;background-position:center!important}.paper-photo-splash{background-image:url('/paper-splash.webp')!important;background-size:cover!important;background-position:center!important}
+.pp-family-photo,.paper-photo-family{background-image:url('/welcome-family.svg')!important;background-size:cover!important;background-position:center!important}.pp-intro-water,.paper-photo-waterpark{background-image:url('/paper-waterpark.webp')!important;background-size:cover!important;background-position:center!important}.paper-photo-splash{background-image:url('/paper-splash.webp')!important;background-size:cover!important;background-position:center!important}
+/* Welcome-only refresh: keep paper collage, logo, colors and all other layouts. */
+.fn-intro.pp-intro-refresh:before,.fn-intro.pp-intro-refresh:after{display:none!important}
+.pp-intro-refresh .pp-intro-composition{height:min(76dvh,640px);width:min(86vw,540px);display:flex;flex-direction:column;justify-content:center;align-items:center;gap:16px}
+.pp-intro-refresh .pp-intro-water{background-image:url('/intro-family.svg')!important;width:100%;height:auto;aspect-ratio:3/2;flex-shrink:0;background-position:center!important;transform:rotate(-3deg);animation:spotera-intro-photo .65s ease-out both}
+.pp-intro-refresh .pp-intro-composition h1{position:static;font-size:clamp(38px,9vw,62px)!important;margin:0!important;letter-spacing:-2px!important;animation:spotera-intro-brand .5s .25s both}
+.pp-intro-refresh .pp-intro-composition p{position:static;text-align:center;transform:none;margin:0!important;font-size:clamp(18px,4vw,25px)!important;animation:spotera-intro-brand .5s .45s both}
+.pp-intro-refresh .pp-intro-sun{top:5%;inset-inline-end:-4px;left:auto;z-index:2;animation:spotera-intro-brand .5s .2s both}
+.pp-intro-refresh .pp-intro-coast{display:none}
+@keyframes spotera-intro-photo{from{opacity:0;transform:rotate(-6deg) scale(.96)}to{opacity:1;transform:rotate(-3deg) scale(1)}}
+@keyframes spotera-intro-brand{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
+@media(max-height:550px) and (orientation:landscape){.pp-intro-refresh .pp-intro-composition{width:min(84vw,760px);height:70dvh;display:grid;grid-template-columns:1fr 1fr;gap:16px}.pp-intro-refresh .pp-intro-water{grid-row:1/3;max-height:65dvh}.pp-intro-refresh .pp-intro-composition h1{align-self:end}.pp-intro-refresh .pp-intro-composition p{align-self:start}}
+@media(prefers-reduced-motion:reduce){.pp-intro-refresh .pp-intro-composition>*{animation:none!important}}

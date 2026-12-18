@@ -1,3 +1,4 @@
+import {VenueDirectory} from '../components/VenueDirectory';
 import {discoveryPathForFilters,publicSeoPages} from '../lib/publicSeo';
 import {offerSearchText} from '../utils/i18nHelper';
 import {translateLiteral} from '../components/LocaleText';
@@ -347,6 +348,7 @@ export const ExplorePage: React.FC<ExplorePageProps> = ({ onClaimCoupon, onBookN
         )}
       </div>
 
+      {viewMode==='grid'&&!onlyFavorites&&<div className="max-w-7xl mx-auto px-4"><VenueDirectory query={query} city={selectedCity} category={selectedCategory}/></div>}
       {/* Floating View Switcher Pill for quick thumb access */}
       <div className="pp-map-shortcut fixed bottom-20 md:bottom-8 left-1/2 -translate-x-1/2 z-30">
         <button
