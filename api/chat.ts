@@ -94,8 +94,8 @@ const handler=async(req:IncomingMessage & {body?:unknown},res:ServerResponse)=>{
   const planned=groupBudgetReply(question,input.slice(0,-1).filter(m=>m.role==='user').map(m=>String(m.content)),offers,locale);
   if(planned)return reply(200,{reply:planned,mode:'planner'});
   if(/custom (offer|request)|post a request|request a quote|personalized offer|طلب مخصص|عرض مخصص/i.test(question))return reply(200,{reply:locale==='ar'?'افتح قسم التخطيط، ثم حدد المدينة والميزانية وعدد الضيوف والتاريخ وأرسل طلباً للأماكن المعتمدة. ستظهر العروض الحقيقية في طلباتك. اختيار العرض ليس حجزاً أو دفعاً.':'Open Plan, enter your total budget, city, group size and date, then post a request. Matching approved venues can send personalized quotes. Select an offer to express interest; it is not a confirmed booking or payment.',mode:'planner'});
-  // Explicit opt-in allows the no-billing help mode to skip unavailable provider calls.
-  if(process.env.SPOTERA_AI_ENABLED!=='true'||!process.env.VERCEL_OIDC_TOKEN||Date.now()<providerRetryAfter)return reply(200,{reply:helpReply(question,locale,offers),mode:'help'});
+  // Explicit opt-in enables the gateway. Its SDK resolves the request-scoped Vercel OIDC token (not just a build-time environment variable).
+  if(process.env.SPOTERA_AI_ENABLED!=='true'||Date.now()<providerRetryAfter)return reply(200,{reply:helpReply(question,locale,offers),mode:'help'});
   try{
    const {text}=await generateText({
     model:'openai/gpt-5.4-mini',
