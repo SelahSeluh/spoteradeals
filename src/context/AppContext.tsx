@@ -453,8 +453,13 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     return safeStorage.getItem('spotera_has_entered') === 'true';
   });
 
-  // Open the requested view immediately. The branded animation is available via replay.
-  const [startupPhase, setStartupPhase] = useState<StartupPhase>('app');
+  // Show the branded introduction once per browsing session, only on the root entry.
+  // Shared links, checkout returns and administrative routes must open immediately.
+  const [startupPhase, setStartupPhase] = useState<StartupPhase>(() => {
+    if (typeof window==='undefined'||window.location.pathname!=='/'||window.location.hash||window.location.search||safeSessionStorage.getItem('spotera_animated')==='true') return 'app';
+    try { if (JSON.parse(safeStorage.getItem('spotera_intro_config')||'{}').enabled===false) return 'app'; } catch {}
+    return 'intro';
+  });
   const [showOpeningAnimation, setShowOpeningAnimation] = useState<boolean>(false);
 
   const [showWelcomeModal, setShowWelcomeModal] = useState<boolean>(false);
