@@ -1,3 +1,5 @@
+import {parsePlan,budgetMatches} from '../src/lib/familyPlanner.js';
+import {createFamilyRequest,viewFamilyRequests,submitFamilyQuote,finishFamilyRequest} from '../src/server/familyRequests.js';
 import {parseFamilyProfile} from '../src/lib/familyProfile.js';
 import {parseSupportRequest,deliverSupport} from '../src/server/support.js';
 import {renderSitemap} from '../src/lib/publicSeo.js';
@@ -18,10 +20,11 @@ async function rawBody(req:Request){let size=0;const chunks:Buffer[]=[];for awai
 type Request=IncomingMessage & {body?:any};
 const user=()=>({id:'spotera-owner',name:'SpoteraDeals Owner',email:process.env.ADMIN_EMAIL,role:'ADMIN',adminSubRole:'SUPER_ADMIN',membership:'Free'});
 async function session(req:Request){const cookie=req.headers.cookie?.split(';').map(c=>c.trim()).find(c=>c.startsWith('spotera_admin='));return cookie?verifyAdminSession(cookie.slice('spotera_admin='.length),Date.now(),await adminPasswordHash()):false}
-async function body(req:Request){
-  if(req.body!==undefined){const value=typeof req.body==='string'?JSON.parse(req.body):req.body;if(Buffer.byteLength(JSON.stringify(value))>3_500_000)throw new Error('TOO_LARGE');return value}
-  let raw='';for await(const chunk of req){raw+=chunk;if(Buffer.byteLength(raw)>3_500_000)throw new Error('TOO_LARGE')}return raw?JSON.parse(raw):{};
+async function body(req:Request,max=3_500_000){
+  if(req.body!==undefined){const value=typeof req.body==='string'?JSON.parse(req.body):req.body;if(Buffer.byteLength(JSON.stringify(value))>max)throw new Error('TOO_LARGE');return value}
+  let raw='';for await(const chunk of req){raw+=chunk;if(Buffer.byteLength(raw)>max)throw new Error('TOO_LARGE')}return raw?JSON.parse(raw):{};
 }
+const budgetLimits=new Map<string,{count:number;until:number}>();
 export default async function handler(req:Request,res:ServerResponse){
   res.setHeader('Content-Type','application/json');res.setHeader('Cache-Control','no-store');
   const send=(status:number,data:unknown)=>{res.statusCode=status;res.end(JSON.stringify(data))};
@@ -66,11 +69,36 @@ export default async function handler(req:Request,res:ServerResponse){
       try{await deliverSupport(input,{key:process.env.RESEND_API_KEY,from:process.env.PASSWORD_RESET_FROM,to:process.env.SUPPORT_EMAIL});return send(200,{success:true})}
       catch(error){console.error('Support delivery failed',error instanceof Error?error.message:'unknown');return send(503,{success:false,message:'We could not confirm delivery. Please try again later.'})}
     }
+    if(path==='/api/family/budget'&&req.method==='POST'){
+      const now=Date.now();for(const [k,v] of budgetLimits)if(v.until<now)budgetLimits.delete(k);const ip=String(req.headers['x-vercel-forwarded-for']||req.socket?.remoteAddress||'unknown').split(',')[0].trim();if(budgetLimits.size>=5000&&!budgetLimits.has(ip))return send(429,{message:'Please try again later.'});const used=budgetLimits.get(ip)||{count:0,until:now+60000};budgetLimits.set(ip,used);if(++used.count>15)return send(429,{message:'Please wait one minute before searching again.'});
+      const plan=parsePlan(await body(req,4096));if(!plan)return send(400,{message:'Choose a city, group size, activity and total AED budget.'});
+      const {data}=await readPublished();return send(200,{success:true,matches:budgetMatches(plan,data.deals)});
+    }
     const owner=await session(req);
     const accountToken=req.headers.cookie?.split(';').map(c=>c.trim()).find(c=>c.startsWith('spotera_account='))?.slice(16);
     const account=accountToken?verifyAccountCookie(accountToken,(await readCommerce()).data.users):null;
     const actor=owner?user():account;
     if(path==='/api/auth/me')return send(200,actor?{authenticated:true,user:owner?actor:publicAccount(account!,true)}:{authenticated:false});
+    if(path.startsWith('/api/family/requests')){
+      if(!account)return send(401,{message:'Sign in to use family requests.'});
+      if(path==='/api/family/requests'&&req.method==='GET'){
+        const state=(await readCommerce()).data;const venue=account.role==='PARTNER'?(await readPublished()).data.businesses?.find((b:any)=>b.id===account.businessId):undefined;
+        return send(200,{success:true,...viewFamilyRequests(state,account,venue)});
+      }
+      if(req.method!=='POST')return send(405,{message:'Invalid request method.'});
+      if(path==='/api/family/requests'){
+        const input=await body(req,4096);return send(201,{success:true,...await transact(state=>createFamilyRequest(state,account,input))});
+      }
+      if(path==='/api/family/requests/quote'){
+        if(account.role!=='PARTNER')return send(403,{message:'Business sign-in required.'});
+        const venue=(await readPublished()).data.businesses?.find((b:any)=>b.id===account.businessId);if(!venue)return send(403,{message:'Approved venue access required.'});
+        const input=await body(req,4096);return send(201,{success:true,...await transact(state=>submitFamilyQuote(state,account,venue,input))});
+      }
+      if(path==='/api/family/requests/finish'){
+        const input=await body(req,4096);return send(200,{success:true,...await transact(state=>finishFamilyRequest(state,account,input))});
+      }
+      return send(404,{message:'Request route not found.'});
+    }
     if(path==='/api/account/family'&&req.method==='POST'){
       if(!account||account.role!=='CUSTOMER')return send(401,{message:'Sign in as a customer.'});
       const profile=parseFamilyProfile(await body(req));if(!profile)return send(400,{message:'Choose up to 10 child ages between 0 and 17.'});
@@ -233,5 +261,5 @@ export default async function handler(req:Request,res:ServerResponse){
       return send(501,{error:'SERVICE_NOT_CONFIGURED',message:'This account feature is not configured.'});
     }
     return send(503,{success:false,error:'Account services are not configured yet. Please continue as a guest.'});
-  }catch(error){if(error instanceof CommerceError)return send(error.status,{success:false,message:error.message});console.error('CMS request failed',error instanceof Error?error.name:'unknown');return send(error instanceof Error&&error.message==='TOO_LARGE'?413:503,{success:false,error:'SERVICE_UNAVAILABLE',message:'Could not complete the request. Please try again.'})}
+  }catch(error){if(error instanceof Error&&error.message==='TOO_LARGE')return send(413,{success:false,message:'Request too large.'});if(error instanceof SyntaxError)return send(400,{success:false,message:'Invalid JSON.'});if(error instanceof CommerceError)return send(error.status,{success:false,message:error.message});console.error('CMS request failed',error instanceof Error?error.name:'unknown');return send(error instanceof Error&&error.message==='TOO_LARGE'?413:503,{success:false,error:'SERVICE_UNAVAILABLE',message:'Could not complete the request. Please try again.'})}
 }

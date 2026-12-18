@@ -1,4 +1,4 @@
-const CACHE_NAME = 'spotera-postcard-intro-v15';
+const CACHE_NAME = 'spotera-family-planner-v16';
 const STATIC_ASSETS = [
   '/spoteradeals-logo.png',
   '/icon-192.png',
