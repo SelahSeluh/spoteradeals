@@ -1,4 +1,3 @@
-import {LocaleText} from './LocaleText';
 import React,{useEffect,useRef} from 'react';
 import {useApp} from '../context/AppContext';
 import {IntroAnimationConfig} from '../types';
@@ -8,12 +7,24 @@ interface OpeningAnimationProps{previewConfig?:IntroAnimationConfig;onPreviewClo
 export const OpeningAnimation:React.FC<OpeningAnimationProps>=({previewConfig,onPreviewClose,embedded=false})=>{
  const {dismissOpeningAnimation,introConfig}=useApp();const d=useDesignText();const config=previewConfig||introConfig;
  const close=useRef(dismissOpeningAnimation);close.current=previewConfig&&onPreviewClose?onPreviewClose:dismissOpeningAnimation;
- const duration=previewConfig?Math.max(1,Math.min(10,config.durationSeconds||3)):3;
+ const reduced=typeof window!=='undefined'&&window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+ const duration=reduced?1:previewConfig?Math.max(1,Math.min(10,config.durationSeconds||4)):4;
  useEffect(()=>{const id=window.setTimeout(()=>close.current(),config.enabled===false?0:duration*1000);return()=>clearTimeout(id)},[config.enabled,duration]);
  const customVideo=previewConfig&&config.backgroundType==='video'?safeMediaUrl(config.videoUrl):undefined;
- return <section className="fn-intro pp-intro-refresh" style={embedded?{position:'absolute',zIndex:1}:undefined} aria-label="SpoteraDeals introduction">
-  <div className="pp-intro-composition">{previewConfig&&safeMediaUrl(config.logoUrl)&&<img className="pp-custom-intro-logo" src={safeMediaUrl(config.logoUrl)} alt="SpoteraDeals logo"/>}<div className="pp-intro-water" role="img" aria-label="Family enjoying a sunny day outdoors"/><span className="pp-intro-sun" aria-hidden="true">☀</span><h1>Spotera<span>Deals</span></h1><p>{previewConfig?config.text:<>More fun. More together.</>}</p><div className="pp-intro-coast" aria-hidden="true"/></div>
-  {customVideo&&<video className="fn-intro-video" src={customVideo} autoPlay muted playsInline/>}
-  <div className="fn-intro-bottom"><div className="fn-intro-progress" aria-hidden="true"><i/><i/><i/></div><button onClick={()=>close.current()}>{d('skip')} <span aria-hidden="true">→</span></button></div>
+ const previewLogo=previewConfig&&safeMediaUrl(config.logoUrl);
+ return <section className="fn-intro spotera-story" style={{...(embedded?{position:'absolute',zIndex:1}:{}),'--story-duration':duration+'s'} as React.CSSProperties} aria-label="SpoteraDeals introduction">
+   <div className="story-backdrop" aria-hidden="true"/>
+   {customVideo&&<video className="story-preview-video" src={customVideo} autoPlay muted playsInline/>}
+   <div className="story-content">
+     <div className="story-brand" dir="ltr">{previewLogo&&<img className="story-preview-logo" src={previewLogo} alt="SpoteraDeals logo"/>}<h1>Spotera<span>Deals</span></h1><span className="story-sun" aria-hidden="true">☀</span></div>
+     <div className="story-collage" aria-hidden="true">
+       <div className="story-orbit"/>
+       <div className="story-photo story-photo-main"><img src="/intro-family.svg" alt="" fetchPriority="high"/><span className="story-tape"/></div>
+       <div className="story-photo story-photo-small"><img src="/welcome-family.svg" alt=""/></div>
+       <span className="story-spark">✦</span><span className="story-heart">♡</span>
+     </div>
+     <div className="story-copy"><p>{previewConfig?config.text:d('tagline')}</p><span>{d('discovery')}</span></div>
+   </div>
+   <div className="story-controls"><div className="story-track" aria-hidden="true"><i/></div><button type="button" onClick={()=>close.current()}>{d('skip')} <span aria-hidden="true">→</span></button></div>
  </section>
 };
