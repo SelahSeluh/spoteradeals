@@ -718,7 +718,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           if (res.ok) {
             const data = await res.json();
             if (data.authenticated && data.user) {
-              setUser(prev=>({...prev,...data.user}));
+              setUser(prev=>({...prev,...data.user,familyProfile:data.user.familyProfile||undefined}));
               setIsLoggedIn(true);
               setIsAdminAuthenticated(data.user.role === 'ADMIN');
               setIsPartnerAuthenticated(data.user.role === 'PARTNER');
@@ -746,6 +746,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
                     role: 'customer',
                     membership: data.user.membership || prev.membership || 'Free',
                     authProvider: data.user.authProvider || 'email',
+                    familyProfile:data.user.familyProfile||undefined,
                   };
                 });
                 setIsLoggedIn(true);
@@ -786,7 +787,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     setUser(authUser);
     setIsAdminAuthenticated(authUser.role==='ADMIN');
     setIsPartnerAuthenticated(authUser.role==='PARTNER');
-    safeStorage.setItem('spotera_user', JSON.stringify(authUser));
+    safeStorage.setItem('spotera_user', JSON.stringify({...authUser,familyProfile:undefined}));
     if (token) {
       setSessionToken(token);
       safeStorage.setItem('spotera_session_token', token);
@@ -1001,7 +1002,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   }, []);
 
   useEffect(() => {
-    safeStorage.setItem('spotera_user', JSON.stringify(user));
+    safeStorage.setItem('spotera_user', JSON.stringify({...user,familyProfile:undefined}));
   }, [user]);
 
   useEffect(() => {

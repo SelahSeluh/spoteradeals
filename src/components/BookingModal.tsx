@@ -43,7 +43,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({ deal, onClose }) => 
     return tomorrow.toISOString().split('T')[0];
   });
   const [timeSlot, setTimeSlot] = useState<string>(OPEN_HOURS_SLOT);
-  const [childrenCount, setChildrenCount] = useState<number>(2);
+  const [childrenCount, setChildrenCount] = useState<number>(Math.max(1,user.familyProfile?.childrenCount||2));
   const [selectedPkgIndex, setSelectedPkgIndex] = useState<number>(0);
 
   const [isSubmitting, setIsSubmitting] = useState<boolean>(false);

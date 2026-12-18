@@ -61,7 +61,7 @@ export const DealDetailPage: React.FC<DealDetailPageProps> = ({ onClaimCoupon, o
   const [showBookingModal, setShowBookingModal] = useState(false);
   const [bookingDate, setBookingDate] = useState(() => new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Dubai',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date()));
   const [bookingTime, setBookingTime] = useState('');
-  const [guestsCount, setGuestsCount] = useState(2);
+  const [guestsCount, setGuestsCount] = useState(Math.max(1,user.familyProfile?.childrenCount||2));
   const [isProcessing, setIsProcessing] = useState(false);
   const [isPopping, setIsPopping] = useState(false);
   const [hasExpiredLive, setHasExpiredLive] = useState(false);

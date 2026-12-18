@@ -1,3 +1,4 @@
+import {parseFamilyProfile} from '../src/lib/familyProfile.js';
 import {parseSupportRequest,deliverSupport} from '../src/server/support.js';
 import {renderSitemap} from '../src/lib/publicSeo.js';
 import type {IncomingMessage,ServerResponse} from 'node:http';
@@ -69,7 +70,13 @@ export default async function handler(req:Request,res:ServerResponse){
     const accountToken=req.headers.cookie?.split(';').map(c=>c.trim()).find(c=>c.startsWith('spotera_account='))?.slice(16);
     const account=accountToken?verifyAccountCookie(accountToken,(await readCommerce()).data.users):null;
     const actor=owner?user():account;
-    if(path==='/api/auth/me')return send(200,actor?{authenticated:true,user:owner?actor:publicAccount(account!)}:{authenticated:false});
+    if(path==='/api/auth/me')return send(200,actor?{authenticated:true,user:owner?actor:publicAccount(account!,true)}:{authenticated:false});
+    if(path==='/api/account/family'&&req.method==='POST'){
+      if(!account||account.role!=='CUSTOMER')return send(401,{message:'Sign in as a customer.'});
+      const profile=parseFamilyProfile(await body(req));if(!profile)return send(400,{message:'Choose up to 10 child ages between 0 and 17.'});
+      await transact(state=>{const own=state.users.find(u=>u.id===account.id&&u.role==='CUSTOMER'&&!u.disabled);if(!own)throw new CommerceError(401,'Sign in again.');own.familyProfile=profile;return true});
+      return send(200,{success:true,familyProfile:profile});
+    }
     if(path==='/api/auth/register'&&req.method==='POST'){
       const input=await body(req);const email=String(input.email||'').trim().toLowerCase();
       if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)||email.length>254||typeof input.password!=='string'||input.password.length<12||input.password.length>128||typeof input.name!=='string'||!input.name.trim()||input.name.length>120)return send(400,{message:'Use a valid email, name, and a password of 12–128 characters.'});
@@ -156,7 +163,7 @@ export default async function handler(req:Request,res:ServerResponse){
       if(input.email.trim().toLowerCase()!==process.env.ADMIN_EMAIL){
         const a=(await readCommerce()).data.users.find(u=>u.email===input.email.trim().toLowerCase()&&!u.disabled);
         if(!a||!verifyPassword(input.password,a.hash))return send(401,{message:'Incorrect email or password.'});
-        res.setHeader('Set-Cookie',[`spotera_account=${accountCookie(a)}; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age=28800`,'spotera_admin=; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age=0']);return send(200,{success:true,token:'cookie-session',user:publicAccount(a)});
+        res.setHeader('Set-Cookie',[`spotera_account=${accountCookie(a)}; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age=28800`,'spotera_admin=; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age=0']);return send(200,{success:true,token:'cookie-session',user:publicAccount(a,true)});
       }
       const hash=await adminPasswordHash();
       const valid=verifyPassword(input.password,hash);
@@ -187,7 +194,7 @@ export default async function handler(req:Request,res:ServerResponse){
       if(!owner)return send(401,{error:'AUTHENTICATION_REQUIRED'});
       if(path==='/api/admin/users'&&req.method==='GET'){
         const state=(await readCommerce()).data;
-        return send(200,{success:true,roleManagement:false,users:[user(),...state.users.map(publicAccount)]});
+        return send(200,{success:true,roleManagement:false,users:[user(),...state.users.map(a=>publicAccount(a))]});
       }
       if(path==='/api/admin/audit-logs'&&req.method==='GET'){
         const state=(await readCommerce()).data;
@@ -222,7 +229,7 @@ export default async function handler(req:Request,res:ServerResponse){
         if(!data.businesses?.some((b:any)=>b.id===input.businessId)||!/^\S+@\S+\.\S+$/.test(email)||email===process.env.ADMIN_EMAIL||typeof input.password!=='string'||input.password.length<12||input.password.length>128)return send(400,{message:'Select a business, valid email, and a password of 12–128 characters.'});
         const a=await transact(state=>{const existing=state.users.find(u=>u.email===email);if(existing&&existing.role!=='PARTNER')throw new CommerceError(409,'That email belongs to a customer.');if(existing){existing.hash=hashPassword(input.password);existing.businessId=input.businessId;existing.disabled=false;return existing}const created={id:randomUUID(),email,name:data.businesses.find((b:any)=>b.id===input.businessId).name,hash:hashPassword(input.password),role:'PARTNER' as const,businessId:input.businessId};state.users.push(created);return created});return send(200,{success:true,user:publicAccount(a)});
       }
-      if(path==='/api/admin/overview'){const state=(await readCommerce()).data;return send(200,{success:true,adminSubRole:'SUPER_ADMIN',stats:{totalUsers:state.users.length+1,activeVouchers:state.bookings.filter(b=>b.status==='confirmed'&&['paid','paid_points'].includes(b.paymentStatus)).length,redeemedVouchers:state.bookings.filter(b=>b.status==='redeemed').length,totalBookings:state.bookings.length,totalBackups:0},users:[user(),...state.users.map(publicAccount)],vouchers:[],bookings:visibleBookings(state,user()),auditLogs:state.auditLogs,backups:[]})}
+      if(path==='/api/admin/overview'){const state=(await readCommerce()).data;return send(200,{success:true,adminSubRole:'SUPER_ADMIN',stats:{totalUsers:state.users.length+1,activeVouchers:state.bookings.filter(b=>b.status==='confirmed'&&['paid','paid_points'].includes(b.paymentStatus)).length,redeemedVouchers:state.bookings.filter(b=>b.status==='redeemed').length,totalBookings:state.bookings.length,totalBackups:0},users:[user(),...state.users.map(a=>publicAccount(a))],vouchers:[],bookings:visibleBookings(state,user()),auditLogs:state.auditLogs,backups:[]})}
       return send(501,{error:'SERVICE_NOT_CONFIGURED',message:'This account feature is not configured.'});
     }
     return send(503,{success:false,error:'Account services are not configured yet. Please continue as a guest.'});
