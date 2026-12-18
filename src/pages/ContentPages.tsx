@@ -95,7 +95,8 @@ export const PrivacyPage: React.FC = () => (
       <h3 className="font-bold text-slate-900 text-sm"><LocaleText value={"1. Information We Collect"}/></h3>
       <p><LocaleText value={"We collect personal information such as name, email, phone number, and city preferences when you create an account or claim coupons."}/></p>
       <h3 className="font-bold text-slate-900 text-sm"><LocaleText value={"2. Data Usage & Protection"}/></h3>
-      <p><LocaleText value={"Your details are strictly used for issuing digital coupons, processing activity bookings, and sending deal notifications. We never sell your data to third parties."}/></p>
+      <p><LocaleText value={"We use account details for coupons, bookings, family profiles, customer requests, support, and deal notifications. We do not sell your data."}/></p>
+      <h3 className="font-bold text-slate-900 text-sm">3. Family requests and AI assistant</h3><p>When you post a request, matching approved venue accounts can view the city, requested date, activity, group size, budget and description. Your account identity and contact details are not included in the request inbox. Do not enter names, phone numbers or other personal details in requests or chat. Chat messages may be processed by our AI service providers to answer your question. Contact support for privacy requests.</p>
     </div>
   </div>
 );
@@ -112,6 +113,7 @@ export const TermsPage: React.FC = () => (
       <p><LocaleText value={"By using SpoteraDeals, you agree to comply with our marketplace terms and venue redemption rules."}/></p>
       <h3 className="font-bold text-slate-900 text-sm"><LocaleText value={"1. Coupon Redemption"}/></h3>
       <p><LocaleText value={"Coupons must be presented at partner venues before expiry. Venues reserve the right to verify QR code validity upon arrival."}/></p>
+      <h3 className="font-bold text-slate-900 text-sm">2. Budget planning and venue quotes</h3><p>Budget results are calculated from listed per-guest prices, not guaranteed availability or final booking costs. A venue quote is an offer for consideration. Selecting it records interest only, and does not constitute a reservation or payment. Confirm inclusions, eligibility, availability and final terms with Spotera support before relying on a quote.</p>
     </div>
   </div>
 );

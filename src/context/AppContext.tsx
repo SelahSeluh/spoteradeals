@@ -25,8 +25,6 @@ import {
   CategoryItem,
   LocationItem,
   MediaItem,
-  UserRequest,
-  RequestQuote,
   FindMeProduct,
   FindMeService,
   IntroAnimationConfig,
@@ -207,12 +205,6 @@ interface AppContextType {
   coupons: Coupon[];
   bookings: Booking[];
   reviews: Review[];
-  // Requests & Sourcing System
-  userRequests: UserRequest[];
-  requestQuotes: RequestQuote[];
-  postUserRequest: (req: Omit<UserRequest, 'id' | 'createdAt' | 'status' | 'quotesCount'>) => UserRequest;
-  cancelUserRequest: (id: string) => void;
-  acceptQuote: (quoteId: string) => void;
   products: FindMeProduct[];
   services: FindMeService[];
   language: Language;
@@ -668,7 +660,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     if (locationView === 'admin') return 'admin';
     // Explicit public URLs must be accessible without an account; private actions still require auth.
     const explicitPublicUrl = Boolean(window.location.hash || window.location.pathname !== '/');
-    if (explicitPublicUrl && ['home','explore','family','deal-detail','about','faq','contact','privacy','terms','categories','search'].includes(locationView)) return locationView;
+    if (explicitPublicUrl && ['home','explore','family','requests','deal-detail','about','faq','contact','privacy','terms','categories','search'].includes(locationView)) return locationView;
     if (initialAuthUser) return locationView || 'home';
     if (safeSessionStorage.getItem('paper_guest_entered') === 'true') return locationView;
     return 'auth';
@@ -983,7 +975,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   useEffect(() => {
     const handleLocationChange = () => {
       const matched = parseViewFromLocation();
-      const publicLocation = ['home','explore','family','deal-detail','about','faq','contact','privacy','terms','categories','search'].includes(matched) && Boolean(window.location.hash || window.location.pathname !== '/');
+      const publicLocation = ['home','explore','family','requests','deal-detail','about','faq','contact','privacy','terms','categories','search'].includes(matched) && Boolean(window.location.hash || window.location.pathname !== '/');
       if (publicLocation || matched === 'admin' || initialAuthUser || safeSessionStorage.getItem('paper_guest_entered') === 'true') {
         setActiveViewState(matched);
       }
@@ -1599,94 +1591,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     }
   }, [brandingConfig]);
 
-  // FindMe Sourcing & Requests State
-  const [userRequests, setUserRequests] = useState<UserRequest[]>(() => {
-    const saved = safeStorage.getItem('findme_requests');
-    return saved ? JSON.parse(saved) : [];
-  });
-
-  const [requestQuotes, setRequestQuotes] = useState<RequestQuote[]>(() => {
-    const saved = safeStorage.getItem('findme_quotes');
-    return saved ? JSON.parse(saved) : [];
-  });
-
   const [products] = useState<FindMeProduct[]>(initialFindMeProducts);
   const [services] = useState<FindMeService[]>(initialFindMeServices);
-
-  const postUserRequest = (reqData: Omit<UserRequest, 'id' | 'createdAt' | 'status' | 'quotesCount'>): UserRequest => {
-    const newReq: UserRequest = {
-      ...reqData,
-      id: `req_${Date.now()}`,
-      createdAt: new Date().toISOString(),
-      status: 'request_sent',
-      quotesCount: 0,
-    };
-    setUserRequests((prev) => {
-      const updated = [newReq, ...prev];
-      safeStorage.setItem('findme_requests', JSON.stringify(updated));
-      return updated;
-    });
-
-    // Simulate auto-quote dispatch from matching suppliers after a brief delay
-    setTimeout(() => {
-      const autoQuote: RequestQuote = {
-        id: `quote_${Date.now()}`,
-        requestId: newReq.id,
-        businessId: 'biz_auto_matched',
-        businessName: 'Verified UAE Sourcing Partner',
-        businessRating: 4.9,
-        businessPhone: '',
-        priceAED: reqData.budgetAED ? Math.round(reqData.budgetAED * 0.9) : 450,
-        availability: 'Available for immediate dispatch',
-        minOrder: 'Flexible',
-        deliveryTerms: `Direct delivery to ${reqData.district || reqData.city}`,
-        completionTime: 'Ready by requested deadline',
-        notes: `We reviewed your request "${reqData.title}" and can fulfill all specifications immediately with full quality guarantee.`,
-        createdAt: new Date().toISOString(),
-        status: 'pending',
-      };
-
-      setRequestQuotes((prev) => {
-        const updated = [autoQuote, ...prev];
-        safeStorage.setItem('findme_quotes', JSON.stringify(updated));
-        return updated;
-      });
-
-      setUserRequests((prev) => {
-        const updated = prev.map((r) =>
-          r.id === newReq.id ? { ...r, status: 'quote_received' as const, quotesCount: r.quotesCount + 1 } : r
-        );
-        safeStorage.setItem('findme_requests', JSON.stringify(updated));
-        return updated;
-      });
-    }, 2500);
-
-    return newReq;
-  };
-
-  const cancelUserRequest = (id: string) => {
-    setUserRequests((prev) => {
-      const updated = prev.map((r) => (r.id === id ? { ...r, status: 'cancelled' as const } : r));
-      safeStorage.setItem('findme_requests', JSON.stringify(updated));
-      return updated;
-    });
-  };
-
-  const acceptQuote = (quoteId: string) => {
-    setRequestQuotes((prev) => {
-      const updated = prev.map((q) => (q.id === quoteId ? { ...q, status: 'accepted' as const } : q));
-      safeStorage.setItem('findme_quotes', JSON.stringify(updated));
-      return updated;
-    });
-    const quote = requestQuotes.find((q) => q.id === quoteId);
-    if (quote) {
-      setUserRequests((prev) => {
-        const updated = prev.map((r) => (r.id === quote.requestId ? { ...r, status: 'accepted' as const } : r));
-        safeStorage.setItem('findme_requests', JSON.stringify(updated));
-        return updated;
-      });
-    }
-  };
 
   // User Geolocation & Proximity State
   const [userLocation, setUserLocation] = useState<{ lat: number; lng: number } | null>(() => {
@@ -2071,11 +1977,6 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         introConfig,
         updateIntroConfig,
         publishIntroConfig,
-        userRequests,
-        requestQuotes,
-        postUserRequest,
-        cancelUserRequest,
-        acceptQuote,
         products,
         services,
         dailySpotlight,
