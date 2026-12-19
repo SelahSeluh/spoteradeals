@@ -12,6 +12,7 @@ import { EmptyState } from '../components/EmptyState';
 import { DateRangeFilter } from '../components/DateRangeFilter';
 import { Deal, DateFilterPreset } from '../types';
 import {isOfferAvailable} from '../utils/offerAvailability';
+import {matchesCategory} from '../utils/categoryMatching';
 
 const DealsMap = React.lazy(() => import('../components/DealsMap').then(module => ({ default: module.DealsMap })));
 
@@ -85,7 +86,7 @@ export const ExplorePage: React.FC<ExplorePageProps> = ({ onClaimCoupon, onBookN
     // 3. Category filtering
     if (selectedCategory && selectedCategory !== 'All') {
       list = list.filter((deal) =>
-        String(selectedCategory)==='Waterparks' ? /waterpark|water park|aquatic|aquaplay/i.test(`${deal.title} ${deal.description} ${deal.category}`) : selectedCategory==='Restaurants' ? /restaurant|cafe|café|dining|brunch|food & beverage/i.test(`${deal.title} ${deal.category}`) : deal.category.toLowerCase().includes(selectedCategory.toLowerCase())
+        matchesCategory(deal,selectedCategory)
       );
     }
 

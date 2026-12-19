@@ -30,9 +30,10 @@ export const CategoryCard: React.FC<CategoryCardProps> = ({
   const defaultImg = safeImageUrl(category.imageUrl) || expeditionImage(category.name);
 
   return (
-    <div
+    <button type="button"
       onClick={onPress}
-      className={`rounded-2xl overflow-hidden bg-white shadow-[0_2px_10px_rgba(13,27,62,0.06)] border border-[#E7EBF2] hover:border-[#0C5CAB] transition-all cursor-pointer group select-none ${
+      disabled={!onPress}
+      className={`text-start rounded-2xl overflow-hidden bg-white shadow-[0_2px_10px_rgba(13,27,62,0.06)] border border-[#E7EBF2] hover:border-[#0C5CAB] transition-all cursor-pointer group select-none ${
         compact ? 'w-[124px] shrink-0' : 'w-full'
       } ${className}`}
     >
@@ -63,10 +64,10 @@ export const CategoryCard: React.FC<CategoryCardProps> = ({
           {category.name}
         </h4>
         <p className="text-[10px] text-[#5F6B82] mt-0.5">
-          {category.dealCount || 12} {t('dealsCount') || 'deals'}
+          {category.dealCount ?? 0} {t('dealsCount') || 'deals'}
         </p>
       </div>
-    </div>
+    </button>
   );
 };
 

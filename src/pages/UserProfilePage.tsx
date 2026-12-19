@@ -138,7 +138,7 @@ export const UserProfilePage: React.FC<UserProfilePageProps> = ({ onClaimCoupon,
     (b) => (user.id && b.userId === user.id) || (user.email && b.userEmail === user.email)
   );
 
-  const walletBalance = user.walletBalanceAED ?? 50;
+  const walletBalance = user.walletBalanceAED ?? 0;
   const [copiedCode, setCopiedCode] = useState(false);
 
   const referralCode = 'SPOTERA-' + (user.username ? user.username.toUpperCase().slice(0, 6) : (user.name ? user.name.replace(/\s+/g, '').toUpperCase().slice(0, 6) : 'VIPUAE'));
@@ -222,7 +222,7 @@ export const UserProfilePage: React.FC<UserProfilePageProps> = ({ onClaimCoupon,
         </div>
         <div className="space-y-2">
           <h1 className="text-2xl font-black text-slate-900 font-sans tracking-tight"><LocaleText value={"Profile"}/></h1>
-          <p className="text-xs text-slate-500 leading-relaxed max-w-xs mx-auto"><LocaleText value={"Sign in to access your 50 AED bonus wallet, saved deals, active voucher QR passes, and family bookings."}/></p>
+          <p className="text-xs text-slate-500 leading-relaxed max-w-xs mx-auto"><LocaleText value={"Sign in to access your wallet, saved deals, active voucher QR passes, and family bookings."}/></p>
         </div>
 
         <div className="space-y-3 pt-2">
@@ -232,7 +232,8 @@ export const UserProfilePage: React.FC<UserProfilePageProps> = ({ onClaimCoupon,
               showToast.success(`Welcome to SpoteraDeals!`);
             }}
             onError={(msg) => showToast.error(msg)}
-            label="Instant One-Tap Sign In"
+            label="Continue with Google"
+            disabled
             size="lg"
           />
 
