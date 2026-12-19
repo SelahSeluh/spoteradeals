@@ -445,10 +445,10 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     return safeStorage.getItem('spotera_has_entered') === 'true';
   });
 
-  // Show the branded introduction once per browsing session, only on the root entry.
+  // Show the branded introduction on each fresh root-page launch.
   // Shared links, checkout returns and administrative routes must open immediately.
   const [startupPhase, setStartupPhase] = useState<StartupPhase>(() => {
-    if (typeof window==='undefined'||window.location.pathname!=='/'||window.location.hash||window.location.search||safeSessionStorage.getItem('spotera_animated')==='true') return 'app';
+    if (typeof window==='undefined'||window.location.pathname!=='/'||window.location.hash||window.location.search) return 'app';
     try { if (JSON.parse(safeStorage.getItem('spotera_intro_config')||'{}').enabled===false) return 'app'; } catch {}
     return 'intro';
   });

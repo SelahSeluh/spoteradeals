@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en">
   <head>
-    <script src="/storage-bootstrap.js"></script>
+    <script src="/storage-bootstrap.js" defer></script>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0" />
     <title>SpoteraDeals — UAE Deals, Dining & Things to Do</title>
@@ -34,15 +34,30 @@
     <link rel="icon" type="image/png" sizes="96x96" href="/favicon-96.png" />
     <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
     
-    <!-- Fonts: Outfit, Plus Jakarta Sans, Poppins, Inter, Montserrat, Playfair Display + Cairo & Noto Sans Arabic for RTL -->
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800;900&family=Inter:wght@400;500;600;700;800&family=Montserrat:wght@400;500;600;700;800&family=Noto+Sans+Arabic:wght@400;500;600;700;800&family=Outfit:wght@400;500;600;700;800;900&family=Playfair+Display:wght@500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Poppins:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Organization","@id":"https://spoteradeals.com/#organization","name":"SpoteraDeals","url":"https://spoteradeals.com/","logo":{"@type":"ImageObject","url":"https://spoteradeals.com/icon-512.png","width":512,"height":512},"sameAs":["https://www.instagram.com/spoteradealsae/"],"description":"Discover family-friendly places, dining offers, attractions and experiences across the UAE."},{"@type":"WebSite","@id":"https://spoteradeals.com/#website","url":"https://spoteradeals.com/","name":"SpoteraDeals","alternateName":["Spotera Deals"],"publisher":{"@id":"https://spoteradeals.com/#organization"}}]}</script>
+    <style>
+      html,body{margin:0;min-height:100%;background:#fff9ed}
+      #spotera-early-intro{position:fixed;inset:0;z-index:1000;box-sizing:border-box;background:#fff9ed;display:grid;place-items:center;color:#15459c;font:700 16px/1.4 system-ui,sans-serif;overflow:hidden;text-align:center;padding:24px}
+      #spotera-early-intro .early-content{width:min(84vw,380px);display:grid;gap:18px;justify-items:center}
+      #spotera-early-intro h1{font:900 clamp(36px,10vw,60px)/1.1 system-ui,sans-serif;letter-spacing:-2px;margin:0}
+      #spotera-early-intro h1 span{color:#ff7417}
+      #spotera-early-intro .early-photo{width:90%;max-height:38vh;aspect-ratio:1.22;object-fit:cover;background:#e4f1ff;border:8px solid white;border-bottom-width:18px;box-shadow:0 8px 24px #243c6430;transform:rotate(-5deg);box-sizing:border-box;border-radius:3px}
+      #spotera-early-intro p{font-size:clamp(19px,5vw,28px);margin:0}
+      #spotera-early-intro small{color:#425c7c;font-weight:600}
+      #spotera-early-intro .early-progress{height:5px;width:88px;background:#cbdff5;border-radius:10px;overflow:hidden}
+      #spotera-early-intro .early-progress i{display:block;width:45%;height:100%;background:#ff7417;animation:early-progress 1.2s ease-in-out infinite alternate}
+      #spotera-early-intro[hidden]{display:none}
+      @keyframes early-progress{to{transform:translateX(120%)}}
+      @media(prefers-reduced-motion:reduce){#spotera-early-intro .early-progress i{animation:none;width:100%}}
+      @media(max-height:460px){#spotera-early-intro .early-content{gap:8px}#spotera-early-intro .early-photo{max-height:28vh}}
+    </style>
   </head>
   <body>
     <!-- PUBLIC-CONTENT-START -->
     <div id="root">
+      <section id="spotera-early-intro" aria-label="SpoteraDeals introduction" role="status"><div class="early-content"><h1>Spotera<span>Deals</span></h1><img class="early-photo" src="/intro-family.svg" fetchpriority="high" alt=""><p>More fun, more together.</p><small>Discover your next great day out.</small><div class="early-progress" aria-hidden="true"><i></i></div></div></section>
+      <noscript><style>#spotera-early-intro{display:none}</style></noscript>
+      <!-- SEO-FALLBACK-START -->
       <div id="spotera-initial-loader" style="min-height: 100vh; display: flex; flex-direction: column; align-items: center; justify-content: center; background: #ffffff; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;">
         <div style="width: 40px; height: 40px; border: 3px solid #e3eaf3; border-top-color: #FF7417; border-radius: 50%; animation: spoteraSpin 0.7s linear infinite; margin-bottom: 1rem;"></div>
         <div style="font-weight: 900; font-size: 18px; color: #073b89; letter-spacing: 0.05em;">SPOTERA <span style="color: #FF7417;">DEALS</span></div>
@@ -52,6 +67,7 @@
           @keyframes spoteraSpin { to { transform: rotate(360deg); } }
         </style>
       </div>
+      <!-- SEO-FALLBACK-END -->
     </div>
     <!-- PUBLIC-CONTENT-END -->
     <script type="module" src="/src/main.tsx"></script>
