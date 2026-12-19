@@ -38,10 +38,20 @@
     <style>
       html,body{margin:0;min-height:100%;background:#fff9ed}
       #spotera-early-intro{position:fixed;inset:0;z-index:1000;box-sizing:border-box;background:#fff9ed;display:grid;place-items:center;color:#15459c;font:700 16px/1.4 system-ui,sans-serif;overflow:hidden;text-align:center;padding:24px}
-      #spotera-early-intro .early-content{width:min(84vw,380px);display:grid;gap:18px;justify-items:center}
+      #spotera-early-intro .early-content{width:min(84vw,420px);display:grid;gap:16px;justify-items:center}
+      #spotera-early-intro .early-brand{display:flex;align-items:flex-start;gap:5px}
+      #spotera-early-intro .early-sun{color:#ff8b21;font-size:clamp(25px,6vw,42px)}
+      #spotera-early-intro .early-collage{width:90%;position:relative;aspect-ratio:1.22;max-height:38vh}
+      #spotera-early-intro .early-collage:before{content:'';position:absolute;inset:0 -5%;border:2px dashed #f88e35;border-radius:50%;transform:rotate(-14deg)}
+      #spotera-early-intro .early-small{position:absolute;right:-5%;bottom:-1%;width:35%;height:52%;object-fit:cover;border:6px solid white;border-bottom-width:13px;box-sizing:border-box;transform:rotate(9deg);box-shadow:0 8px 20px #263e6430}
+      #spotera-early-intro .early-controls{position:absolute;inset-inline:clamp(18px,5%,48px);bottom:max(18px,env(safe-area-inset-bottom));display:flex;align-items:center;justify-content:space-between}
+      #spotera-early-intro button{color:#15459c;background:#fffdf8;border:1px solid #d5dfe8;border-radius:999px;padding:9px 18px;min-height:44px;font:700 14px/1.2 system-ui;cursor:pointer}
+      #spotera-early-intro button:focus-visible{outline:3px solid #ff7417;outline-offset:3px}
+      #spotera-early-intro button:disabled{opacity:.65;cursor:wait}
+      @media(min-aspect-ratio:5/4){#spotera-early-intro .early-content{width:min(82vw,850px);grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr;gap:16px 40px}#spotera-early-intro .early-collage{grid-row:1/3;grid-column:1;max-height:66vh;align-self:center}#spotera-early-intro .early-brand{grid-column:2;align-self:end}#spotera-early-intro .early-copy{grid-column:2;align-self:start}}
       #spotera-early-intro h1{font:900 clamp(36px,10vw,60px)/1.1 system-ui,sans-serif;letter-spacing:-2px;margin:0}
       #spotera-early-intro h1 span{color:#ff7417}
-      #spotera-early-intro .early-photo{width:90%;max-height:38vh;aspect-ratio:1.22;object-fit:cover;background:#e4f1ff;border:8px solid white;border-bottom-width:18px;box-shadow:0 8px 24px #243c6430;transform:rotate(-5deg);box-sizing:border-box;border-radius:3px}
+      #spotera-early-intro .early-photo{position:absolute;inset:4% 10% 12% 0;width:90%;height:84%;object-fit:cover;background:#e4f1ff;border:8px solid white;border-bottom-width:18px;box-shadow:0 8px 24px #243c6430;transform:rotate(-5deg);box-sizing:border-box;border-radius:3px}
       #spotera-early-intro p{font-size:clamp(19px,5vw,28px);margin:0}
       #spotera-early-intro small{color:#425c7c;font-weight:600}
       #spotera-early-intro .early-progress{height:5px;width:88px;background:#cbdff5;border-radius:10px;overflow:hidden}
@@ -49,13 +59,13 @@
       #spotera-early-intro[hidden]{display:none}
       @keyframes early-progress{to{transform:translateX(120%)}}
       @media(prefers-reduced-motion:reduce){#spotera-early-intro .early-progress i{animation:none;width:100%}}
-      @media(max-height:460px){#spotera-early-intro .early-content{gap:8px}#spotera-early-intro .early-photo{max-height:28vh}}
+      @media(max-height:460px){#spotera-early-intro .early-content{gap:8px}#spotera-early-intro .early-collage{max-height:28vh}}
     </style>
   </head>
   <body>
     <!-- PUBLIC-CONTENT-START -->
     <div id="root">
-      <section id="spotera-early-intro" aria-label="SpoteraDeals introduction" role="status"><div class="early-content"><h1>Spotera<span>Deals</span></h1><img class="early-photo" src="/intro-family.svg" fetchpriority="high" alt=""><p>More fun, more together.</p><small>Discover your next great day out.</small><div class="early-progress" aria-hidden="true"><i></i></div></div></section>
+      <section id="spotera-early-intro" aria-label="SpoteraDeals introduction"><div class="early-content"><div class="early-brand" dir="ltr"><h1>Spotera<span>Deals</span></h1><span class="early-sun" aria-hidden="true">☀</span></div><div class="early-collage" aria-hidden="true"><img class="early-photo" src="/intro-family.svg" fetchpriority="high" alt=""><img class="early-small" src="/welcome-family.svg" alt=""></div><div class="early-copy"><p id="spotera-early-tagline">More fun. More together.</p><small id="spotera-early-discovery">Discover experiences, places and deals across the UAE.</small></div></div><div class="early-controls"><div class="early-progress" aria-hidden="true"><i></i></div><button id="spotera-early-skip" type="button">Skip intro →</button></div></section>
       <noscript><style>#spotera-early-intro{display:none}</style></noscript>
       <!-- SEO-FALLBACK-START -->
       <div id="spotera-initial-loader" style="min-height: 100vh; display: flex; flex-direction: column; align-items: center; justify-content: center; background: #ffffff; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;">

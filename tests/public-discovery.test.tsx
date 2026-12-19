@@ -37,3 +37,10 @@ test('public discovery routes render the corresponding context filters without s
 });
 
 test('branded intro shows on every fresh root entry, without interrupting deep links',()=>{function Probe(){const {startupPhase,showOpeningAnimation}=useApp();return <p>{startupPhase}|{String(showOpeningAnimation)}</p>};for(const [path,seen,disabled,expected] of [['/',false,false,'intro'],['/',true,false,'intro'],['/',false,true,'app'],['/explore',false,false,'app'],['/?view=admin',false,false,'app'],['/#auth',false,false,'app']]){const dom=new JSDOM('',{url:'https://spoteradeals.com'+path});Object.assign(globalThis,{window:dom.window,document:dom.window.document});if(seen)dom.window.sessionStorage.setItem('spotera_animated','true');if(disabled)dom.window.localStorage.setItem('spotera_intro_config',JSON.stringify({enabled:false}));try{assert.match(renderToStaticMarkup(<AppProvider><Probe/></AppProvider>),new RegExp(expected+'\\|false'))}finally{dom.window.close()}}});
+
+test('initial HTML intro ownership prevents React from playing a second introduction',()=>{
+ const dom=new JSDOM('<div id="root" data-startup-intro-handled="true"></div>',{url:'https://spoteradeals.com/'});
+ Object.assign(globalThis,{window:dom.window,document:dom.window.document});
+ function Probe(){const {startupPhase,showOpeningAnimation}=useApp();return <p>{startupPhase}|{String(showOpeningAnimation)}</p>}
+ try{assert.match(renderToStaticMarkup(<AppProvider><Probe/></AppProvider>),/app\|false/)}finally{dom.window.close()}
+});

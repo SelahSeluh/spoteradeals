@@ -449,6 +449,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   // Shared links, checkout returns and administrative routes must open immediately.
   const [startupPhase, setStartupPhase] = useState<StartupPhase>(() => {
     if (typeof window==='undefined'||window.location.pathname!=='/'||window.location.hash||window.location.search) return 'app';
+    // The static startup intro already covers this navigation. Replay is still explicit.
+    if (typeof document!=='undefined' && document.getElementById('root')?.dataset.startupIntroHandled==='true') return 'app';
     try { if (JSON.parse(safeStorage.getItem('spotera_intro_config')||'{}').enabled===false) return 'app'; } catch {}
     return 'intro';
   });

@@ -2,6 +2,7 @@ import {readFileSync} from 'node:fs';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {JSDOM} from 'jsdom';
+import {createStartupGate} from '../src/utils/startupGate';
 const read=(path:string)=>readFileSync(path,'utf8');
 test('intro HTML paints without React, app stylesheets or remote fonts',()=>{
  const html=read('index.html');
@@ -17,7 +18,9 @@ test('intro HTML paints without React, app stylesheets or remote fonts',()=>{
 test('initial entry loads heavy application asynchronously and offers recovery',()=>{
  const entry=read('src/main.tsx');
  assert.match(entry,/import\('\.\/bootstrap'\)/);
- assert.doesNotMatch(entry,/^import\s/m);
+ assert.doesNotMatch(entry,/^import[^\n]*(React|App\.tsx|\.css|bootstrap)/m);
+ assert.ok(entry.includes('startupIntroHandled'));
+ assert.ok(entry.includes('root?.before(earlyIntro)'));
  assert.match(entry,/setTimeout\(showRetry, 15000\)/);
  assert.match(entry,/location\.reload\(\)/);
  assert.match(entry,/\.catch\(/);
@@ -29,4 +32,14 @@ test('build keeps the root intro and SEO fallback while preserving dedicated pub
  assert.match(builder,/if\(route==='\/'\)/);
  assert.match(builder,/SEO-FALLBACK-START/);
  assert.match(builder,/PUBLIC-CONTENT-START/);
+});
+
+test('one intro remains visible until ready, and dismisses exactly once',()=>{
+ for(const order of [['appReady','minimumElapsed'],['minimumElapsed','appReady'],['skip','appReady'],['appReady','skip']] as const){
+  let calls=0;const gate=createStartupGate(()=>calls++,true);
+  gate[order[0]]();assert.equal(calls,0);
+  gate[order[1]]();assert.equal(calls,1);
+  gate.appReady();gate.skip();gate.minimumElapsed();assert.equal(calls,1);
+ }
+ let calls=0;const gate=createStartupGate(()=>calls++,false);gate.appReady();assert.equal(calls,1);
 });
