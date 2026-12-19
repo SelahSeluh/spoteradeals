@@ -2,7 +2,7 @@ import '@fontsource/kalam/400.css';
 import '@fontsource/kalam/700.css';
 import '@fontsource/nunito-sans/400.css';
 import '@fontsource/nunito-sans/700.css';
-import { StrictMode } from 'react';
+import { StrictMode, useLayoutEffect } from 'react';
 import { createRoot } from 'react-dom/client';
 import App from './App.tsx';
 import { ErrorBoundary } from './components/ErrorBoundary';
@@ -62,14 +62,19 @@ if (legacyHelper) {
   legacyHelper.remove();
 }
 
-export function mountApp(startedAt: number) {
+function StartupCommit({onReady}:{onReady:()=>void}) {
+  useLayoutEffect(()=>{onReady()},[onReady]);
+  return null;
+}
+
+export function mountApp(onReady:()=>void) {
 const rootElement = document.getElementById('root');
 if (rootElement) {
-  rootElement.dataset.startupAt = String(startedAt);
   createRoot(rootElement).render(
     <StrictMode>
       <ErrorBoundary>
         <App />
+        <StartupCommit onReady={onReady}/>
       </ErrorBoundary>
     </StrictMode>
   );
