@@ -1212,34 +1212,10 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     );
   };
 
-  const upgradeMembership = (plan: 'Free' | 'Spotera VIP' | 'Premium VIP' | 'VIP Family Pass' | string = 'Spotera VIP') => {
-    const validPlan: 'Free' | 'Spotera VIP' | 'Premium VIP' | 'VIP Family Pass' =
-      plan === 'Premium VIP' || plan === 'VIP Family Pass' || plan === 'Free' ? plan : 'Spotera VIP';
-    if (!isLoggedIn || !user.email || user.email.includes('guest')) {
-      requireUserAuth('Sign in or register to activate your Spotera VIP Pass.', () => {
-        upgradeMembership(validPlan);
-      });
-      return;
-    }
-
-    const expiry = new Date();
-    expiry.setFullYear(expiry.getFullYear() + 1);
-
-    setUser((prev) => ({
-      ...prev,
-      membership: validPlan,
-      membershipExpiry: expiry.toISOString().split('T')[0],
-      notifications: [
-        {
-          id: `notif_${Date.now()}`,
-          title: 'VIP Pass Activated!',
-          message: 'Welcome to Spotera VIP! You now get 50% extra discounts and priority camp access across all 7 UAE Emirates.',
-          date: new Date().toISOString().split('T')[0],
-          read: false,
-        },
-        ...prev.notifications,
-      ],
-    }));
+  const upgradeMembership = (_plan: 'Free' | 'Spotera VIP' | 'Premium VIP' | 'VIP Family Pass' | string = 'Spotera VIP') => {
+    // Do not activate paid entitlements from client state. The membership
+    // payment and server verification flow must be implemented first.
+    if(typeof window!=='undefined')window.alert('Online membership changes are not available yet. Please contact support.');
   };
 
   // Deal Extended Actions

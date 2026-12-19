@@ -1,17 +1,10 @@
 import {LocaleText} from '../components/LocaleText';
-import React, { useState } from 'react';
+import React from 'react';
 import { Crown, CheckCircle2, Sparkles, ShieldCheck, Zap, Gift } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 
 export const MembershipPage: React.FC = () => {
-  const { user, upgradeMembership } = useApp();
-  const [successMsg, setSuccessMsg] = useState(false);
-
-  const handleUpgrade = (tier: string) => {
-    upgradeMembership(tier);
-    setSuccessMsg(true);
-    setTimeout(() => setSuccessMsg(false), 4000);
-  };
+  const {user,setActiveView}=useApp();
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-12">
@@ -21,15 +14,11 @@ export const MembershipPage: React.FC = () => {
           <Crown className="w-8 h-8 text-[#0C5CAB]" />
         </div>
         <div className="space-y-2">
-          <span className="text-xs font-black uppercase tracking-widest text-amber-300"><LocaleText value={"SpoteraDeals VIP Family Pass"}/></span>
-          <h1 className="text-3xl sm:text-4xl font-black font-sans text-white"><LocaleText value={"Save Up to 50% More on Every Family Activity"}/></h1>
-          <p className="text-xs sm:text-sm text-blue-100 font-medium max-w-2xl mx-auto"><LocaleText value={"One membership for the entire family. Enjoy priority camp seats, exclusive VIP vouchers, and zero activity booking fees across Dubai and all 7 Emirates."}/></p>
+          <h1 className="text-3xl sm:text-4xl font-black font-sans text-white"><LocaleText value={"SpoteraDeals VIP Family Pass"}/></h1>
+          <p className="text-xs sm:text-sm text-blue-100 font-medium max-w-2xl mx-auto"><LocaleText value={"Planned annual family membership. Benefits and availability will be confirmed before subscriptions open."}/></p>
         </div>
       </div>
 
-      {successMsg && (
-        <div className="p-4 bg-emerald-100 border border-emerald-300 text-emerald-900 rounded-2xl text-center font-bold text-xs"><LocaleText value={"🎉 Congratulations! Your SpoteraDeals VIP Family Pass has been activated!"}/></div>
-      )}
 
       {/* Pricing Plans Grid */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-8 max-w-4xl mx-auto">
@@ -60,7 +49,6 @@ export const MembershipPage: React.FC = () => {
 
         {/* VIP Premium Plan */}
         <div className="bg-gradient-to-br from-[#0C5CAB] via-[#094887] to-[#063462] text-white p-8 rounded-3xl shadow-xl border border-blue-400/40 space-y-6 flex flex-col justify-between relative overflow-hidden">
-          <div className="absolute top-4 right-4 bg-amber-400 text-slate-950 text-[10px] font-black px-3 py-1 rounded-full uppercase tracking-wider shadow-md"><LocaleText value={"Best Value"}/></div>
 
           <div className="space-y-4">
             <span className="text-xs font-bold text-amber-300 uppercase tracking-wider block flex items-center gap-1">
@@ -73,24 +61,26 @@ export const MembershipPage: React.FC = () => {
 
             <ul className="space-y-3 text-xs text-blue-50 pt-4 border-t border-white/10">
               <li className="flex items-center gap-2">
-                <CheckCircle2 className="w-4 h-4 text-amber-300" /><LocaleText value={"Extra 10% - 50% discount on all deals"}/></li>
+                <CheckCircle2 className="w-4 h-4 text-amber-300" /><LocaleText value={"Selected VIP offers (subject to availability)"}/></li>
               <li className="flex items-center gap-2">
-                <CheckCircle2 className="w-4 h-4 text-amber-300" /><LocaleText value={"Priority summer & holiday camp registration"}/></li>
+                <CheckCircle2 className="w-4 h-4 text-amber-300" /><LocaleText value={"Planned camp registration benefits"}/></li>
               <li className="flex items-center gap-2">
-                <CheckCircle2 className="w-4 h-4 text-amber-300" /><LocaleText value={"Zero activity booking convenience fees"}/></li>
+                <CheckCircle2 className="w-4 h-4 text-amber-300" /><LocaleText value={"Planned booking fee benefits"}/></li>
               <li className="flex items-center gap-2">
-                <CheckCircle2 className="w-4 h-4 text-amber-300" /><LocaleText value={"VIP Birthday venue voucher booklet"}/></li>
+                <CheckCircle2 className="w-4 h-4 text-amber-300" /><LocaleText value={"Planned birthday venue benefits"}/></li>
               <li className="flex items-center gap-2">
-                <CheckCircle2 className="w-4 h-4 text-amber-300" /><LocaleText value={"SpoteraDeals concierge support"}/></li>
+                <CheckCircle2 className="w-4 h-4 text-amber-300" /><LocaleText value={"Planned VIP support"}/></li>
             </ul>
           </div>
 
           <button
-            onClick={() => handleUpgrade('VIP Family Pass')}
-            className="w-full py-3.5 bg-white hover:bg-blue-50 text-[#0C5CAB] font-extrabold rounded-2xl text-xs shadow-xl transition-all cursor-pointer"
+            disabled
+            className="w-full py-3.5 bg-white disabled:opacity-75 text-[#0C5CAB] font-extrabold rounded-2xl text-xs shadow-xl transition-all cursor-not-allowed"
           >
-            {user.membership === 'VIP Family Pass' ? '✓ You Are VIP Member' : 'Subscribe to VIP (AED 199/yr)'}
+            <LocaleText value={user.membership === 'VIP Family Pass' ? 'Current VIP member' : 'Online VIP subscriptions coming soon'}/>
           </button>
+          <p className="text-xs text-blue-100"><LocaleText value="No payment will be taken and no membership will activate here until secure subscriptions are available."/></p>
+          <button onClick={()=>setActiveView('contact')} type="button" className="underline text-sm text-white"><LocaleText value="Contact support"/></button>
         </div>
       </div>
     </div>
