@@ -1,4 +1,4 @@
-const CACHE_NAME = 'spotera-family-planner-v17';
+const CACHE_NAME = 'spotera-family-planner-v18';
 const STATIC_ASSETS = [
   '/spoteradeals-logo.png',
   '/icon-192.png',
@@ -24,7 +24,7 @@ self.addEventListener('activate', (event) => {
     Promise.all([self.registration.navigationPreload?.enable().catch(()=>{}) ?? Promise.resolve(), caches.keys().then((keys) => {
       return Promise.all(
         keys.map((key) => {
-          if (key !== CACHE_NAME) {
+          if (key.startsWith('spotera-') && key !== CACHE_NAME) {
             return caches.delete(key);
           }
         })
@@ -62,8 +62,16 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // Network-first with cache fallback for static images and icons
+  // Release-versioned bundled artwork is public and immutable until the next worker update.
+  // Do not wait for the network when repeatedly switching tabs.
+  if (/^\/(places|find-your-next)\//.test(url.pathname) && /\.(?:webp|jpg|jpeg|png|svg)$/i.test(url.pathname)) {
+    event.respondWith((async()=>{const cache=await caches.open(CACHE_NAME);const hit=await cache.match(event.request);if(hit)return hit;const response=await fetch(event.request);if(response.ok&&response.headers.get('Content-Type')?.startsWith('image/'))await cache.put(event.request,response.clone()).catch(()=>{});return response;})());
+    return;
+  }
+
+  // Network-first with cache fallback for other static images and icons
   if (
+    url.pathname.endsWith('.webp') ||
     url.pathname.endsWith('.png') ||
     url.pathname.endsWith('.jpg') ||
     url.pathname.endsWith('.jpeg') ||
