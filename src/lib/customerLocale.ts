@@ -1,3 +1,5 @@
+import {discoveryTranslations} from './discoveryTranslations';
+import {literalUi} from './literalUi';
 import type {Language} from '../types';
 // English source followed by Arabic, Russian, French, Urdu, Afrikaans, Chinese.
 export const customerRows = [
@@ -1086,10 +1088,34 @@ export const customerRows = [
   ["Preparing family passes and offers…","جارٍ تجهيز التذاكر والعروض العائلية…","Подготовка семейных билетов и предложений…","Préparation des billets et offres famille…","خاندانی ٹکٹ اور آفرز تیار ہو رہی ہیں…","Berei gesinspasse en aanbiedinge voor…","正在准备家庭门票与优惠…"],
   ["Loading SpoteraDeals content","جارٍ تحميل محتوى سبوتيرا ديلز","Загрузка контента SpoteraDeals","Chargement du contenu SpoteraDeals","SpoteraDeals کا مواد لوڈ ہو رہا ہے","Laai tans SpoteraDeals-inhoud","SpoteraDeals 内容加载中"],
   ["Discount","خصم","Скидка","Réduction","رعایت","Afslag","折扣"]
+,
+["Awaiting payment — no ticket issued","بانتظار الدفع — لم تُصدر تذكرة","Ожидается оплата — билет не выдан","En attente de paiement — aucun billet émis","ادائیگی کا انتظار ہے — ٹکٹ جاری نہیں ہوا","Wag op betaling — geen kaartjie uitgereik nie","等待付款 — 尚未出票"],
+["Payment required","الدفع مطلوب","Требуется оплата","Paiement requis","ادائیگی ضروری ہے","Betaling vereis","需要付款"],
+["Go back to profile","العودة إلى الملف الشخصي","Вернуться в профиль","Retour au profil","پروفائل پر واپس جائیں","Terug na profiel","返回个人资料"],
+["Link copied!","تم نسخ الرابط!","Ссылка скопирована!","Lien copié !","لنک کاپی ہو گیا!","Skakel gekopieer!","链接已复制！"],
+["Could not copy link","تعذّر نسخ الرابط","Не удалось скопировать ссылку","Impossible de copier le lien","لنک کاپی نہیں ہو سکا","Kon nie skakel kopieer nie","无法复制链接"],
+["Saved to your favorites","تم الحفظ في المفضلة","Добавлено в избранное","Ajouté aux favoris","پسندیدہ میں محفوظ ہو گیا","By gunstelinge gestoor","已添加至收藏"],
+["Removed from favorites","تمت الإزالة من المفضلة","Удалено из избранного","Retiré des favoris","پسندیدہ سے ہٹا دیا گیا","Uit gunstelinge verwyder","已从收藏移除"],
+["Sign in to view your passes.","سجّل الدخول لعرض تذاكرك.","Войдите, чтобы посмотреть билеты.","Connectez-vous pour consulter vos billets.","اپنے ٹکٹ دیکھنے کے لیے سائن ان کریں۔","Meld aan om jou passe te sien.","登录后查看您的门票。"],
+["Sign in or register to save deals to your favorites.","سجّل الدخول أو أنشئ حساباً لحفظ العروض في المفضلة.","Войдите или зарегистрируйтесь, чтобы сохранять предложения.","Connectez-vous ou inscrivez-vous pour enregistrer des offres.","آفرز پسندیدہ میں محفوظ کرنے کے لیے سائن ان کریں یا اکاؤنٹ بنائیں۔","Meld aan of registreer om aanbiedinge te stoor.","登录或注册后即可收藏优惠。"],
+["Sign in to reserve this offer.","سجّل الدخول لحجز هذا العرض.","Войдите, чтобы забронировать предложение.","Connectez-vous pour réserver cette offre.","یہ آفر محفوظ کرنے کے لیے سائن ان کریں۔","Meld aan om hierdie aanbod te bespreek.","登录后预订此优惠。"],
+["Sign in or register to book your family activity tickets online.","سجّل الدخول أو أنشئ حساباً لحجز تذاكر الأنشطة العائلية عبر الإنترنت.","Войдите или зарегистрируйтесь, чтобы забронировать семейные билеты онлайн.","Connectez-vous ou inscrivez-vous pour réserver vos billets famille en ligne.","خاندانی سرگرمیوں کے ٹکٹ آن لائن بک کرنے کے لیے سائن ان کریں یا اکاؤنٹ بنائیں۔","Meld aan of registreer om gesinsaktiwiteitskaartjies aanlyn te bespreek.","登录或注册后在线预订家庭活动门票。"],
+["Spotera Tab Bar","شريط التنقل","Панель навигации","Barre de navigation","نیویگیشن بار","Navigasiebalk","底部导航栏"],
+["Loading…","جارٍ التحميل…","Загрузка…","Chargement…","لوڈ ہو رہا ہے…","Laai tans…","加载中…"],
+["Copy Link","نسخ الرابط","Копировать ссылку","Copier le lien","لنک کاپی کریں","Kopieer skakel","复制链接"],
+["Save Deal","حفظ العرض","Сохранить предложение","Enregistrer l’offre","آفر محفوظ کریں","Stoor aanbod","收藏优惠"],
+["Category photo · venue may differ","صورة توضيحية للفئة · قد يختلف المكان","Иллюстрация категории · место может отличаться","Photo indicative · le lieu peut différer","زمرے کی مثالی تصویر · مقام مختلف ہو سکتا ہے","Illustrasieprent · plek kan verskil","类别示意图 · 实际场地可能不同"],
+["Sign in or create an account to proceed.","سجّل الدخول أو أنشئ حساباً للمتابعة.","Войдите или создайте аккаунт, чтобы продолжить.","Connectez-vous ou créez un compte pour continuer.","جاری رکھنے کے لیے سائن ان کریں یا اکاؤنٹ بنائیں۔","Meld aan of skep ’n rekening om voort te gaan.","登录或创建账户后继续。"],
+["Redeemed","تم الاستخدام","Использован","Utilisé","استعمال ہو چکا","Gebruik","已核销"],
+["Please try again.","يرجى المحاولة مرة أخرى.","Попробуйте ещё раз.","Veuillez réessayer.","دوبارہ کوشش کریں۔","Probeer asseblief weer.","请重试。"],
+["No upcoming bookings","لا توجد حجوزات قادمة","Нет предстоящих бронирований","Aucune réservation à venir","کوئی آنے والی بکنگ نہیں","Geen komende besprekings nie","暂无即将到来的预订"],
+["No completed bookings","لا توجد حجوزات مكتملة","Нет завершённых бронирований","Aucune réservation terminée","کوئی مکمل بکنگ نہیں","Geen voltooide besprekings nie","暂无已完成的预订"],
+["No cancelled bookings","لا توجد حجوزات ملغاة","Нет отменённых бронирований","Aucune réservation annulée","کوئی منسوخ شدہ بکنگ نہیں","Geen gekanselleerde besprekings nie","暂无已取消的预订"]
 ] as const;
 export const customerLanguages=['en','ar','ru','fr','ur','af','zh'] as const;
 export const customerCopy=Object.fromEntries(customerRows.map(row=>[row[0],Object.fromEntries(customerLanguages.map((code,i)=>[code,row[i]]))])) as Record<string,Record<Language,string>>;
-export function customerText(value:string,language:Language):string {return customerCopy[value]?.[language]||value;}
+const normalizedCopy=new Map(Object.entries({...literalUi,...discoveryTranslations,...customerCopy}).map(([key,value])=>[key.trim().replace(/\s+/g,' ').toLocaleLowerCase('en').replace(/[.!?…]+$/u,''),value]));
+export function customerText(value:string,language:Language):string {if(language==='en')return value;return customerCopy[value]?.[language]||discoveryTranslations[value]?.[language]||literalUi[value]?.[language]||normalizedCopy.get(value.trim().replace(/\s+/g,' ').toLocaleLowerCase('en').replace(/[.!?…]+$/u,''))?.[language]||value;}
 const locale:Partial<Record<Language,string>>={en:'en-AE',ar:'ar-AE-u-nu-arab',ru:'ru-RU',fr:'fr-FR',ur:'ur-PK',af:'af-ZA',zh:'zh-CN'};
 export const localizedNumber=(n:number,language:Language)=>new Intl.NumberFormat(locale[language]||'en-AE',{maximumFractionDigits:2}).format(n);
 export function localizedAED(n:number,language:Language){return new Intl.NumberFormat(locale[language]||'en-AE',{style:'currency',currency:'AED',currencyDisplay:language==='ar'||language==='ur'||language==='zh'?'name':'code',minimumFractionDigits:0,maximumFractionDigits:2}).format(n);}
