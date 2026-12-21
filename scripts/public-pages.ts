@@ -1,11 +1,16 @@
 import type {Plugin} from 'vite';
 import {readFile,writeFile,mkdir} from 'node:fs/promises';
 import path from 'node:path';
+import {createHash} from 'node:crypto';
 import release from '../public/release.json';
 import {publicSeoPages,publicNavigation} from '../src/lib/publicSeo';
 const escape=(s:string)=>s.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]!));
 export function publicPages():Plugin{let outDir:string;return {name:'spotera-public-pages',apply:'build',configResolved(config){outDir=path.resolve(config.root,config.build.outDir)},async closeBundle(){
  const source=await readFile(path.join(outDir,'index.html'),'utf8');
+ // Fail the build if bundling alters the tiny CSP-approved first-paint script.
+ const prepaint=source.match(/<script id="spotera-prepaint">([\s\S]*?)<\/script>/)?.[1];
+ const config=await readFile(path.resolve(outDir,'../vercel.json'),'utf8');
+ if(!prepaint||!config.includes('sha256-'+createHash('sha256').update(prepaint).digest('base64')))throw new Error('First-paint script CSP hash mismatch');
  for(const [route,meta] of Object.entries(publicSeoPages)){
   let html=source.replace(/<title>[\s\S]*?<\/title>/,`<title>${escape(meta.title)}</title>`);
   for(const name of ['description','og:description','twitter:description'])html=html.replace(new RegExp(`(<meta (?:name|property)="${name}" content=")[^"]*("[^>]*>)`),`$1${escape(meta.description)}$2`);

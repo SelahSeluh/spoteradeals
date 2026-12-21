@@ -1,4 +1,4 @@
-const CACHE_NAME = 'spotera-family-planner-v16';
+const CACHE_NAME = 'spotera-family-planner-v17';
 const STATIC_ASSETS = [
   '/spoteradeals-logo.png',
   '/icon-192.png',
@@ -21,7 +21,7 @@ self.addEventListener('install', (event) => {
 
 self.addEventListener('activate', (event) => {
   event.waitUntil(
-    caches.keys().then((keys) => {
+    Promise.all([self.registration.navigationPreload?.enable().catch(()=>{}) ?? Promise.resolve(), caches.keys().then((keys) => {
       return Promise.all(
         keys.map((key) => {
           if (key !== CACHE_NAME) {
@@ -29,7 +29,7 @@ self.addEventListener('activate', (event) => {
           }
         })
       );
-    })
+    })])
   );
   self.clients.claim();
 });
@@ -49,7 +49,7 @@ self.addEventListener('fetch', (event) => {
   // Network-first for HTML navigations
   if (event.request.mode === 'navigate' || event.request.headers.get('accept')?.includes('text/html')) {
     event.respondWith(
-      fetch(event.request).catch(() => {
+      (async () => (await event.preloadResponse?.catch(()=>undefined)) || fetch(event.request))().catch(() => {
         return new Response('<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>SpoteraDeals offline</title><h1>You are offline</h1><p>Reconnect and reload this page to continue.</p><a href="/">Try again</a></html>', {status:503, headers:{'Content-Type':'text/html; charset=utf-8'}});
       })
     );

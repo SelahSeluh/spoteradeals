@@ -1,4 +1,5 @@
 import {readFileSync} from 'node:fs';
+import {createHash} from 'node:crypto';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {JSDOM} from 'jsdom';
@@ -9,10 +10,17 @@ test('intro HTML paints without React, app stylesheets or remote fonts',()=>{
  const dom=new JSDOM(html);
  const doc=dom.window.document;
  assert.ok(doc.querySelector('#spotera-early-intro h1')?.textContent?.includes('SpoteraDeals'));
- assert.equal(doc.querySelector('#spotera-early-intro .story-logo')?.getAttribute('src'),'/spotera-mark.svg');
- assert.ok(doc.querySelector('style')?.textContent?.includes('#spotera-early-intro'));
+ const logo=doc.querySelector('#spotera-early-intro .story-logo')?.getAttribute('src')||'';
+ assert.match(logo,/^data:image\/svg\+xml,/);assert.equal(decodeURIComponent(logo.split(',')[1]),read('public/spotera-mark.svg'));
+ assert.ok([...doc.querySelectorAll('style')].some(s=>s.textContent?.includes('#spotera-early-intro')));
  assert.equal(doc.querySelector('link[rel="stylesheet"]'),null);
- assert.ok(doc.querySelector('script[src="/storage-bootstrap.js"]:not([defer])'));
+ assert.ok(doc.querySelector('script[src="/storage-bootstrap.js"][defer]'));
+ assert.ok(doc.documentElement.hasAttribute('data-spotera-launch'));
+ const prepaint=doc.querySelector('#spotera-prepaint')?.textContent||'';assert.ok(prepaint);
+ assert.ok(read('vercel.json').includes("sha256-"+createHash("sha256").update(prepaint).digest("base64")));
+ assert.equal(doc.querySelectorAll('script[src]:not([defer]):not([async]):not([type="module"])').length,0);
+ assert.equal(doc.querySelector('meta[name="theme-color"]')?.getAttribute('content'),'#bce8ff');
+ assert.equal(JSON.parse(read('public/manifest.json')).background_color,'#bce8ff');
  dom.window.close();
 });
 test('initial entry loads heavy application asynchronously and offers recovery',()=>{
@@ -43,3 +51,5 @@ test('one intro remains visible until ready, and dismisses exactly once',()=>{
  }
  let calls=0;const gate=createStartupGate(()=>calls++,false);gate.appReady();assert.equal(calls,1);
 });
+
+test('navigation preload prevents service-worker startup from delaying latest HTML',()=>{const sw=read('public/sw.js');assert.match(sw,/navigationPreload\?\.enable/);assert.match(sw,/event\.preloadResponse/);});

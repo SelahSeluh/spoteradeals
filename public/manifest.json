@@ -4,8 +4,8 @@
   "description": "Discover verified family activities, kids play areas, attractions and dining discounts in AED on SpoteraDeals.",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#F4F8FF",
-  "theme_color": "#1455D9",
+  "background_color": "#bce8ff",
+  "theme_color": "#bce8ff",
   "orientation": "any",
   "icons": [
     {

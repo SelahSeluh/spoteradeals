@@ -21,7 +21,7 @@ try{const saved=localStorage.getItem('spotera_lang') as Language;if(['en','ar','
 document.documentElement.lang=language;document.documentElement.dir=language==='ar'||language==='ur'?'rtl':'ltr';
 const skip=document.getElementById('spotera-early-skip') as HTMLButtonElement|null;
 if(earlyIntro)earlyIntro.dir=language==='ar'||language==='ur'?'rtl':'ltr';
-const gate=createStartupGate(()=>{earlyIntro?.remove();document.documentElement.removeAttribute('data-spotera-launch');if(root)root.inert=false;},introVisible);
+const gate=createStartupGate(()=>{earlyIntro?.remove();document.documentElement.removeAttribute('data-spotera-launch');if(root)root.inert=false;document.querySelector('meta[name="theme-color"]')?.setAttribute('content','#ffffff');},introVisible);
 const reduced=window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 if(introVisible)window.setTimeout(()=>gate.minimumElapsed(),reduced?0:2200);
 skip?.addEventListener('click',()=>{
