@@ -22,9 +22,11 @@ try{const saved=localStorage.getItem('spotera_lang') as Language;if(['en','ar','
 document.documentElement.lang=language;document.documentElement.dir=language==='ar'||language==='ur'?'rtl':'ltr';
 const tagline=document.getElementById('spotera-early-tagline');
 const discovery=document.getElementById('spotera-early-discovery');
+const ticket=document.getElementById('spotera-early-ticket');
 const skip=document.getElementById('spotera-early-skip') as HTMLButtonElement|null;
 if(tagline)tagline.textContent=designText(language,'tagline');
 if(discovery)discovery.textContent=designText(language,'discovery');
+if(ticket)ticket.textContent=designText(language,'allCities');
 if(skip)skip.textContent=designText(language,'skip')+' →';
 if(earlyIntro)earlyIntro.dir=language==='ar'||language==='ur'?'rtl':'ltr';
 const gate=createStartupGate(()=>{earlyIntro?.remove();if(root)root.inert=false;},introVisible);
