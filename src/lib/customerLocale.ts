@@ -1176,6 +1176,8 @@ export const customerRows = [
 ["Remove age {age}","أزل العمر {age}","Удалить возраст {age}","Retirer l’âge {age}","عمر {age} ہٹائیں","Verwyder ouderdom {age}","移除年龄 {age}"],
 ["Offers must match every selected age.","تطابق العروض جميع الأعمار المحددة.","Предложения подходят для всех выбранных возрастов.","Les offres conviennent à tous les âges sélectionnés.","آفرز تمام منتخب عمروں کے لیے موزوں ہوں گی۔","Aanbiedinge moet by elke gekose ouderdom pas.","优惠须适合所有已选年龄。"],
 ["Ticket rules","شروط التذكرة","Условия билета","Conditions du billet","ٹکٹ کی شرائط","Kaartjievoorwaardes","门票规则"],
+["Find your next UAE outing","اكتشف وجهتك القادمة في الإمارات","Найдите идею для отдыха в ОАЭ","Trouvez votre prochaine sortie aux Émirats","متحدہ عرب امارات میں اپنی اگلی سیر تلاش کریں","Vind jou volgende uitstappie in die VAE","探索下一站阿联酋好去处"],
+["Explore dining, attractions and days out for couples, friends and families.","اكتشف المطاعم والمعالم والنزهات للأزواج والأصدقاء والعائلات.","Рестораны, достопримечательности и отдых для пар, друзей и семей.","Découvrez des restaurants, des attractions et des sorties en couple, entre amis ou en famille.","جوڑوں، دوستوں اور خاندانوں کے لیے کھانے، سیر و تفریح اور گھومنے پھرنے کے مواقع دریافت کریں۔","Ontdek eetplekke, besienswaardighede en uitstappies vir paartjies, vriende en gesinne.","探索适合情侣、朋友和家庭的美食、景点和出游体验。"],
 ] as const;
 export const customerLanguages=['en','ar','ru','fr','ur','af','zh'] as const;
 export const customerCopy=Object.fromEntries(customerRows.map(row=>[row[0],Object.fromEntries(customerLanguages.map((code,i)=>[code,row[i]]))])) as Record<string,Record<Language,string>>;
