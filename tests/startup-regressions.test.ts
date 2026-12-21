@@ -53,3 +53,13 @@ test('one intro remains visible until ready, and dismisses exactly once',()=>{
 });
 
 test('navigation preload prevents service-worker startup from delaying latest HTML',()=>{const sw=read('public/sw.js');assert.match(sw,/navigationPreload\?\.enable/);assert.match(sw,/event\.preloadResponse/);});
+
+test('the SEO content can never paint in an ordinary JavaScript browser',()=>{
+ const source=read('index.html'),builder=read('scripts/public-pages.ts');
+ const js=new JSDOM(source,{url:'https://spoteradeals.com/?utm_source=chatgpt.com',runScripts:'dangerously'});
+ const doc=js.window.document;assert.ok(doc.querySelector('#spotera-early-intro'));assert.ok(doc.querySelector('#spotera-static-loader'));assert.equal(doc.querySelector('#spotera-initial-loader'),null);
+ assert.ok(doc.documentElement.hasAttribute('data-spotera-launch'));js.window.close();
+ const noJs=new JSDOM(source);assert.ok(noJs.window.document.querySelector('noscript #spotera-initial-loader'));noJs.window.close();
+ assert.match(builder,/<noscript><main id="spotera-initial-loader"/);
+ assert.doesNotMatch(builder,/<p role="status">Loading SpoteraDeals/);
+});
