@@ -4,6 +4,7 @@ import {createStartupGate} from './utils/startupGate';
 import {designText} from './lib/findNextCopy';
 import type {Language} from './types';
 const earlyIntro = document.getElementById('spotera-early-intro');
+const appModule = import('./bootstrap');
 let showIntro = location.pathname === '/' && !location.search && !location.hash;
 try {
   if (JSON.parse(localStorage.getItem('spotera_intro_config') || '{}')?.enabled === false) showIntro = false;
@@ -29,7 +30,9 @@ if(earlyIntro)earlyIntro.dir=language==='ar'||language==='ur'?'rtl':'ltr';
 const gate=createStartupGate(()=>{earlyIntro?.remove();if(root)root.inert=false;},introVisible);
 const reduced=window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 if(introVisible)earlyIntro?.querySelectorAll<HTMLImageElement>('img[data-hd-src]').forEach(img=>{if(img.dataset.hdSrc)upgradeIntroPhoto(img,img.dataset.hdSrc)});
-if(introVisible)window.setTimeout(()=>gate.minimumElapsed(),reduced?0:2300);
+let returning=false;
+try {returning=sessionStorage.getItem('spotera_intro_seen')==='true';sessionStorage.setItem('spotera_intro_seen','true')}catch{}
+if(introVisible)window.setTimeout(()=>gate.minimumElapsed(),reduced||returning?0:650);
 skip?.addEventListener('click',()=>{
   skip.disabled=true;
   skip.textContent=designText(language,'wait');
@@ -51,7 +54,7 @@ const showRetry = () => {
   root.before(panel);
 };
 const watchdog = window.setTimeout(showRetry, 15000);
-void import('./bootstrap').then(({ mountApp }) => {
+void appModule.then(({ mountApp }) => {
   mountApp(()=>{
     window.clearTimeout(watchdog);
     document.getElementById('spotera-startup-retry')?.remove();
@@ -60,6 +63,8 @@ void import('./bootstrap').then(({ mountApp }) => {
   // Remote fonts are enhancement only; never hold back the intro or app.
   const fonts = document.createElement('link');
   fonts.rel = 'stylesheet';
+  fonts.media = 'print';
+  fonts.onload = () => { fonts.media = 'all'; };
   fonts.href = "https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800;900&family=Inter:wght@400;500;600;700;800&family=Montserrat:wght@400;500;600;700;800&family=Noto+Sans+Arabic:wght@400;500;600;700;800&family=Outfit:wght@400;500;600;700;800;900&family=Playfair+Display:wght@500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Poppins:wght@400;500;600;700;800&display=swap";
   document.head.append(fonts);
 }).catch(() => { window.clearTimeout(watchdog); showRetry(); });
