@@ -1,4 +1,5 @@
 // Keep the first paint independent of React, application CSS, fonts and API calls.
+import {upgradeIntroPhoto} from './utils/introPhotos';
 import {createStartupGate} from './utils/startupGate';
 import {designText} from './lib/findNextCopy';
 import type {Language} from './types';
@@ -26,6 +27,7 @@ if(skip)skip.textContent=designText(language,'skip')+' →';
 if(earlyIntro)earlyIntro.dir=language==='ar'||language==='ur'?'rtl':'ltr';
 const gate=createStartupGate(()=>{earlyIntro?.remove();if(root)root.inert=false;},introVisible);
 const reduced=window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+if(introVisible)earlyIntro?.querySelectorAll<HTMLImageElement>('img[data-hd-src]').forEach(img=>{if(img.dataset.hdSrc)upgradeIntroPhoto(img,img.dataset.hdSrc)});
 if(introVisible)window.setTimeout(()=>gate.minimumElapsed(),reduced?0:2300);
 skip?.addEventListener('click',()=>{
   skip.disabled=true;
