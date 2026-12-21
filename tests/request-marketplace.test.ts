@@ -53,7 +53,7 @@ test('only assigned approved matching venue can quote, only request owner can se
  assert.equal(viewFamilyRequests(s,competitor,venueB,now).requests[0].selectedQuoteId,undefined);
 });
 test('rejects past date, overlong or personal contact description; disabled account and repeated request limits',()=>{
- const s=state();for(const input of [{...payload,date:'2026-12-17'},{...payload,date:'2026-02-31'},{...payload,details:'Email me at a@example.test'},{...payload,details:'Call +971 501234567'},{...payload,details:'x'.repeat(701)}])assert.throws(()=>createFamilyRequest(s,customer,input,now),CommerceError);
+ const s=state();for(const input of [{...payload,date:'2026-12-17'},{...payload,date:'2026-02-31'},{...payload,details:'Email me at a@example.test'},{...payload,details:'Call +971 501234567'},{...payload,details:'اتصل على ٠٥٠١٢٣٤٥٦٧'},{...payload,details:'Call ۰۵۰۱۲۳۴۵۶۷'},{...payload,details:'Call ０５０１２３４５６７'},{...payload,details:'x'.repeat(701)}])assert.throws(()=>createFamilyRequest(s,customer,input,now),CommerceError);
  for(let i=0;i<5;i++)createFamilyRequest(s,customer,payload,now);
  assert.throws(()=>createFamilyRequest(s,customer,payload,now),CommerceError);
  const first=viewFamilyRequests(s,customer,undefined,now).requests[0];

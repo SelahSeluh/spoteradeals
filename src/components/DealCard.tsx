@@ -1,3 +1,4 @@
+import {localizedAED} from '../lib/customerLocale';
 import {translateLiteral} from './LocaleText';
 import {LocaleText} from './LocaleText';
 import React, { useState } from 'react';
@@ -92,8 +93,8 @@ export const DealCard: React.FC<DealCardProps> = ({
   const isCategoryPhoto = dealImage.startsWith('/places/') || dealImage.includes('images.unsplash.com/');
 
   const locationText = deal.district
-    ? `${deal.district}, ${deal.city}`
-    : deal.city || deal.location || 'Dubai';
+    ? `${translateLiteral(deal.district,language)}, ${translateLiteral(deal.city,language)}`
+    : translateLiteral(deal.city || deal.location || 'Dubai',language);
 
   const ageText = deal.ageRange || (deal as any).ageGroup || 'See age policy';
 
@@ -221,11 +222,11 @@ export const DealCard: React.FC<DealCardProps> = ({
             <span className="text-[10px] font-semibold text-[#8D98AA] leading-none"><LocaleText value={"From"}/></span>
             <div className="deal-prices flex items-baseline gap-1.5 mt-0.5">
               <span className="text-[15px] font-black text-[#0C5CAB] leading-none">
-                AED {deal.discountPrice}
+                {localizedAED(deal.discountPrice,language)}
               </span>
               {deal.originalPrice > deal.discountPrice && (
                 <span className="text-[11px] text-[#8D98AA] line-through font-normal">
-                  AED {deal.originalPrice}
+                  {localizedAED(deal.originalPrice,language)}
                 </span>
               )}
             </div>
