@@ -16,9 +16,9 @@ async function call<T>(path:string,input?:unknown):Promise<T>{
  const result=await fetch(path,{...(input===undefined?{}:{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(input)}),cache:'no-store',signal:AbortSignal.timeout(18000)});
  const data=await result.json();if(!result.ok||data.success===false)throw Error(errorKey(result.status));return data as T;
 }
-export function FamilyPlannerEntry(){
+export function FamilyPlannerEntry({order=1}:{order?:number}){
  const {setActiveView}=useApp();const tr=useCopy();
- return <section className="rounded-2xl border border-blue-100 bg-blue-50 p-4 my-3 flex flex-wrap items-center gap-3" style={{order:1}}><Calculator className="text-blue-800" size={30}/><div className="flex-1 min-w-40"><h2 className="font-bold text-blue-900">{tr('Plan within your budget')}</h2><p className="text-sm text-slate-600">{tr("Find group deals or request a custom offer from venues.")}</p></div><button className={button+' inline-flex gap-2 items-center'} onClick={()=>setActiveView('requests')}>{tr('Find matches')}<ArrowRight size={16}/></button></section>
+ return <section className="rounded-2xl border border-blue-100 bg-blue-50 p-4 my-3 flex flex-wrap items-center gap-3" style={{order}}><Calculator className="text-blue-800" size={30}/><div className="flex-1 min-w-40"><h2 className="font-bold text-blue-900">{tr('Plan within your budget')}</h2><p className="text-sm text-slate-600">{tr("Find group deals or request a custom offer from venues.")}</p></div><button className={button+' inline-flex gap-2 items-center'} onClick={()=>setActiveView('requests')}>{tr('Find matches')}<ArrowRight size={16}/></button></section>
 }
 export function FamilyRequestTools(){
  const {user,isLoggedIn,setActiveView,setSelectedDealId,selectedCity,language,deals}=useApp();const tr=useCopy();const money=(n:number)=>localizedAED(n,language);const num=(n:number)=>localizedNumber(n,language);const dateLabel=(s:string)=>localizedDate(s,language);
