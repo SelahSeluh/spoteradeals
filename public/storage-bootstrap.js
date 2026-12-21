@@ -60,18 +60,6 @@
         safePolyfill('localStorage');
         safePolyfill('sessionStorage');
 
-        // Decide before any body content paints; never flash the launch on a deep link.
-        var lang = 'en', enabled = true;
-        try {
-          var saved = window.localStorage.getItem('spotera_lang');
-          if (['en','ar','ru','fr','ur','af','zh'].indexOf(saved) !== -1) lang = saved;
-          enabled = JSON.parse(window.localStorage.getItem('spotera_intro_config') || '{}').enabled !== false;
-        } catch (_) {}
-        document.documentElement.lang = lang;
-        document.documentElement.dir = lang === 'ar' || lang === 'ur' ? 'rtl' : 'ltr';
-        if (enabled && location.pathname === '/' && !location.search && !location.hash) {
-          document.documentElement.setAttribute('data-spotera-launch','');
-        }
         // Global uncaught error listener to ensure diagnostics are visible if scripts fail
         window.addEventListener('error', function(e) {
           console.warn('[Spotera Runtime Warning]:', e.message || e);

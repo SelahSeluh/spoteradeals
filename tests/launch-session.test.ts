@@ -19,10 +19,10 @@ test('server cookie is authoritative; anonymous, revoked and unreachable session
  assert.equal((await readLaunchSession(undefined,mock({authenticated:true,user:{...user,role:'bogus'}}) as typeof fetch)).kind,'unavailable');
 });
 test('prepaint routing selects locale and suppresses the splash on hash and direct public URLs',()=>{
- const script=readFileSync('public/storage-bootstrap.js','utf8');
- for(const [path,expected] of [['/',true],['/#profile',false],['/explore',false],['/?reset_token=example',false]] as const){
-  const dom=new JSDOM('<html lang="en"></html>',{url:'https://spoteradeals.com'+path,runScripts:'outside-only'});
-  dom.window.localStorage.setItem('spotera_lang','ar');dom.window.eval(script);
+ const script=new JSDOM(readFileSync('index.html','utf8')).window.document.querySelector('#spotera-prepaint')!.textContent!;
+ for(const [path,expected,disabled] of [['/',true,false],['/#profile',false,false],['/explore',false,false],['/?reset_token=example',false,false],['/',false,true]] as const){
+  const dom=new JSDOM('<html lang="en" data-spotera-launch></html>',{url:'https://spoteradeals.com'+path,runScripts:'outside-only'});
+  dom.window.localStorage.setItem('spotera_lang','ar');if(disabled)dom.window.localStorage.setItem('spotera_intro_config','{"enabled":false}');dom.window.eval(script);
   assert.equal(dom.window.document.documentElement.hasAttribute('data-spotera-launch'),expected);
   assert.equal(dom.window.document.documentElement.lang,'ar');assert.equal(dom.window.document.documentElement.dir,'rtl');dom.window.close();
  }
