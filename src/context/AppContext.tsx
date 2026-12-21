@@ -811,7 +811,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     setIsLoggedIn(false);
     setHasEnteredApp(true);
     setStartupPhase('app');
-    setActiveViewState('home');
+    const destination = launchDestination(parseViewFromLocation(), undefined, !isLaunchLocation(window.location), false, false);
+    setActiveViewState(destination === 'auth' || destination === 'admin' ? 'home' : destination);
+    safeSessionStorage.setItem('paper_guest_entered', 'true');
     setShowWelcomeModal(false);
     setAuthModalReason('');
     pendingAuthCallbackRef.current = null;
