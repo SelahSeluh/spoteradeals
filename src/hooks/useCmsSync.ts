@@ -7,7 +7,8 @@ export function useCmsSync(content:Record<string,any>,setters:Record<string,(val
   const settersRef=useRef(setters);settersRef.current=setters;
   const baseline=useRef<Record<string,string>>({});
   const ready=useRef(false), saving=useRef(false);
-  const serialized=JSON.stringify(content);
+  // Only editors need a full serialized snapshot on render. Visitors never publish content.
+  const serialized=isAdmin?JSON.stringify(content):'';
   useEffect(()=>{
     let cancelled=false,reading=false;ready.current=false;
     async function load(){
@@ -18,7 +19,7 @@ export function useCmsSync(content:Record<string,any>,setters:Record<string,(val
         for(const key of Object.keys(current.current)){
           const value=data[key]??current.current[key];
           baseline.current[key]=JSON.stringify(value);
-          if(data[key]!==undefined&&data[key]!==null)settersRef.current[key](value);
+          if(data[key]!==undefined&&data[key]!==null&&baseline.current[key]!==JSON.stringify(current.current[key]))settersRef.current[key](value);
         }
         ready.current=true;setStatus('Saved to shared content');
       }catch{if(!cancelled)setStatus('Shared content unavailable. Changes have not been published.')}finally{reading=false}

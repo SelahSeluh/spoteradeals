@@ -37,17 +37,19 @@ const AdminDashboard = React.lazy(() => import('./pages/AdminDashboard').then(mo
 const PartnerDashboard = React.lazy(() => import('./pages/PartnerDashboard').then(module => ({ default: module.PartnerDashboard })));
 const FamilyPage = React.lazy(() => import('./pages/FamilyPage').then(module => ({ default: module.FamilyPage })));
 const CategoriesPage = React.lazy(() => import('./pages/CategoriesPage').then(module => ({ default: module.CategoriesPage })));
-const FavoritesPage = React.lazy(() => import('./pages/FavoritesPage').then(module => ({ default: module.FavoritesPage })));
-const DealDetailPage = React.lazy(() => import('./pages/DealDetailPage').then(module => ({ default: module.DealDetailPage })));
+import { FavoritesPage } from './pages/FavoritesPage';
+const loadDealDetail = () => import('./pages/DealDetailPage');
+const DealDetailPage = React.lazy(() => loadDealDetail().then(module => ({ default: module.DealDetailPage })));
 const UserProfilePage = React.lazy(() => import('./pages/UserProfilePage').then(module => ({ default: module.UserProfilePage })));
-const ProfilePage = React.lazy(() => import('./pages/ProfilePage').then(module => ({ default: module.ProfilePage })));
-const BookingsPage = React.lazy(() => import('./pages/BookingsPage').then(module => ({ default: module.BookingsPage })));
-const RewardsPage = React.lazy(() => import('./pages/RewardsPage').then(module => ({ default: module.RewardsPage })));
-const SearchPage = React.lazy(() => import('./pages/SearchPage').then(module => ({ default: module.SearchPage })));
+import { ProfilePage } from './pages/ProfilePage';
+import { BookingsPage } from './pages/BookingsPage';
+import { RewardsPage } from './pages/RewardsPage';
+const loadSearch = () => import('./pages/SearchPage');
+const SearchPage = React.lazy(() => loadSearch().then(module => ({ default: module.SearchPage })));
 const BookingConfirmPage = React.lazy(() => import('./pages/BookingConfirmPage').then(module => ({ default: module.BookingConfirmPage })));
 const MembershipPage = React.lazy(() => import('./pages/MembershipPage').then(module => ({ default: module.MembershipPage })));
-const RequestsPage = React.lazy(() => import('./pages/RequestsPage').then(module => ({ default: module.RequestsPage })));
-const SettingsPage = React.lazy(() => import('./pages/SettingsPage').then(module => ({ default: module.SettingsPage })));
+import { RequestsPage } from './pages/RequestsPage';
+import { SettingsPage } from './pages/SettingsPage';
 
 const MainAppContent: React.FC = () => {
   const {
@@ -70,6 +72,26 @@ const MainAppContent: React.FC = () => {
     showWelcomeModal,
     setShowWelcomeModal,
   } = useApp();
+
+  // Keep the currently painted customer page visible while a rare lazy route downloads.
+  // Auth and privileged routes always follow the actual view, never the deferred view.
+  const deferredView = React.useDeferredValue(activeView);
+  const privilegedViews = ['auth','admin','partners'];
+  const lazyViews = ['family','categories','deal-detail','search','booking-confirm','coupons','membership'];
+  const renderedView = lazyViews.includes(activeView) && !privilegedViews.includes(deferredView) ? deferredView : activeView;
+  const navigationPending = renderedView !== activeView;
+  React.useEffect(() => {
+    if (startupPhase !== 'app' || showOpeningAnimation || user.role === 'ADMIN' || user.role === 'PARTNER') return;
+    const connection = (navigator as Navigator & {connection?: {saveData?:boolean;effectiveType?:string}}).connection;
+    if (connection?.saveData || /(^|-)2g$/.test(connection?.effectiveType || '')) return;
+    const warm = () => { void loadSearch().catch(()=>{}); void loadDealDetail().catch(()=>{}); };
+    if (typeof window.requestIdleCallback === 'function') {
+      const id = window.requestIdleCallback(warm, {timeout:2000});
+      return () => window.cancelIdleCallback(id);
+    }
+    const id = window.setTimeout(warm, 700);
+    return () => window.clearTimeout(id);
+  }, [startupPhase,showOpeningAnimation,user.role]);
 
   const scanner = isQrScannerOpen && (isAdminAuthenticated || isPartnerAuthenticated) && (
     <ErrorBoundary>
@@ -135,54 +157,53 @@ const MainAppContent: React.FC = () => {
       <Navbar />
 
       {/* Main View Area */}
-      <ErrorBoundary key={activeView}>
-        <main data-paper-page={activeView} className="flex-1 w-full max-w-full overflow-x-hidden pb-20 md:pb-8">
+      <main data-paper-page={renderedView} aria-busy={navigationPending || isAppInitializing || isViewLoading} inert={navigationPending} className="flex-1 w-full max-w-full overflow-x-hidden pb-20 md:pb-8">
           {isAppInitializing || isViewLoading ? (
-            <MainViewSkeleton activeView={activeView} />
+            <MainViewSkeleton activeView={renderedView} />
           ) : (
-            <React.Suspense fallback={<MainViewSkeleton activeView={activeView} />}>
-              {(activeView === 'home' || activeView === 'deals' || (![
+            <React.Suspense fallback={<MainViewSkeleton activeView={renderedView} />}>
+              <ErrorBoundary key={renderedView}>
+              {(renderedView === 'home' || renderedView === 'deals' || (![
                 'explore', 'requests', 'family', 'categories', 'wishlist', 'deal-detail',
                 'profile', 'bookings', 'rewards', 'search', 'booking-confirm', 'coupons',
                 'admin', 'partners', 'membership', 'auth', 'about', 'contact', 'faq',
                 'privacy', 'terms', 'settings'
-              ].includes(activeView))) && (
+              ].includes(renderedView))) && (
                 <HomePage onClaimCoupon={handleClaimCoupon} onBookNow={handleBookNow} />
               )}
-              {activeView === 'explore' && (
+              {renderedView === 'explore' && (
                 <ExplorePage onClaimCoupon={handleClaimCoupon} onBookNow={handleBookNow} />
               )}
-              {activeView === 'requests' && <RequestsPage />}
-              {activeView === 'family' && (
+              {renderedView === 'requests' && <RequestsPage />}
+              {renderedView === 'family' && (
                 <FamilyPage onClaimCoupon={handleClaimCoupon} onBookNow={handleBookNow} />
               )}
-              {activeView === 'categories' && <CategoriesPage />}
-              {activeView === 'wishlist' && <FavoritesPage />}
-              {activeView === 'deal-detail' && (
+              {renderedView === 'categories' && <CategoriesPage />}
+              {renderedView === 'wishlist' && <FavoritesPage />}
+              {renderedView === 'deal-detail' && (
                 <DealDetailPage onClaimCoupon={handleClaimCoupon} onBookNow={handleBookNow} />
               )}
-              {activeView === 'profile' && <ProfilePage />}
-              {activeView === 'settings' && <SettingsPage />}
-              {activeView === 'bookings' && <BookingsPage />}
-              {activeView === 'rewards' && <RewardsPage />}
-              {activeView === 'search' && <SearchPage />}
-              {activeView === 'booking-confirm' && <BookingConfirmPage />}
-              {activeView === 'coupons' && (
+              {renderedView === 'profile' && <ProfilePage />}
+              {renderedView === 'settings' && <SettingsPage />}
+              {renderedView === 'bookings' && <BookingsPage />}
+              {renderedView === 'rewards' && <RewardsPage />}
+              {renderedView === 'search' && <SearchPage />}
+              {renderedView === 'booking-confirm' && <BookingConfirmPage />}
+              {renderedView === 'coupons' && (
                 <UserProfilePage onClaimCoupon={handleClaimCoupon} onBookNow={handleBookNow} />
               )}
-              {activeView === 'admin' && <AdminDashboard />}
-              {activeView === 'partners' && <PartnerDashboard />}
-              {activeView === 'membership' && <MembershipPage />}
-              {activeView === 'about' && <AboutPage />}
-              {activeView === 'contact' && <ContactPage />}
-              {activeView === 'faq' && <FaqPage />}
-              {activeView === 'privacy' && <PrivacyPage />}
-              {activeView === 'terms' && <TermsPage />}
+              {renderedView === 'admin' && <AdminDashboard />}
+              {renderedView === 'partners' && <PartnerDashboard />}
+              {renderedView === 'membership' && <MembershipPage />}
+              {renderedView === 'about' && <AboutPage />}
+              {renderedView === 'contact' && <ContactPage />}
+              {renderedView === 'faq' && <FaqPage />}
+              {renderedView === 'privacy' && <PrivacyPage />}
+              {renderedView === 'terms' && <TermsPage />}
+              </ErrorBoundary>
             </React.Suspense>
           )}
-        </main>
-
-      </ErrorBoundary>
+      </main>
 
       <ErrorBoundary>
         <React.Suspense fallback={<div role="status" className="fixed bottom-24 left-1/2 -translate-x-1/2 z-50 rounded-xl bg-white px-5 py-3 shadow-lg text-slate-900">Loading…</div>}>

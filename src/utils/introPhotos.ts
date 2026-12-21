@@ -6,6 +6,8 @@ export const WELCOME_HD = 'https://images.pexels.com/photos/20811234/pexels-phot
 export function upgradeIntroPhoto(target: HTMLImageElement, url: string): () => void {
   if (!window.matchMedia?.('(min-width: 1920px), (min-resolution: 2dppx)').matches) return () => {};
   const candidate = new Image();
+  candidate.fetchPriority = 'low';
+  candidate.decoding = 'async';
   let cancelled = false;
   candidate.onload = () => { if (!cancelled && target.isConnected && Math.max(candidate.naturalWidth,candidate.naturalHeight)>=3840) target.src = url; };
   candidate.src = url;
