@@ -1,3 +1,4 @@
+import { ChildrenAgeFilter, matchesChildrenAges } from '../components/ChildrenAgeFilter';
 import {VenueDirectory} from '../components/VenueDirectory';
 import {offerSearchText} from '../utils/i18nHelper';
 import {isOfferAvailable} from '../utils/offerAvailability';
@@ -30,6 +31,7 @@ export const SearchPage: React.FC = () => {
 
   const [localQuery, setLocalQuery] = useState(searchQuery || '');
   const [isHistoryOpen, setIsHistoryOpen] = useState(false);
+  const [childrenAges, setChildrenAges] = useState<number[]>([]);
   const [filterState, setFilterState] = useState<FilterState>({});
   const searchContainerRef = useRef<HTMLDivElement>(null);
 
@@ -70,7 +72,7 @@ export const SearchPage: React.FC = () => {
 
   // Comprehensive multi-filter matching logic
   const results = useMemo(() => {
-    let list = deals.filter(deal=>isOfferAvailable(deal));
+    let list = deals.filter(deal => isOfferAvailable(deal) && matchesChildrenAges(deal, childrenAges));
 
     // 1. Text keyword search across title, description, category, business, location, tags
     const q = localQuery.trim().toLowerCase();
@@ -138,7 +140,7 @@ export const SearchPage: React.FC = () => {
     }
 
     return list;
-  }, [deals, localQuery, filterState]);
+  }, [deals, localQuery, filterState, childrenAges]);
 
   return (
     <div
@@ -205,6 +207,8 @@ export const SearchPage: React.FC = () => {
             </div>
           </div>
 
+          <ChildrenAgeFilter ages={childrenAges} onChange={setChildrenAges} language={language} />
+
           {/* Smart Filter Chips Bar */}
           <div className="mt-3">
             <SmartFilterChips
@@ -232,7 +236,7 @@ export const SearchPage: React.FC = () => {
           </div>
         </div>
 
-        {localQuery.trim()&&!Object.values(filterState).some(Boolean)&&<VenueDirectory query={localQuery}/>}
+        {localQuery.trim()&&!childrenAges.length&&!Object.values(filterState).some(Boolean)&&<VenueDirectory query={localQuery}/>}
         {/* Responsive Grid for Deals */}
         {results.length > 0 ? (
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 sm:gap-6">

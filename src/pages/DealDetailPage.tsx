@@ -77,6 +77,8 @@ export const DealDetailPage: React.FC<DealDetailPageProps> = ({ onClaimCoupon, o
     }
   }, [deal?.id, selectedDealId, setSelectedDealId]);
 
+  const priceMatches = deal?.packages?.filter(option => option.price === deal?.discountPrice);
+  const ticket = priceMatches?.length === 1 ? priceMatches[0] : undefined;
   const slots=bookingTimeSlots(deal||{});
   useEffect(()=>{setBookingTime(slots[0]||'');setHasExpiredLive(false);setActiveImgIndex(0)},[deal?.id,JSON.stringify(slots)]);
 
@@ -338,7 +340,31 @@ export const DealDetailPage: React.FC<DealDetailPageProps> = ({ onClaimCoupon, o
               </h3>
 
               <p className="text-sm leading-relaxed whitespace-pre-line">{getLocalizedDescription(deal,language)}</p>
-              {deal.terms?.length ? <ul className="space-y-2 text-xs">{deal.terms.map((term,index)=><li key={index} className="flex items-start gap-2"><CheckCircle2 className="w-4 h-4 shrink-0"/>{translateLiteral(term,language)}</li>)}</ul> : null}
+              {ticket && (
+                <div className="rounded-xl bg-blue-50 p-3 text-sm text-slate-800">
+                  <p className="font-bold">{translateLiteral(ticket.name, language)} · {localizedAED(deal.discountPrice, language)}</p>
+                  {ticket.description && <p>{translateLiteral(ticket.description, language)}</p>}
+                  {ticket.duration && <p>{translateLiteral(ticket.duration, language)}</p>}
+                </div>
+              )}
+              {!!deal.whatIsIncluded?.length && (
+                <ul className="space-y-2 text-sm">
+                  {deal.whatIsIncluded.map((item, index) => (
+                    <li key={index} className="flex items-start gap-2">
+                      <CheckCircle2 aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" />
+                      {translateLiteral(item, language)}
+                    </li>
+                  ))}
+                </ul>
+              )}
+              {!!deal.terms?.length && (
+                <div className="border-t border-slate-200 pt-3">
+                  <h4 className="mb-2 text-sm font-bold">{customerText('Ticket rules', language)}</h4>
+                  <ul className="list-disc space-y-1 ps-5 text-sm">
+                    {deal.terms.map((term, index) => <li key={index}>{translateLiteral(term, language)}</li>)}
+                  </ul>
+                </div>
+              )}
             </div>
 
             {/* 5. KEY INFO ROWS */}
@@ -424,7 +450,7 @@ export const DealDetailPage: React.FC<DealDetailPageProps> = ({ onClaimCoupon, o
                 <div>
                   <label className="font-bold text-slate-700 block mb-1.5">{t('guestsCount')}</label>
                   <div className="flex items-center justify-between px-3.5 py-2.5 rounded-xl border border-slate-200">
-                    <span className="font-bold text-slate-800">{customerText('Quantity',language)}</span>
+                    <span className="font-bold text-slate-800">{ticket ? translateLiteral(ticket.name, language) : customerText('Quantity', language)}</span>
                     <div className="flex items-center gap-2.5">
                       <button
                         type="button"
@@ -582,7 +608,7 @@ export const DealDetailPage: React.FC<DealDetailPageProps> = ({ onClaimCoupon, o
               <div>
                 <label className="font-bold text-slate-600 block mb-1">{t('guestsCount')}</label>
                 <div className="flex items-center justify-between px-3 py-2 rounded-xl border border-slate-200">
-                  <span className="font-bold text-slate-800">{customerText('Quantity',language)}</span>
+                  <span className="font-bold text-slate-800">{ticket ? translateLiteral(ticket.name, language) : customerText('Quantity', language)}</span>
                   <div className="flex items-center gap-2">
                     <button
                       type="button"

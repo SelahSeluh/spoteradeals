@@ -1,3 +1,4 @@
+import { ChildrenAgeFilter, matchesChildrenAges } from '../components/ChildrenAgeFilter';
 import {VenueDirectory} from '../components/VenueDirectory';
 import {discoveryPathForFilters,publicSeoPages} from '../lib/publicSeo';
 import {offerSearchText} from '../utils/i18nHelper';
@@ -41,6 +42,7 @@ export const ExplorePage: React.FC<ExplorePageProps> = ({ onClaimCoupon, onBookN
   const d=useDesignText();
   const discoveryPath=discoveryPathForFilters(selectedCity,selectedCategory);
   const landing=publicSeoPages[discoveryPath];
+  const [childrenAges, setChildrenAges] = useState<number[]>([]);
   const [query,setQuery]=useState('');
   const [viewMode, setViewMode] = useState<'grid' | 'map'>('grid');
   const [filter, setFilter] = useState<'All' | 'Nearby' | 'Featured' | 'Popular'>('All');
@@ -72,7 +74,7 @@ export const ExplorePage: React.FC<ExplorePageProps> = ({ onClaimCoupon, onBookN
 
   const filteredDeals = useMemo(() => {
     // 1. Base published deals
-    let list = deals.filter((d) => isOfferAvailable(d));
+    let list = deals.filter((d) => isOfferAvailable(d) && matchesChildrenAges(d, childrenAges));
     if (String(selectedCity).toLowerCase() !== 'all') {
       list = list.filter(d => d.city.toLowerCase() === String(selectedCity).toLowerCase());
     }
@@ -137,7 +139,7 @@ export const ExplorePage: React.FC<ExplorePageProps> = ({ onClaimCoupon, onBookN
         ? b.discountPercent - a.discountPercent
         : a.discountPrice - b.discountPrice
     );
-  }, [deals, selectedCategory, selectedCity, query, filter, onlyFavorites, availabilityFilter, dateFilter, sortHigh, savedDealIds]);
+  }, [deals, selectedCategory, selectedCity, query, filter, onlyFavorites, availabilityFilter, dateFilter, sortHigh, savedDealIds, childrenAges]);
 
   return (
     <div className="paper-explore min-h-screen bg-[#F5F7FA] pb-28">
@@ -266,6 +268,8 @@ export const ExplorePage: React.FC<ExplorePageProps> = ({ onClaimCoupon, onBookN
           )}
         </div>
 
+        <ChildrenAgeFilter ages={childrenAges} onChange={setChildrenAges} language={language} />
+
         {/* Date Range & UAE Holiday Period Picker */}
         <details className="pp-date-picker"><summary>{translateLiteral('Date',language)} <span>⌄</span></summary><DateRangeFilter
           key={filterResetKey}
@@ -337,6 +341,7 @@ export const ExplorePage: React.FC<ExplorePageProps> = ({ onClaimCoupon, onBookN
               onAction={() => {
                 setFilterResetKey(key=>key+1);
                 setQuery('');
+                setChildrenAges([]);
                 setSelectedCity('All');
                 setDateFilter({startDate:'',endDate:'',preset:'all'});
                 setSortHigh(false);
@@ -350,7 +355,7 @@ export const ExplorePage: React.FC<ExplorePageProps> = ({ onClaimCoupon, onBookN
         )}
       </div>
 
-      {viewMode==='grid'&&!onlyFavorites&&<div className="max-w-7xl mx-auto px-4"><VenueDirectory query={query} city={selectedCity} category={selectedCategory}/></div>}
+      {viewMode==='grid'&&!onlyFavorites&&!childrenAges.length&&<div className="max-w-7xl mx-auto px-4"><VenueDirectory query={query} city={selectedCity} category={selectedCategory}/></div>}
       {/* Floating View Switcher Pill for quick thumb access */}
       <div className="pp-map-shortcut fixed bottom-20 md:bottom-8 left-1/2 -translate-x-1/2 z-30">
         <button
