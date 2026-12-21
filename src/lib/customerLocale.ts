@@ -1150,7 +1150,26 @@ export const customerRows = [
 ["Family café overlooking the indoor play park.","مقهى عائلي بإطلالة على حديقة الألعاب الداخلية.","Семейное кафе с видом на крытый игровой парк.","Café familial donnant sur le parc de jeux couvert.","انڈور کھیلوں کے پارک کو دیکھنے والا خاندانی کیفے۔","Gesinskafee met uitsig oor die binnenshuise speelpark.","俯瞰室内游乐园的家庭咖啡馆。"],
 ["Café within the children’s museum.","مقهى داخل متحف الأطفال.","Кафе в детском музее.","Café au sein du musée pour enfants.","بچوں کے میوزیم کے اندر کیفے۔","Kafee binne die kindermuseum.","儿童博物馆内的咖啡馆。"],
 ["Café at the children’s play venue.","مقهى في مكان ألعاب الأطفال.","Кафе в детском игровом центре.","Café dans le lieu de jeux pour enfants.","بچوں کے کھیلوں کے مقام پر کیفے۔","Kafee by die kinderspeelplek.","儿童游乐场内的咖啡馆。"],
-["Indoor play at Dubai Parks and Resorts.","ألعاب داخلية في دبي باركس آند ريزورتس.","Крытая игровая зона в Dubai Parks and Resorts.","Jeux en intérieur à Dubai Parks and Resorts.","دبئی پارکس اینڈ ریزورٹس میں انڈور کھیل۔","Binnenshuise speel by Dubai Parks and Resorts.","迪拜乐园及度假村的室内游乐。"]
+["Indoor play at Dubai Parks and Resorts.","ألعاب داخلية في دبي باركس آند ريزورتس.","Крытая игровая зона в Dubai Parks and Resorts.","Jeux en intérieur à Dubai Parks and Resorts.","دبئی پارکس اینڈ ریزورٹس میں انڈور کھیل۔","Binnenshuise speel by Dubai Parks and Resorts.","迪拜乐园及度假村的室内游乐。"],
+["Photo {current} of {total}","الصورة {current} من {total}","Фото {current} из {total}","Photo {current} sur {total}","تصویر {current} از {total}","Foto {current} van {total}","第 {current} 张，共 {total} 张"],
+["{min}–{max} years","من {min} إلى {max} سنة","{min}–{max} лет","{min}–{max} ans","{min} سے {max} سال","{min}–{max} jaar","{min}–{max} 岁"],
+["Downtown Dubai","وسط مدينة دبي","Даунтаун Дубай","Downtown Dubaï","ڈاؤن ٹاؤن دبئی","Downtown Dubai","迪拜市中心"],
+["Social and support","التواصل والدعم","Соцсети и поддержка","Réseaux sociaux et assistance","سوشل میڈیا اور معاونت","Sosiaal en ondersteuning","社交媒体与支持"],
+["Email support","الدعم عبر البريد الإلكتروني","Поддержка по электронной почте","Assistance par e-mail","ای میل معاونت","E-posondersteuning","邮件支持"],
+["Contact the venue for opening hours","تواصل مع المكان لمعرفة ساعات العمل","Уточните часы работы у заведения","Contactez le lieu pour connaître les horaires","اوقات کار کے لیے مقام سے رابطہ کریں","Kontak die plek vir openingstye","请联系场所确认营业时间"],
+["See the venue’s age policy","راجع سياسة العمر الخاصة بالمكان","Уточните возрастные ограничения заведения","Consultez les conditions d’âge du lieu","مقام کی عمر سے متعلق پالیسی دیکھیں","Sien die plek se ouderdomsbeleid","请查看场所年龄规定"],
+["Download on the","حمّل من","Загрузить в","Télécharger dans l’","ڈاؤن لوڈ کریں","Laai af op die","下载于"],
+["Coming soon to the","قريباً على","Скоро в","Bientôt dans l’","جلد دستیاب ہوگا","Binnekort op die","即将上线"],
+["GET IT ON","حمّل من","Скачать в","Disponible sur","حاصل کریں","Kry dit op","下载于"],
+["Coming soon to","قريباً على","Скоро в","Bientôt sur","جلد دستیاب ہوگا","Binnekort op","即将上线"],
+["App Store release pending","إطلاق آب ستور قريباً","Релиз в App Store ожидается","Sortie App Store en attente","App Store ریلیز زیر التوا ہے","App Store-vrystelling hangende","App Store 尚未发布"],
+["Google Play release pending","إطلاق غوغل بلاي قريباً","Релиз в Google Play ожидается","Sortie Google Play en attente","Google Play ریلیز زیر التوا ہے","Google Play-vrystelling hangende","Google Play 尚未发布"],
+["Share feedback with our team","شارك ملاحظاتك مع فريقنا","Поделитесь отзывом с нашей командой","Partagez vos commentaires avec notre équipe","اپنی رائے ہماری ٹیم کو بتائیں","Deel terugvoer met ons span","向我们的团队分享反馈"],
+["SpoteraDeals app and community","تطبيق ومجتمع سبوتيرا ديلز","Приложение и сообщество SpoteraDeals","Application et communauté SpoteraDeals","SpoteraDeals ایپ اور کمیونٹی","SpoteraDeals-toep en gemeenskap","SpoteraDeals 应用和社区"],
+["Explore SpoteraDeals","استكشف سبوتيرا ديلز","Откройте для себя SpoteraDeals","Découvrez SpoteraDeals","SpoteraDeals دریافت کریں","Verken SpoteraDeals","探索 SpoteraDeals"],
+["Discover more. Enjoy more.","اكتشف المزيد واستمتع أكثر.","Откройте больше. Наслаждайтесь больше.","Découvrez plus. Profitez davantage.","مزید دریافت کریں، مزید لطف اٹھائیں۔","Ontdek meer. Geniet meer.","探索更多，享受更多。"],
+["Family experiences, local offers and great days out — all in one place.","تجارب عائلية وعروض محلية ونزهات رائعة — في مكان واحد.","Семейные впечатления, местные предложения и отличный отдых — в одном месте.","Expériences en famille, offres locales et belles sorties — au même endroit.","خاندانی تجربات، مقامی آفرز اور خوشگوار سیر — سب ایک جگہ۔","Gesinservarings, plaaslike aanbiedinge en heerlike uitstappies — alles op een plek.","家庭体验、本地优惠和精彩出游，尽在一处。"],
+["Family adventure","مغامرة عائلية","Семейное приключение","Aventure familiale","خاندانی مہم جوئی","Gesinsavontuur","家庭冒险"]
 ] as const;
 export const customerLanguages=['en','ar','ru','fr','ur','af','zh'] as const;
 export const customerCopy=Object.fromEntries(customerRows.map(row=>[row[0],Object.fromEntries(customerLanguages.map((code,i)=>[code,row[i]]))])) as Record<string,Record<Language,string>>;
@@ -1160,3 +1179,21 @@ const locale:Partial<Record<Language,string>>={en:'en-AE',ar:'ar-AE-u-nu-arab',r
 export const localizedNumber=(n:number,language:Language)=>new Intl.NumberFormat(locale[language]||'en-AE',{maximumFractionDigits:2}).format(n);
 export function localizedAED(n:number,language:Language){return new Intl.NumberFormat(locale[language]||'en-AE',{style:'currency',currency:'AED',currencyDisplay:language==='ar'||language==='ur'||language==='zh'?'name':'code',minimumFractionDigits:0,maximumFractionDigits:2}).format(n);}
 export function localizedDate(value:string,language:Language){const time=Date.parse(value+'T12:00:00Z');return Number.isFinite(time)?new Intl.DateTimeFormat(locale[language]||'en-AE',{dateStyle:'medium',timeZone:'Asia/Dubai'}).format(time):value;}
+
+export function localizedPhotoLabel(current:number,total:number,language:Language){return customerText('Photo {current} of {total}',language).replace('{current}',localizedNumber(current,language)).replace('{total}',localizedNumber(total,language));}
+export function localizedAgeLabel(value:string,language:Language){
+ if(language==='en')return value;
+ const match=value.match(/^\s*(\d+)\s*[-–]\s*(\d+)\s*(?:years?|yrs?)\s*$/i);
+ return match?customerText('{min}–{max} years',language).replace('{min}',localizedNumber(Number(match[1]),language)).replace('{max}',localizedNumber(Number(match[2]),language)):customerText(value,language);
+}
+export function localizedOpeningHours(value:string,language:Language){
+ if(language==='en')return value;
+ const exact=customerText(value,language);if(exact!==value)return exact;
+ const days=['sun','mon','tue','wed','thu','fri','sat'];
+ // Use UTC for reference dates: venue times are displayed as written, not converted to a different timezone.
+ return value.replace(/\b(Sun|Mon|Tue|Wed|Thu|Fri|Sat)\b/gi,day=>new Intl.DateTimeFormat(locale[language],{weekday:'short',timeZone:'UTC'}).format(new Date(Date.UTC(2024,0,7+days.indexOf(day.toLowerCase())))))
+ .replace(/\b(\d{1,2}):(\d{2})\s*(AM|PM)\b/gi,(_,h,m,period)=>{
+  const hour=Number(h);if(hour<1||hour>12||Number(m)>59)return _;
+  return new Intl.DateTimeFormat(locale[language],{hour:'numeric',minute:'2-digit',timeZone:'UTC'}).format(new Date(Date.UTC(2024,0,7,hour%12+(period.toUpperCase()==='PM'?12:0),Number(m))));
+ });
+}
