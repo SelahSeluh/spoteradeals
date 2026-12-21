@@ -1,27 +1,27 @@
 // Keep the first paint independent of React, application CSS, fonts and API calls.
+import {isLaunchLocation} from './utils/launchLocation';
 import {createStartupGate} from './utils/startupGate';
 import {designText} from './lib/findNextCopy';
 import type {Language} from './types';
 const earlyIntro = document.getElementById('spotera-early-intro');
 const appModule = import('./bootstrap');
-let showIntro = location.pathname === '/' && !location.search && !location.hash;
-try {
-  if (JSON.parse(localStorage.getItem('spotera_intro_config') || '{}')?.enabled === false) showIntro = false;
-} catch { /* Restricted storage must not interrupt startup. */ }
+const showIntro=isLaunchLocation(location);
 const root = document.getElementById('root');
 const introVisible=Boolean(showIntro && earlyIntro);
-if(root) root.dataset.startupIntroHandled='true';
+const staticLoader=document.getElementById('spotera-static-loader');
+if(root){root.dataset.startupIntroHandled='true';root.inert=true;}
 // Retain the same initial HTML element while React mounts the destination underneath.
 if(earlyIntro){
   if(introVisible){document.documentElement.setAttribute('data-spotera-launch','');root?.before(earlyIntro);if(root)root.inert=true;}
-  else {earlyIntro.remove();document.documentElement.removeAttribute('data-spotera-launch');}
+  else earlyIntro.remove();
 }
+if(!introVisible)document.documentElement.removeAttribute('data-spotera-launch');
 let language:Language='en';
 try{const saved=localStorage.getItem('spotera_lang') as Language;if(['en','ar','ru','fr','ur','af','zh'].includes(saved))language=saved}catch{}
 document.documentElement.lang=language;document.documentElement.dir=language==='ar'||language==='ur'?'rtl':'ltr';
 const skip=document.getElementById('spotera-early-skip') as HTMLButtonElement|null;
 if(earlyIntro)earlyIntro.dir=language==='ar'||language==='ur'?'rtl':'ltr';
-const gate=createStartupGate(()=>{earlyIntro?.remove();document.documentElement.removeAttribute('data-spotera-launch');if(root)root.inert=false;document.querySelector('meta[name="theme-color"]')?.setAttribute('content','#ffffff');},introVisible);
+const gate=createStartupGate(()=>{earlyIntro?.remove();staticLoader?.remove();document.documentElement.removeAttribute('data-spotera-launch');if(root)root.inert=false;document.querySelector('meta[name="theme-color"]')?.setAttribute('content','#ffffff');},introVisible);
 const reduced=window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 if(introVisible)window.setTimeout(()=>gate.minimumElapsed(),reduced?0:2200);
 skip?.addEventListener('click',()=>{

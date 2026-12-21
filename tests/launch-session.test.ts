@@ -1,4 +1,5 @@
-import {test} from 'node:test';import assert from 'node:assert/strict';import {readFileSync} from 'node:fs';import {JSDOM} from 'jsdom';import {readLaunchSession,launchDestination} from '../src/utils/launchSession';
+import {test} from 'node:test';import assert from 'node:assert/strict';import {readFileSync} from 'node:fs';import {JSDOM} from 'jsdom';import {isLaunchLocation} from '../src/utils/launchLocation';
+import {readLaunchSession,launchDestination} from '../src/utils/launchSession';
 test('fresh launches choose the verified account destination, not a cached profile',()=>{
  assert.equal(launchDestination('home',undefined,false,false,false),'auth');
  assert.equal(launchDestination('home','customer',false,false,false),'home');
@@ -18,12 +19,14 @@ test('server cookie is authoritative; anonymous, revoked and unreachable session
  assert.equal((await readLaunchSession(undefined,mock({},503) as typeof fetch)).kind,'unavailable');
  assert.equal((await readLaunchSession(undefined,mock({authenticated:true,user:{...user,role:'bogus'}}) as typeof fetch)).kind,'unavailable');
 });
-test('prepaint routing selects locale and suppresses the splash on hash and direct public URLs',()=>{
+test('prepaint and application agree on marketing links, app destinations, and saved disabled intro settings',()=>{
  const script=new JSDOM(readFileSync('index.html','utf8')).window.document.querySelector('#spotera-prepaint')!.textContent!;
- for(const [path,expected,disabled] of [['/',true,false],['/#profile',false,false],['/explore',false,false],['/?reset_token=example',false,false],['/',false,true]] as const){
+ for(const [path,expected,disabled] of [['/',true,false],['/?utm_source=chatgpt.com',true,false],['/?utm_medium=app&ref=share',true,false],['/?v=123',true,false],['/?utm_source=chatgpt.com&view=profile',false,false],['/?checkout_session_id=example',false,false],['/#profile',false,false],['/explore',false,false],['/?reset_token=example',false,false],['/',true,true]] as const){
   const dom=new JSDOM('<html lang="en" data-spotera-launch></html>',{url:'https://spoteradeals.com'+path,runScripts:'outside-only'});
   dom.window.localStorage.setItem('spotera_lang','ar');if(disabled)dom.window.localStorage.setItem('spotera_intro_config','{"enabled":false}');dom.window.eval(script);
   assert.equal(dom.window.document.documentElement.hasAttribute('data-spotera-launch'),expected);
+  assert.equal(isLaunchLocation(dom.window.location),expected);
+  if(expected)assert.equal(launchDestination('home',undefined,!isLaunchLocation(dom.window.location),false,false),'auth');
   assert.equal(dom.window.document.documentElement.lang,'ar');assert.equal(dom.window.document.documentElement.dir,'rtl');dom.window.close();
  }
 });

@@ -1,3 +1,4 @@
+import {isLaunchLocation} from '../utils/launchLocation';
 import {readLaunchSession,launchDestination} from '../utils/launchSession';
 import {initialDiscoveryFilters} from '../lib/publicSeo';
 import {bookingTimeSlots} from '../utils/bookingSchedule';
@@ -454,10 +455,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   // Show the branded introduction on each fresh root-page launch.
   // Shared links, checkout returns and administrative routes must open immediately.
   const [startupPhase, setStartupPhase] = useState<StartupPhase>(() => {
-    if (typeof window==='undefined'||window.location.pathname!=='/'||window.location.hash||window.location.search) return 'app';
+    if (typeof window==='undefined'||!isLaunchLocation(window.location)) return 'app';
     // The static startup intro already covers this navigation. Replay is still explicit.
     if (typeof document!=='undefined' && document.getElementById('root')?.dataset.startupIntroHandled==='true') return 'app';
-    try { if (JSON.parse(safeStorage.getItem('spotera_intro_config')||'{}').enabled===false) return 'app'; } catch {}
     return 'intro';
   });
   const [showOpeningAnimation, setShowOpeningAnimation] = useState<boolean>(false);
@@ -720,7 +720,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       }
       const requested=parseViewFromLocation();
       const reset=new URLSearchParams(window.location.search).has('reset_token');
-      const explicit=Boolean(window.location.hash||window.location.pathname!=='/'||window.location.search);
+      const explicit=!isLaunchLocation(window.location);
       const guest=safeSessionStorage.getItem('paper_guest_entered')==='true';
       if(result.kind==='signed-in'){
         const verified=result.user;
