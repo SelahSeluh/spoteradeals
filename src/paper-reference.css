@@ -71,12 +71,12 @@ main[data-paper-page='about']>div>div:first-child,main[data-paper-page='privacy'
 .spotera-launch .story-backdrop picture,.spotera-launch .story-backdrop img{display:block;width:100%;height:100%;object-fit:cover;object-position:center 75%}
 .spotera-launch .story-backdrop:after{content:'';position:absolute;inset:0;background:linear-gradient(180deg,#e6f6ff 0%,#e6f6ff00 35%,transparent 74%,#073b8933 100%)}
 .spotera-launch .story-content{position:absolute;top:clamp(24px,12cqh,140px);left:50%;transform:translateX(-50%);width:min(92%,620px);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:clamp(8px,2cqh,19px);z-index:2;text-align:center}
-.spotera-launch .story-brand{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-width:0;animation:launch-brand .46s cubic-bezier(.2,.8,.2,1) both}
+.spotera-launch .story-brand{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-width:0;animation:none}
 .spotera-launch .story-brand img{width:clamp(84px,22cqw,142px);height:clamp(84px,22cqw,142px);object-fit:contain;filter:drop-shadow(0 8px 13px #15459c14)}
 .spotera-launch.spotera-launch .story-brand h1{font-family:system-ui,sans-serif!important;font-size:clamp(37px,10cqw,66px)!important;font-weight:900!important;line-height:1.1!important;letter-spacing:-.055em!important;color:#15459c!important;margin:0!important;position:static}
 .spotera-launch.spotera-launch .story-brand h1 span{color:#f67519}
 .spotera-launch .story-copy p{font:700 clamp(15px,4.4cqw,22px)/1.4 system-ui,sans-serif!important;letter-spacing:0;color:#15459c!important;margin:0!important;position:static;transform:none;text-wrap:balance}
-.spotera-launch .story-copy{animation:launch-brand .5s .12s ease-out both}
+.spotera-launch .story-copy{animation:none}
 .spotera-launch .story-controls{position:absolute;inset-inline:clamp(18px,6%,52px);bottom:max(20px,env(safe-area-inset-bottom));display:flex;align-items:center;justify-content:space-between;gap:20px;z-index:4}
 .spotera-launch .story-track{display:flex;width:clamp(75px,25%,132px);height:6px;background:#ffffffb3;overflow:hidden;border-radius:10px;box-shadow:0 1px 8px #073b8925}
 .spotera-launch .story-track i{display:block;width:100%;height:100%;background:#ff7417;border-radius:10px;transform:scaleX(.08);transform-origin:left;animation:launch-progress var(--story-duration,2.2s) linear forwards}
