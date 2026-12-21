@@ -6,7 +6,7 @@ test('Waterparks includes offers whose water park name appears only in the venue
   const yasOffer = {
     title: 'Single Day Admission Ticket with Quick Pass Upgrade',
     businessName: 'Yas Waterworld Abu Dhabi',
-    category: 'Attractions',
+    category: 'Attractions' as const,
     description: 'Full day admission with priority queue access.',
   };
   assert.equal(matchesCategory(yasOffer, 'Waterparks'), true);
