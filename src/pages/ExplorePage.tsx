@@ -314,10 +314,11 @@ export const ExplorePage: React.FC<ExplorePageProps> = ({ onClaimCoupon, onBookN
           /* Responsive Deals Grid (1 col mobile, 2 col tablet, 3-4 col desktop) */
           filteredDeals.length > 0 ? (
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 sm:gap-6">
-              {filteredDeals.map((deal) => (
+              {filteredDeals.map((deal,index) => (
                 <DealCard
                   key={deal.id}
                   deal={deal}
+                  priorityImage={index<3}
                   saved={savedDealIds.includes(deal.id)}
                   onPress={() => {
                     setSelectedDealId(deal.id);
