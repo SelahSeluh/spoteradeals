@@ -5,7 +5,9 @@ import {designText} from './lib/findNextCopy';
 import type {Language} from './types';
 const earlyIntro = document.getElementById('spotera-early-intro');
 const appModule = import('./bootstrap');
-const showIntro=isLaunchLocation(location);
+let introSeen = false;
+try { introSeen = sessionStorage.getItem('spotera_intro_seen') === 'true'; } catch {}
+const showIntro = isLaunchLocation(location) && !introSeen;
 const root = document.getElementById('root');
 const introVisible=Boolean(showIntro && earlyIntro);
 const staticLoader=document.getElementById('spotera-static-loader');
@@ -21,7 +23,7 @@ try{const saved=localStorage.getItem('spotera_lang') as Language;if(['en','ar','
 document.documentElement.lang=language;document.documentElement.dir=language==='ar'||language==='ur'?'rtl':'ltr';
 const skip=document.getElementById('spotera-early-skip') as HTMLButtonElement|null;
 if(earlyIntro)earlyIntro.dir=language==='ar'||language==='ur'?'rtl':'ltr';
-const gate=createStartupGate(()=>{earlyIntro?.remove();staticLoader?.remove();document.documentElement.removeAttribute('data-spotera-launch');if(root)root.inert=false;document.querySelector('meta[name="theme-color"]')?.setAttribute('content','#ffffff');},introVisible);
+const gate=createStartupGate(()=>{if(introVisible){try{sessionStorage.setItem('spotera_intro_seen','true')}catch{}}earlyIntro?.remove();staticLoader?.remove();document.documentElement.removeAttribute('data-spotera-launch');if(root)root.inert=false;document.querySelector('meta[name="theme-color"]')?.setAttribute('content','#ffffff');},introVisible);
 const reduced=window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 if(introVisible)window.setTimeout(()=>gate.minimumElapsed(),reduced?0:2200);
 skip?.addEventListener('click',()=>{
@@ -42,7 +44,10 @@ const showRetry = () => {
   retry.style.cssText = 'padding:12px 24px;background:#15459c;color:white;border:0;border-radius:24px;font:inherit';
   retry.onclick = () => location.reload();
   panel.append(retry);
+  if (earlyIntro) { earlyIntro.inert = true; earlyIntro.hidden = true; }
+  staticLoader?.remove();
   root.before(panel);
+  retry.focus();
 };
 const watchdog = window.setTimeout(showRetry, 15000);
 void appModule.then(({ mountApp }) => {
