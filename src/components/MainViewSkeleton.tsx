@@ -1,3 +1,5 @@
+import {useApp} from '../context/AppContext';
+import {customerText} from '../lib/customerLocale';
 import {LocaleText} from './LocaleText';
 import React from 'react';
 import { SkeletonCard, SkeletonCategoryPill, SkeletonHero, SkeletonDetail } from './Skeleton';
@@ -29,6 +31,7 @@ export const MainViewSkeleton: React.FC<MainViewSkeletonProps> = ({
   message,
   className = '',
 }) => {
+  const {language}=useApp();
   // Resolve effective variant from activeView if 'auto'
   const resolvedVariant = React.useMemo(() => {
     if (variant !== 'auto') return variant;
@@ -61,7 +64,7 @@ export const MainViewSkeleton: React.FC<MainViewSkeletonProps> = ({
       role="status"
       aria-live="polite"
       aria-busy="true"
-      aria-label="Loading SpoteraDeals content..."
+      aria-label={customerText("Loading SpoteraDeals content",language)}
       className={`min-h-[75vh] w-full max-w-full overflow-x-hidden pb-16 transition-opacity duration-300 ${className}`}
     >
       {/* Screen-reader announcement */}
@@ -74,7 +77,7 @@ export const MainViewSkeleton: React.FC<MainViewSkeletonProps> = ({
             <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-blue-400 opacity-75" />
             <span className="relative inline-flex rounded-full h-2 w-2 bg-blue-600" />
           </span>
-          <span>{message || 'SpoteraDeals UAE • Preparing verified family passes & offers...'}</span>
+          <span>{message || customerText('Preparing family passes and offers…',language)}</span>
         </div>
       </div>
 

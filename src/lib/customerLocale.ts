@@ -1080,7 +1080,12 @@ export const customerRows = [
     "منصوبہ",
     "Beplan",
     "规划"
-  ]
+  ],
+  ["UAE family fun made easy","مرح عائلي في الإمارات بكل سهولة","Семейный отдых в ОАЭ без хлопот","Les loisirs en famille aux Émirats, en toute simplicité","متحدہ عرب امارات میں خاندانی تفریح آسان","Gesinspret in die VAE, maklik gemaak","轻松畅享阿联酋亲子乐趣"],
+  ["Illustrative category photo","صورة توضيحية للفئة","Иллюстрация категории","Photo indicative de la catégorie","زمرے کی مثالی تصویر","Illustrasie van die kategorie","类别示意图"],
+  ["Preparing family passes and offers…","جارٍ تجهيز التذاكر والعروض العائلية…","Подготовка семейных билетов и предложений…","Préparation des billets et offres famille…","خاندانی ٹکٹ اور آفرز تیار ہو رہی ہیں…","Berei gesinspasse en aanbiedinge voor…","正在准备家庭门票与优惠…"],
+  ["Loading SpoteraDeals content","جارٍ تحميل محتوى سبوتيرا ديلز","Загрузка контента SpoteraDeals","Chargement du contenu SpoteraDeals","SpoteraDeals کا مواد لوڈ ہو رہا ہے","Laai tans SpoteraDeals-inhoud","SpoteraDeals 内容加载中"],
+  ["Discount","خصم","Скидка","Réduction","رعایت","Afslag","折扣"]
 ] as const;
 export const customerLanguages=['en','ar','ru','fr','ur','af','zh'] as const;
 export const customerCopy=Object.fromEntries(customerRows.map(row=>[row[0],Object.fromEntries(customerLanguages.map((code,i)=>[code,row[i]]))])) as Record<string,Record<Language,string>>;

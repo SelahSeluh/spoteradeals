@@ -1,4 +1,4 @@
-import {localizedAED} from '../lib/customerLocale';
+import {localizedAED,customerText,localizedNumber} from '../lib/customerLocale';
 import {translateLiteral} from './LocaleText';
 import {LocaleText} from './LocaleText';
 import React, { useState } from 'react';
@@ -102,7 +102,7 @@ export const DealCard: React.FC<DealCardProps> = ({
     <div
       role="link"
       tabIndex={0}
-      aria-label={`View ${displayTitle}`}
+      aria-label={`${customerText("View offer",language)}: ${displayTitle}`}
       onKeyDown={(e) => { if(e.target===e.currentTarget && e.key==='Enter') handleCardClick(); }}
       onClick={handleCardClick}
       className={`paper-deal-card group bg-white rounded-2xl border border-[#E7EBF2] hover:border-[#0D9CFD]/40 shadow-[0_2px_10px_rgba(13,27,62,0.05)] hover:shadow-[0_6px_20px_rgba(13,27,62,0.09)] transition-all duration-200 flex flex-col font-sans select-none cursor-pointer overflow-hidden relative ${
@@ -117,7 +117,7 @@ export const DealCard: React.FC<DealCardProps> = ({
       >
         <img
           src={dealImage}
-          alt={isCategoryPhoto ? `Category inspiration for ${translateLiteral(deal.category,language)}` : displayTitle}
+          alt={isCategoryPhoto ? `${customerText("Illustrative category photo",language)}: ${translateLiteral(deal.category,language)}` : displayTitle}
           referrerPolicy="no-referrer"
           onError={(e) => {
             if (!imageFailed) setImageFailed(true);
@@ -129,7 +129,7 @@ export const DealCard: React.FC<DealCardProps> = ({
         {/* Top-Left: Discount Badge in Brand Orange + Availability */}
         <div className="deal-badges absolute top-2.5 left-2.5 z-10 flex items-center gap-1.5 flex-wrap">
           <span className="bg-[#F5820A] text-white text-[11px] font-extrabold px-2.5 py-0.5 rounded-full shadow-xs tracking-tight">
-            {deal.discountPercent}<LocaleText value={"% OFF"}/></span>
+            {localizedNumber(deal.discountPercent,language)}% {customerText("Discount",language)}</span>
 
           {deal.availability === 'limited' && (
             <span className="bg-amber-500 text-white text-[9px] font-black px-2 py-0.5 rounded-full shadow-xs tracking-tight uppercase"><LocaleText value={"Limited"}/></span>
