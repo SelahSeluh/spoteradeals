@@ -3,7 +3,7 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0" />
-    <script id="spotera-prepaint">(function(){var h=document.documentElement,l='en';try{var s=localStorage.getItem('spotera_lang');if(['en','ar','ru','fr','ur','af','zh'].indexOf(s)!==-1)l=s}catch(e){}h.lang=l;h.dir=l==='ar'||l==='ur'?'rtl':'ltr';var q=new URLSearchParams(location.search);if(location.pathname!=='/'||location.hash||["view","page","deal","dealId","id","reset_token","checkout_session_id","code","state","error","error_description","access_token","token","session_id","payment_intent","redirect","next"].some(function(k){return q.has(k)}))h.removeAttribute('data-spotera-launch');})();</script>
+    <script id="spotera-prepaint">(function(){var h=document.documentElement,l='en';try{var s=localStorage.getItem('spotera_lang');if(['en','ar','ru','fr','ur','af','zh'].indexOf(s)!==-1)l=s}catch(e){}h.lang=l;h.dir=l==='ar'||l==='ur'?'rtl':'ltr';var seen=false;try{seen=sessionStorage.getItem('spotera_intro_seen')==='true'}catch(e){}var q=new URLSearchParams(location.search);if(seen||location.pathname!=='/'||location.hash||["view","page","deal","dealId","id","reset_token","checkout_session_id","code","state","error","error_description","access_token","token","session_id","payment_intent","redirect","next"].some(function(k){return q.has(k)}))h.removeAttribute('data-spotera-launch');})();</script>
     <style>
       html,body{margin:0;min-height:100%}
       html[data-spotera-launch],html[data-spotera-launch] body{background:#bce8ff!important}
