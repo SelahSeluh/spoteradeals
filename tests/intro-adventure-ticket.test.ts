@@ -1,11 +1,11 @@
 import {test} from 'node:test';import assert from 'node:assert/strict';import {readFileSync} from 'node:fs';import {JSDOM} from 'jsdom';
 const read=(file:string)=>readFileSync(file,'utf8');
-test('new adventure-ticket intro is identical on initial load and replay, with no additional image requests',()=>{
+test('logo-first entertainment intro is identical on initial load and replay',()=>{
  const html=read('index.html'), replay=read('src/components/OpeningAnimation.tsx'), css=read('src/paper-reference.css');const dom=new JSDOM(html);const intro=dom.window.document.querySelector('#spotera-early-intro')!;
  assert.ok(intro.classList.contains('spotera-launch'));
- for(const cls of ['story-brand','story-photo-main','story-photo-small','story-copy','story-ticket','story-stamp','story-controls']){assert.ok(intro.querySelector('.'+cls),cls);assert.ok(replay.includes(cls),cls)}
+ for(const cls of ['story-brand','story-logo','story-backdrop','story-copy','story-controls']){assert.ok(intro.querySelector('.'+cls),cls);assert.ok(replay.includes(cls),cls)}
  assert.equal(intro.querySelectorAll('img').length,2);assert.ok(intro.querySelector('#spotera-early-skip'));
  assert.ok(html.includes(css.slice(css.indexOf('/* Launch passport'))));assert.match(css,/prefers-reduced-motion:reduce/);
- assert.match(read('src/main.tsx'),/designText\(language,'allCities'\)/);
+ assert.match(read('src/main.tsx'),/reduced\?0:2200/);assert.match(replay,/\):2\.2;/);assert.match(html,/--story-duration:2\.2s/);
  dom.window.close();
 });
