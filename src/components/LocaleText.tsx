@@ -1,4 +1,5 @@
 import React from 'react';
+import {customerCopy} from '../lib/customerLocale';
 import {useApp} from '../context/AppContext';
 import {translations} from '../lib/translations';
 import {designCopy} from '../lib/findNextCopy';
@@ -8,7 +9,7 @@ import type {Language} from '../types';
 const normalize=(s:string)=>s.toLowerCase().replace(/[^\p{L}\p{N}]/gu,'');
 const keys=new Map(Object.entries(translations.en).map(([k,v])=>[normalize(v),k]));
 const designKeys=new Map(Object.entries(designCopy.en).map(([k,v])=>[normalize(v),k]));
-const allLiterals={...literalUi,...discoveryTranslations};
+const allLiterals={...literalUi,...discoveryTranslations,...customerCopy};
 const literalKeys=new Map(Object.keys(allLiterals).map(k=>[normalize(k),k]));
 export function translateLiteral(value:string,language:Language){
  if(language==='en')return value;

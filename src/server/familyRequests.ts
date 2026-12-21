@@ -16,7 +16,9 @@ function actor(s:Commerce,a:Account,role:Account['role']){
 function cleanDetails(x:unknown,min:number,max:number){
  if(typeof x!=='string')return null;
  const value=x.trim();
- if(value.length<min||value.length>max||/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/.test(value)||/https?:\/\/|www\.|[\w.+-]+@[\w.-]+\.[a-z]{2,}|(?:\+?\d[\s().-]*){7,}/i.test(value))return null;
+ // Normalize Unicode digits and width for privacy checks; preserve original display text.
+ const contactCheck=value.normalize('NFKC').replace(/[٠-٩۰-۹]/g,d=>String('٠١٢٣٤٥٦٧٨٩'.includes(d)?'٠١٢٣٤٥٦٧٨٩'.indexOf(d):'۰۱۲۳۴۵۶۷۸۹'.indexOf(d))).replace(/[\u200b-\u200f\u202a-\u202e\u2060-\u2069]/g,'');
+ if(value.length<min||value.length>max||/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/.test(value)||/https?:\/\/|www\.|[\w.+-]+@[\w.-]+\.[a-z]{2,}|(?:\+?\d[\s().-]*){7,}/i.test(contactCheck))return null;
  return value;
 }
 function eligible(r:FamilyRequest,v:VenueAccount,now:number){return v.status==='approved'&&r.city===v.city&&categoryMatches(r.experience,v.category)&&r.date>=dubaiDate(now);}

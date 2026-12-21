@@ -1,4 +1,5 @@
 // Keep the first paint independent of React, application CSS, fonts and API calls.
+import {customerText,customerLanguages} from './lib/customerLocale';
 import {upgradeIntroPhoto} from './utils/introPhotos';
 import {createStartupGate} from './utils/startupGate';
 import {designText} from './lib/findNextCopy';
@@ -17,7 +18,8 @@ if(earlyIntro){
   else earlyIntro.remove();
 }
 let language:Language='en';
-try{language=(localStorage.getItem('spotera_lang')||'en') as Language}catch{}
+try{const saved=localStorage.getItem('spotera_lang') as Language;if(customerLanguages.some(code=>code===saved))language=saved}catch{}
+document.documentElement.lang=language;document.documentElement.dir=language==='ar'||language==='ur'?'rtl':'ltr';
 const tagline=document.getElementById('spotera-early-tagline');
 const discovery=document.getElementById('spotera-early-discovery');
 const skip=document.getElementById('spotera-early-skip') as HTMLButtonElement|null;
@@ -40,9 +42,9 @@ const showRetry = () => {
   panel.id='spotera-startup-retry';
   panel.setAttribute('role', 'alert');
   panel.style.cssText = 'padding:24px;text-align:center;background:#fff9ed;color:#15459c;font:600 16px/1.6 system-ui;position:fixed;inset:0;z-index:1001;display:grid;place-content:center;gap:16px';
-  panel.textContent = 'SpoteraDeals is taking longer than expected to open.';
+  panel.textContent = customerText('SpoteraDeals is taking longer than expected to open.',language);
   const retry = document.createElement('button');
-  retry.textContent = 'Try again';
+  retry.textContent = customerText('Try again',language);
   retry.style.cssText = 'padding:12px 24px;background:#15459c;color:white;border:0;border-radius:24px;font:inherit';
   retry.onclick = () => location.reload();
   panel.append(retry);

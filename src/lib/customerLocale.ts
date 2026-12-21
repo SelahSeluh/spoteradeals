@@ -1,0 +1,1082 @@
+import type {Language} from '../types';
+// English source followed by Arabic, Russian, French, Urdu, Afrikaans, Chinese.
+export const customerRows = [
+  [
+    "Plan within your budget",
+    "خطط ضمن ميزانيتك",
+    "Планируйте в рамках бюджета",
+    "Planifiez selon votre budget",
+    "اپنے بجٹ کے مطابق منصوبہ بنائیں",
+    "Beplan binne jou begroting",
+    "按预算规划"
+  ],
+  [
+    "Request a personalized offer",
+    "اطلب عرضاً مخصصاً",
+    "Запросить индивидуальное предложение",
+    "Demander une offre personnalisée",
+    "حسب ضرورت آفر طلب کریں",
+    "Versoek ’n persoonlike aanbod",
+    "申请个性化优惠"
+  ],
+  [
+    "City",
+    "المدينة",
+    "Город",
+    "Ville",
+    "شہر",
+    "Stad",
+    "城市"
+  ],
+  [
+    "Activity",
+    "النشاط",
+    "Занятие",
+    "Activité",
+    "سرگرمی",
+    "Aktiwiteit",
+    "活动"
+  ],
+  [
+    "Number of guests",
+    "عدد الضيوف",
+    "Количество гостей",
+    "Nombre de participants",
+    "مہمانوں کی تعداد",
+    "Aantal gaste",
+    "人数"
+  ],
+  [
+    "Total budget (AED)",
+    "الميزانية الإجمالية (درهم)",
+    "Общий бюджет (дирхамы)",
+    "Budget total (AED)",
+    "کل بجٹ (درہم)",
+    "Totale begroting (AED)",
+    "总预算（迪拉姆）"
+  ],
+  [
+    "Find matches",
+    "ابحث عن خيارات",
+    "Найти варианты",
+    "Trouver des offres",
+    "موزوں آفرز تلاش کریں",
+    "Vind passende aanbiedinge",
+    "查找匹配优惠"
+  ],
+  [
+    "Searching offers…",
+    "جارٍ البحث عن العروض…",
+    "Поиск предложений…",
+    "Recherche d’offres…",
+    "آفرز تلاش کی جا رہی ہیں…",
+    "Soek aanbiedinge…",
+    "正在查找优惠…"
+  ],
+  [
+    "Your requests",
+    "طلباتك",
+    "Ваши запросы",
+    "Vos demandes",
+    "آپ کی درخواستیں",
+    "Jou versoeke",
+    "您的申请"
+  ],
+  [
+    "Date",
+    "التاريخ",
+    "Дата",
+    "Date",
+    "تاریخ",
+    "Datum",
+    "日期"
+  ],
+  [
+    "Details",
+    "التفاصيل",
+    "Подробности",
+    "Détails",
+    "تفصیلات",
+    "Besonderhede",
+    "详情"
+  ],
+  [
+    "Post request",
+    "أرسل الطلب",
+    "Отправить запрос",
+    "Envoyer la demande",
+    "درخواست بھیجیں",
+    "Stuur versoek",
+    "提交申请"
+  ],
+  [
+    "Refresh",
+    "تحديث",
+    "Обновить",
+    "Actualiser",
+    "تازہ کریں",
+    "Verfris",
+    "刷新"
+  ],
+  [
+    "Select offer",
+    "اختر العرض",
+    "Выбрать предложение",
+    "Choisir l’offre",
+    "آفر منتخب کریں",
+    "Kies aanbod",
+    "选择优惠"
+  ],
+  [
+    "Cancel request",
+    "إلغاء الطلب",
+    "Отменить запрос",
+    "Annuler la demande",
+    "درخواست منسوخ کریں",
+    "Kanselleer versoek",
+    "取消申请"
+  ],
+  [
+    "Venue requests",
+    "طلبات العملاء",
+    "Запросы клиентов",
+    "Demandes des clients",
+    "صارفین کی درخواستیں",
+    "Kliënteversoeke",
+    "客户申请"
+  ],
+  [
+    "Send quote",
+    "أرسل عرض السعر",
+    "Отправить предложение",
+    "Envoyer le devis",
+    "قیمت کی پیشکش بھیجیں",
+    "Stuur kwotasie",
+    "发送报价"
+  ],
+  [
+    "Play & attractions",
+    "اللعب والمعالم الترفيهية",
+    "Игры и достопримечательности",
+    "Jeux et attractions",
+    "کھیل اور تفریحی مقامات",
+    "Speel en besienswaardighede",
+    "游乐与景点"
+  ],
+  [
+    "Dining & cafés",
+    "المطاعم والمقاهي",
+    "Рестораны и кафе",
+    "Restaurants et cafés",
+    "ریستوران اور کیفے",
+    "Restaurante en kafees",
+    "餐饮与咖啡馆"
+  ],
+  [
+    "Birthday party",
+    "حفلة عيد ميلاد",
+    "День рождения",
+    "Fête d’anniversaire",
+    "سالگرہ کی تقریب",
+    "Verjaardagpartytjie",
+    "生日派对"
+  ],
+  [
+    "Travel & staycation",
+    "السفر والإقامة",
+    "Поездки и отдых в отеле",
+    "Voyages et séjours",
+    "سفر اور مقامی قیام",
+    "Reis en plaaslike verblyf",
+    "旅行与度假"
+  ],
+  [
+    "Any family activity",
+    "أي نشاط عائلي",
+    "Любое семейное занятие",
+    "Toute activité familiale",
+    "کوئی بھی خاندانی سرگرمی",
+    "Enige gesinsaktiwiteit",
+    "任意家庭活动"
+  ],
+  [
+    "Dubai",
+    "دبي",
+    "Дубай",
+    "Dubaï",
+    "دبئی",
+    "Doebai",
+    "迪拜"
+  ],
+  [
+    "Abu Dhabi",
+    "أبوظبي",
+    "Абу-Даби",
+    "Abou Dhabi",
+    "ابوظہبی",
+    "Abu Dhabi",
+    "阿布扎比"
+  ],
+  [
+    "Sharjah",
+    "الشارقة",
+    "Шарджа",
+    "Charjah",
+    "شارجہ",
+    "Sharjah",
+    "沙迦"
+  ],
+  [
+    "Ajman",
+    "عجمان",
+    "Аджман",
+    "Ajman",
+    "عجمان",
+    "Ajman",
+    "阿治曼"
+  ],
+  [
+    "Ras Al Khaimah",
+    "رأس الخيمة",
+    "Рас-эль-Хайма",
+    "Ras el Khaïmah",
+    "راس الخیمہ",
+    "Ras Al Khaimah",
+    "哈伊马角"
+  ],
+  [
+    "Fujairah",
+    "الفجيرة",
+    "Фуджейра",
+    "Fujaïrah",
+    "فجیرہ",
+    "Fujairah",
+    "富查伊拉"
+  ],
+  [
+    "Umm Al Quwain",
+    "أم القيوين",
+    "Умм-эль-Кайвайн",
+    "Oumm al Qaïwaïn",
+    "ام القیوین",
+    "Umm Al Quwain",
+    "乌姆盖万"
+  ],
+  [
+    "Find group deals or request a custom offer from venues.",
+    "ابحث عن عروض المجموعات أو اطلب عرضاً مخصصاً من الأماكن.",
+    "Найдите групповые предложения или запросите индивидуальный вариант у заведений.",
+    "Trouvez des offres de groupe ou demandez un devis personnalisé aux établissements.",
+    "گروپ آفرز تلاش کریں یا مقامات سے حسب ضرورت پیشکش مانگیں۔",
+    "Vind groepaanbiedinge of versoek ’n pasgemaakte aanbod by plekke.",
+    "查找团体优惠，或向场馆申请定制报价。"
+  ],
+  [
+    "Enter your total group budget, not your budget per person.",
+    "أدخل إجمالي ميزانية المجموعة، وليس ميزانية الفرد.",
+    "Введите общий бюджет группы, а не сумму на человека.",
+    "Indiquez le budget total du groupe, et non le budget par personne.",
+    "فی فرد نہیں، پورے گروپ کا کل بجٹ درج کریں۔",
+    "Voer die totale groepbegroting in, nie die begroting per persoon nie.",
+    "请输入团体总预算，而非每人预算。"
+  ],
+  [
+    "Share the group size, city and budget above. Approved matching venues can send you offers. No payment or booking is made by posting a request.",
+    "شارك عدد الضيوف والمدينة والميزانية أعلاه. يمكن للأماكن المعتمدة والمناسبة إرسال عروض لك. إرسال الطلب لا يعني الحجز أو الدفع.",
+    "Укажите размер группы, город и бюджет. Подходящие одобренные заведения смогут прислать предложения. Запрос не является оплатой или бронированием.",
+    "Indiquez la taille du groupe, la ville et le budget. Les établissements approuvés correspondants peuvent vous proposer des offres. La demande n’effectue ni paiement ni réservation.",
+    "اوپر گروپ کا حجم، شہر اور بجٹ درج کریں۔ موزوں منظور شدہ مقامات آپ کو آفر بھیج سکتے ہیں۔ درخواست بھیجنے سے نہ بکنگ ہوتی ہے نہ ادائیگی۔",
+    "Deel die groepgrootte, stad en begroting hierbo. Gepaste goedgekeurde plekke kan aanbiedinge stuur. ’n Versoek is nie ’n betaling of bespreking nie.",
+    "请填写团体人数、城市和预算。符合条件的已审核场馆可以发送报价。提交申请不会产生付款或预订。"
+  ],
+  [
+    "Sign in to post a request",
+    "سجّل الدخول لإرسال طلب",
+    "Войдите, чтобы отправить запрос",
+    "Connectez-vous pour envoyer une demande",
+    "درخواست بھیجنے کے لیے لاگ اِن کریں",
+    "Meld aan om ’n versoek te stuur",
+    "登录后提交申请"
+  ],
+  [
+    "View offer",
+    "عرض التفاصيل",
+    "Посмотреть предложение",
+    "Voir l’offre",
+    "آفر دیکھیں",
+    "Bekyk aanbod",
+    "查看优惠"
+  ],
+  [
+    "Published per-guest offers within your total budget. Prices and availability must be checked before booking; extras and travel are not included.",
+    "عروض منشورة بسعر للفرد ضمن ميزانيتك الإجمالية. تحقق من الأسعار والتوافر قبل الحجز؛ لا تشمل التكاليف الإضافية والتنقل.",
+    "Опубликованные предложения с ценой на гостя в вашем бюджете. Проверьте цены и наличие перед бронированием; доплаты и проезд не включены.",
+    "Offres publiées à prix par personne dans votre budget total. Vérifiez les prix et disponibilités avant de réserver ; suppléments et transport non inclus.",
+    "آپ کے کل بجٹ میں شائع شدہ فی مہمان آفرز۔ بکنگ سے پہلے قیمت اور دستیابی چیک کریں؛ اضافی اخراجات اور سفر شامل نہیں۔",
+    "Gepubliseerde aanbiedinge per gas binne jou totale begroting. Kontroleer pryse en beskikbaarheid voor bespreking; ekstras en vervoer is uitgesluit.",
+    "总预算内已发布的按人计价优惠。预订前请核实价格与余位；不含额外费用和交通。"
+  ],
+  [
+    "No comparable per-guest offer fits these filters. Ask venues for a group quote below.",
+    "لا توجد عروض مماثلة بسعر للفرد تطابق هذه الخيارات. اطلب عرض سعر للمجموعة أدناه.",
+    "Нет подходящего предложения с ценой за гостя. Запросите групповой расчёт ниже.",
+    "Aucune offre comparable par personne ne correspond à ces critères. Demandez un devis de groupe ci-dessous.",
+    "ان شرائط کے مطابق فی مہمان کوئی مناسب آفر نہیں۔ نیچے گروپ کی قیمت طلب کریں۔",
+    "Geen vergelykbare aanbod per gas pas by dié filters nie. Vra hieronder vir ’n groepkwotasie.",
+    "没有符合筛选条件的按人计价优惠。请在下方申请团体报价。"
+  ],
+  [
+    "total",
+    "الإجمالي",
+    "всего",
+    "au total",
+    "کل",
+    "totaal",
+    "总计"
+  ],
+  [
+    "per guest",
+    "لكل ضيف",
+    "за гостя",
+    "par personne",
+    "فی مہمان",
+    "per gas",
+    "每人"
+  ],
+  [
+    "remaining",
+    "المتبقي",
+    "остаток",
+    "restants",
+    "باقی",
+    "oor",
+    "剩余"
+  ],
+  [
+    "guests",
+    "ضيوف",
+    "гостей",
+    "participants",
+    "مہمان",
+    "gaste",
+    "人"
+  ],
+  [
+    "Budget",
+    "الميزانية",
+    "Бюджет",
+    "Budget",
+    "بجٹ",
+    "Begroting",
+    "预算"
+  ],
+  [
+    "Request posted. Real venue offers will appear here if a venue responds.",
+    "تم إرسال الطلب. ستظهر عروض الأماكن الفعلية هنا إذا ردت إحدى المنشآت.",
+    "Запрос отправлен. Ответы заведений появятся здесь, когда они поступят.",
+    "Demande envoyée. Les offres des établissements apparaîtront ici s’ils répondent.",
+    "درخواست بھیج دی گئی۔ مقامات کے جواب آنے پر حقیقی آفرز یہاں دکھیں گی۔",
+    "Versoek gestuur. Werklike aanbiedinge sal hier verskyn as ’n plek reageer.",
+    "申请已提交。场馆回复后，真实报价将显示在此处。"
+  ],
+  [
+    "Example: 5 guests, birthday package with play time and food. No names, phone numbers or emails.",
+    "مثال: 5 ضيوف، باقة عيد ميلاد تشمل وقت اللعب والطعام. لا تذكر أسماء أو أرقام هواتف أو بريد إلكتروني.",
+    "Пример: 5 гостей, пакет на день рождения с играми и едой. Без имён, телефонов и электронной почты.",
+    "Exemple : 5 participants, formule anniversaire avec jeux et repas. Aucun nom, téléphone ni e-mail.",
+    "مثال: 5 مہمان، سالگرہ پیکج میں کھیل اور کھانا۔ نام، فون نمبر یا ای میل نہ دیں۔",
+    "Voorbeeld: 5 gaste, verjaardagsplan met speeltyd en kos. Geen name, telefoonnommers of e-posse.",
+    "示例：5人，含游玩与餐饮的生日套餐。请勿填写姓名、电话号码或电子邮件。"
+  ],
+  [
+    "Only describe the event. Do not share children's names, contact details or other private information. Matching venues can see this description.",
+    "صِف المناسبة فقط. لا تشارك أسماء الأطفال أو معلومات الاتصال أو أي بيانات خاصة. يمكن للأماكن المناسبة الاطلاع على هذا الوصف.",
+    "Опишите только событие. Не указывайте имена детей, контакты или личные данные. Подходящие заведения увидят описание.",
+    "Décrivez uniquement l’événement. Ne partagez pas de noms d’enfants, de coordonnées ni de données privées. Les établissements correspondants peuvent lire cette description.",
+    "صرف تقریب کی تفصیل دیں۔ بچوں کے نام، رابطے یا نجی معلومات شیئر نہ کریں۔ موزوں مقامات یہ تفصیل دیکھ سکتے ہیں۔",
+    "Beskryf slegs die geleentheid. Moenie kinders se name, kontakbesonderhede of ander private inligting deel nie. Gepaste plekke kan dit sien.",
+    "仅描述活动。请勿分享儿童姓名、联系方式或其他私人信息。符合条件的场馆可以查看此描述。"
+  ],
+  [
+    "No requests yet.",
+    "لا توجد طلبات بعد.",
+    "Запросов пока нет.",
+    "Aucune demande pour le moment.",
+    "ابھی کوئی درخواست نہیں۔",
+    "Nog geen versoeke nie.",
+    "暂无申请。"
+  ],
+  [
+    "Awaiting venue response.",
+    "بانتظار رد المكان.",
+    "Ожидается ответ заведения.",
+    "En attente d’une réponse.",
+    "مقام کے جواب کا انتظار ہے۔",
+    "Wag op die plek se antwoord.",
+    "等待场馆回复。"
+  ],
+  [
+    "open",
+    "مفتوح",
+    "Открыт",
+    "Ouverte",
+    "کھلی",
+    "Oop",
+    "待报价"
+  ],
+  [
+    "selected",
+    "تم الاختيار",
+    "Выбран",
+    "Sélectionnée",
+    "منتخب",
+    "Gekies",
+    "已选择"
+  ],
+  [
+    "cancelled",
+    "ملغى",
+    "Отменён",
+    "Annulée",
+    "منسوخ",
+    "Gekanselleer",
+    "已取消"
+  ],
+  [
+    "expired",
+    "منتهي",
+    "Истёк",
+    "Expirée",
+    "میعاد ختم",
+    "Verval",
+    "已过期"
+  ],
+  [
+    "Offer selected. Contact Spotera support to arrange confirmation; not a booking or payment.",
+    "تم اختيار العرض. تواصل مع دعم سبوتيرا لترتيب التأكيد؛ هذا ليس حجزاً أو دفعاً.",
+    "Предложение выбрано. Свяжитесь с поддержкой Spotera для подтверждения; это не бронирование и не оплата.",
+    "Offre sélectionnée. Contactez Spotera pour organiser la confirmation ; ce n’est ni une réservation ni un paiement.",
+    "آفر منتخب ہو گئی۔ تصدیق کے لیے اسپاٹیرا سپورٹ سے رابطہ کریں؛ یہ بکنگ یا ادائیگی نہیں۔",
+    "Aanbod gekies. Kontak Spotera-ondersteuning vir bevestiging; dit is nie ’n bespreking of betaling nie.",
+    "已选择报价。请联系Spotera客服安排确认；这并非预订或付款。"
+  ],
+  [
+    "Contact support",
+    "تواصل مع الدعم",
+    "Связаться с поддержкой",
+    "Contacter l’assistance",
+    "سپورٹ سے رابطہ کریں",
+    "Kontak ondersteuning",
+    "联系客服"
+  ],
+  [
+    "Offer selected. Final arrangements must be confirmed with Spotera support.",
+    "تم اختيار العرض. يجب تأكيد الترتيبات النهائية مع دعم سبوتيرا.",
+    "Предложение выбрано. Подтвердите окончательные условия с поддержкой Spotera.",
+    "Offre choisie. Les arrangements définitifs doivent être confirmés avec Spotera.",
+    "آفر منتخب ہو گئی۔ حتمی انتظامات اسپاٹیرا سپورٹ سے تصدیق کروائیں۔",
+    "Aanbod gekies. Finale reëlings moet met Spotera-ondersteuning bevestig word.",
+    "已选择报价。最终安排须经Spotera客服确认。"
+  ],
+  [
+    "New requests matching your city and venue category. Quote the entire group, including fees, within the customer's budget. Selected offers are leads, not paid sales.",
+    "طلبات جديدة تطابق مدينتك وفئة منشأتك. قدم سعراً للمجموعة كاملة شاملاً الرسوم ضمن ميزانية العميل. العروض المختارة فرص تواصل وليست مبيعات مدفوعة.",
+    "Новые запросы по вашему городу и категории. Укажите цену всей группы со сборами в бюджете клиента. Выбранные предложения — заявки, а не оплаченные продажи.",
+    "Nouvelles demandes correspondant à votre ville et catégorie. Proposez un prix pour tout le groupe, frais inclus, dans le budget du client. Une offre choisie est un contact, pas une vente payée.",
+    "آپ کے شہر اور مقام کی قسم سے ملتی نئی درخواستیں۔ فیس سمیت پورے گروپ کی قیمت صارف کے بجٹ میں دیں۔ منتخب آفرز ممکنہ گاہک ہیں، ادا شدہ فروخت نہیں۔",
+    "Nuwe versoeke wat by jou stad en kategorie pas. Kwoteer vir die hele groep, fooie ingesluit, binne die kliënt se begroting. Gekose aanbiedinge is leidrade, nie betaalde verkope nie.",
+    "与您的城市及场馆类别匹配的新申请。请在客户预算内提供包含费用的团体总报价。选中的报价属于潜在线索，并非已付款销售。"
+  ],
+  [
+    "No matching requests yet.",
+    "لا توجد طلبات مطابقة بعد.",
+    "Подходящих запросов пока нет.",
+    "Aucune demande correspondante.",
+    "ابھی کوئی موزوں درخواست نہیں۔",
+    "Nog geen passende versoeke nie.",
+    "暂无匹配申请。"
+  ],
+  [
+    "Selected by customer — contact Spotera support to confirm",
+    "اختاره العميل — تواصل مع دعم سبوتيرا للتأكيد",
+    "Выбрано клиентом — свяжитесь с поддержкой Spotera",
+    "Choisie par le client — contactez Spotera pour confirmer",
+    "صارف نے منتخب کیا — تصدیق کے لیے اسپاٹیرا سپورٹ سے رابطہ کریں",
+    "Deur kliënt gekies — kontak Spotera-ondersteuning om te bevestig",
+    "客户已选择，请联系Spotera客服确认"
+  ],
+  [
+    "Quote sent",
+    "تم إرسال عرض السعر",
+    "Предложение отправлено",
+    "Devis envoyé",
+    "قیمت کی پیشکش بھیج دی گئی",
+    "Kwotasie gestuur",
+    "报价已发送"
+  ],
+  [
+    "Request closed",
+    "تم إغلاق الطلب",
+    "Запрос закрыт",
+    "Demande clôturée",
+    "درخواست بند",
+    "Versoek gesluit",
+    "申请已关闭"
+  ],
+  [
+    "Quote sent to customer.",
+    "تم إرسال عرض السعر للعميل.",
+    "Предложение отправлено клиенту.",
+    "Devis envoyé au client.",
+    "قیمت کی پیشکش صارف کو بھیج دی گئی۔",
+    "Kwotasie aan kliënt gestuur.",
+    "报价已发送给客户。"
+  ],
+  [
+    "Total quote (AED)",
+    "إجمالي عرض السعر (درهم)",
+    "Общая стоимость (дирхамы)",
+    "Devis total (AED)",
+    "کل قیمت (درہم)",
+    "Totale kwotasie (AED)",
+    "总报价（迪拉姆）"
+  ],
+  [
+    "Package inclusions",
+    "محتويات الباقة",
+    "Что входит в пакет",
+    "Prestations incluses",
+    "پیکج میں شامل اشیا",
+    "Pakketinsluitings",
+    "套餐包含内容"
+  ],
+  [
+    "Unable to complete request. Please try again.",
+    "تعذّر إكمال الطلب. يرجى المحاولة مرة أخرى.",
+    "Не удалось выполнить запрос. Попробуйте ещё раз.",
+    "Impossible de traiter la demande. Réessayez.",
+    "درخواست مکمل نہیں ہو سکی۔ دوبارہ کوشش کریں۔",
+    "Kon nie die versoek voltooi nie. Probeer weer.",
+    "无法完成申请，请重试。"
+  ],
+  [
+    "Check your date, group size, budget and details. Do not include contact information.",
+    "تحقق من التاريخ وعدد الضيوف والميزانية والتفاصيل. لا تدرج معلومات الاتصال.",
+    "Проверьте дату, состав группы, бюджет и описание. Не указывайте контакты.",
+    "Vérifiez la date, le nombre de participants, le budget et les détails. N’incluez pas de coordonnées.",
+    "تاریخ، مہمانوں کی تعداد، بجٹ اور تفصیلات چیک کریں۔ رابطے کی معلومات شامل نہ کریں۔",
+    "Kontroleer datum, groepgrootte, begroting en besonderhede. Moenie kontakbesonderhede insluit nie.",
+    "请核对日期、人数、预算与详情，不要填写联系方式。"
+  ],
+  [
+    "Request limit reached. Please try again later.",
+    "بلغت الحد الأقصى للطلبات. يرجى المحاولة لاحقاً.",
+    "Достигнут лимит запросов. Попробуйте позже.",
+    "Limite de demandes atteinte. Réessayez plus tard.",
+    "درخواستوں کی حد پوری ہو گئی۔ بعد میں کوشش کریں۔",
+    "Versoeklimiet bereik. Probeer later weer.",
+    "已达到申请上限，请稍后重试。"
+  ],
+  [
+    "Access denied. Sign in or contact support.",
+    "الوصول مرفوض. سجّل الدخول أو تواصل مع الدعم.",
+    "Доступ запрещён. Войдите или обратитесь в поддержку.",
+    "Accès refusé. Connectez-vous ou contactez l’assistance.",
+    "رسائی نہیں ملی۔ لاگ اِن کریں یا سپورٹ سے رابطہ کریں۔",
+    "Toegang geweier. Meld aan of kontak ondersteuning.",
+    "访问被拒绝，请登录或联系客服。"
+  ],
+  [
+    "This request is no longer available. Refresh and try again.",
+    "هذا الطلب لم يعد متاحاً. حدّث الصفحة وحاول مرة أخرى.",
+    "Запрос больше недоступен. Обновите страницу и повторите попытку.",
+    "Cette demande n’est plus disponible. Actualisez et réessayez.",
+    "یہ درخواست اب دستیاب نہیں۔ تازہ کریں اور دوبارہ کوشش کریں۔",
+    "Hierdie versoek is nie meer beskikbaar nie. Verfris en probeer weer.",
+    "此申请已不可用，请刷新后重试。"
+  ],
+  [
+    "Continue with Google",
+    "المتابعة باستخدام جوجل",
+    "Продолжить через Google",
+    "Continuer avec Google",
+    "گوگل کے ساتھ جاری رکھیں",
+    "Gaan voort met Google",
+    "使用Google继续"
+  ],
+  [
+    "Continue with Apple",
+    "المتابعة باستخدام آبل",
+    "Продолжить через Apple",
+    "Continuer avec Apple",
+    "ایپل کے ساتھ جاری رکھیں",
+    "Gaan voort met Apple",
+    "使用Apple继续"
+  ],
+  [
+    "Continue with email",
+    "المتابعة بالبريد الإلكتروني",
+    "Продолжить по электронной почте",
+    "Continuer par e-mail",
+    "ای میل سے جاری رکھیں",
+    "Gaan voort met e-pos",
+    "使用电子邮件继续"
+  ],
+  [
+    "or",
+    "أو",
+    "или",
+    "ou",
+    "یا",
+    "of",
+    "或"
+  ],
+  [
+    "Google & Apple sign-in coming soon. Use email or browse as a guest.",
+    "تسجيل الدخول عبر جوجل وآبل قريباً. استخدم البريد الإلكتروني أو تصفح كضيف.",
+    "Вход через Google и Apple появится позже. Используйте электронную почту или гостевой режим.",
+    "La connexion Google et Apple arrive bientôt. Utilisez votre e-mail ou continuez sans compte.",
+    "گوگل اور ایپل لاگ اِن جلد دستیاب ہوگا۔ ای میل یا مہمان موڈ استعمال کریں۔",
+    "Google- en Apple-aanmelding kom binnekort. Gebruik e-pos of blaai as gas.",
+    "Google和Apple登录即将推出。请使用电子邮件或以访客身份浏览。"
+  ],
+  [
+    "Explore deals without an account",
+    "تصفح العروض دون حساب",
+    "Просматривайте предложения без аккаунта",
+    "Explorer les offres sans compte",
+    "اکاؤنٹ کے بغیر آفرز دیکھیں",
+    "Verken aanbiedinge sonder ’n rekening",
+    "无需账户即可浏览优惠"
+  ],
+  [
+    "Family enjoying a day out",
+    "عائلة تستمتع بيوم ترفيهي",
+    "Семья на прогулке",
+    "Famille profitant d’une sortie",
+    "سیر سے لطف اندوز خاندان",
+    "Gesin geniet ’n uitstappie",
+    "一家人享受户外时光"
+  ],
+  [
+    "Welcome! Browsing UAE family deals as a Guest.",
+    "مرحباً! أنت تتصفح عروض العائلات في الإمارات كضيف.",
+    "Добро пожаловать! Вы просматриваете семейные предложения ОАЭ как гость.",
+    "Bienvenue ! Explorez les offres familiales des Émirats en tant qu’invité.",
+    "خوش آمدید! آپ بطور مہمان امارات کی خاندانی آفرز دیکھ رہے ہیں۔",
+    "Welkom! Jy blaai as gas deur gesinsaanbiedinge in die VAE.",
+    "欢迎！您正在以访客身份浏览阿联酋家庭优惠。"
+  ],
+  [
+    "Waterparks",
+    "حدائق مائية",
+    "Аквапарки",
+    "Parcs aquatiques",
+    "واٹر پارکس",
+    "Waterparke",
+    "水上乐园"
+  ],
+  [
+    "Indoor Play",
+    "مناطق اللعب الداخلية",
+    "Крытые игровые зоны",
+    "Aires de jeux couvertes",
+    "انڈور کھیل",
+    "Binnenshuise speelplekke",
+    "室内游乐"
+  ],
+  [
+    "Food & Dining",
+    "المطاعم والمأكولات",
+    "Еда и рестораны",
+    "Restauration",
+    "کھانا اور ریستوران",
+    "Kos en eetplekke",
+    "美食餐饮"
+  ],
+  [
+    "All",
+    "الكل",
+    "Все",
+    "Tout",
+    "سب",
+    "Alles",
+    "全部"
+  ],
+  [
+    "Discover SpoteraDeals",
+    "اكتشف سبوتيرا ديلز",
+    "Откройте SpoteraDeals",
+    "Découvrez SpoteraDeals",
+    "اسپاٹیرا ڈیلز دریافت کریں",
+    "Ontdek SpoteraDeals",
+    "探索SpoteraDeals"
+  ],
+  [
+    "Explore Experiences",
+    "استكشف التجارب",
+    "Посмотреть впечатления",
+    "Explorer les expériences",
+    "تجربات دریافت کریں",
+    "Verken ervarings",
+    "探索体验"
+  ],
+  [
+    "Dubai Deals",
+    "عروض دبي",
+    "Предложения Дубая",
+    "Offres à Dubaï",
+    "دبئی کی آفرز",
+    "Doebai-aanbiedinge",
+    "迪拜优惠"
+  ],
+  [
+    "Abu Dhabi Deals",
+    "عروض أبوظبي",
+    "Предложения Абу-Даби",
+    "Offres à Abou Dhabi",
+    "ابوظہبی کی آفرز",
+    "Abu Dhabi-aanbiedinge",
+    "阿布扎比优惠"
+  ],
+  [
+    "Dining Offers",
+    "عروض المطاعم",
+    "Предложения ресторанов",
+    "Offres de restauration",
+    "کھانے کی آفرز",
+    "Restaurantaanbiedinge",
+    "餐饮优惠"
+  ],
+  [
+    "About SpoteraDeals",
+    "عن سبوتيرا ديلز",
+    "О SpoteraDeals",
+    "À propos de SpoteraDeals",
+    "اسپاٹیرا ڈیلز کے بارے میں",
+    "Oor SpoteraDeals",
+    "关于SpoteraDeals"
+  ],
+  [
+    "Contact & Support",
+    "التواصل والدعم",
+    "Контакты и поддержка",
+    "Contact et assistance",
+    "رابطہ اور سپورٹ",
+    "Kontak en ondersteuning",
+    "联系与支持"
+  ],
+  [
+    "Online card payments are not enabled yet. A paid booking or ticket is confirmed only after payment verification. Existing refund points may be used when sufficient.",
+    "الدفع بالبطاقة عبر الإنترنت غير متاح حالياً. لا يُؤكد الحجز المدفوع أو التذكرة قبل التحقق من الدفع. يمكن استخدام نقاط الاسترداد إذا كانت كافية.",
+    "Онлайн-оплата картой пока недоступна. Оплаченное бронирование или билет подтверждаются только после проверки платежа. Можно использовать достаточный баланс возвратных баллов.",
+    "Le paiement par carte en ligne n’est pas encore activé. La réservation payante ou le billet n’est confirmé qu’après vérification du paiement. Les points de remboursement disponibles peuvent être utilisés s’ils sont suffisants.",
+    "آن لائن کارڈ ادائیگی ابھی فعال نہیں۔ ادا شدہ بکنگ یا ٹکٹ صرف ادائیگی کی تصدیق کے بعد منظور ہوتا ہے۔ کافی ریفنڈ پوائنٹس استعمال کیے جا سکتے ہیں۔",
+    "Aanlyn kaartbetalings is nog nie geaktiveer nie. Betaalde besprekings of kaartjies word eers ná betalingsverifikasie bevestig. Genoeg terugbetalingspunte kan gebruik word.",
+    "在线银行卡支付尚未启用。付费预订或门票仅在付款核验后确认。退款积分余额充足时可使用。"
+  ],
+  [
+    "My points",
+    "نقاطي",
+    "Мои баллы",
+    "Mes points",
+    "میرے پوائنٹس",
+    "My punte",
+    "我的积分"
+  ],
+  [
+    "Collect points and enjoy more family perks",
+    "اجمع النقاط واستمتع بمزيد من مزايا العائلة",
+    "Копите баллы и получайте больше семейных преимуществ",
+    "Cumulez des points et profitez de plus d’avantages familiaux",
+    "پوائنٹس جمع کریں اور خاندانی فوائد سے لطف اٹھائیں",
+    "Versamel punte en geniet meer gesinsvoordele",
+    "积累积分，享受更多家庭福利"
+  ],
+  [
+    "Points toward next reward",
+    "النقاط نحو المكافأة التالية",
+    "Баллы до следующей награды",
+    "Points vers la prochaine récompense",
+    "اگلے انعام کے لیے پوائنٹس",
+    "Punte na volgende beloning",
+    "距下一奖励的积分"
+  ],
+  [
+    "points",
+    "نقاط",
+    "баллов",
+    "points",
+    "پوائنٹس",
+    "punte",
+    "积分"
+  ],
+  [
+    "Your next reward level is unlocked!",
+    "تم فتح مستوى المكافأة التالي!",
+    "Следующий уровень наград открыт!",
+    "Votre prochain niveau de récompense est débloqué !",
+    "اگلے انعام کا لیول کھل گیا!",
+    "Jou volgende beloningsvlak is ontsluit!",
+    "已解锁下一奖励等级！"
+  ],
+  [
+    "points until your next reward level",
+    "نقطة حتى مستوى المكافأة التالي",
+    "баллов до следующего уровня",
+    "points avant le prochain niveau",
+    "اگلے انعام کے لیول تک پوائنٹس",
+    "punte tot jou volgende beloningsvlak",
+    "积分即可达到下一奖励等级"
+  ],
+  [
+    "Explore rewards",
+    "استكشف المكافآت",
+    "Посмотреть награды",
+    "Explorer les récompenses",
+    "انعامات دیکھیں",
+    "Verken belonings",
+    "探索奖励"
+  ],
+  [
+    "My passes",
+    "تذاكري",
+    "Мои билеты",
+    "Mes pass",
+    "میرے پاس",
+    "My passe",
+    "我的通行证"
+  ],
+  [
+    "Available booking credit",
+    "رصيد الحجز المتاح",
+    "Доступный кредит на бронирование",
+    "Crédit de réservation disponible",
+    "دستیاب بکنگ کریڈٹ",
+    "Beskikbare besprekingskrediet",
+    "可用预订余额"
+  ],
+  [
+    "Credit issued as in-app points for eligible cancellations",
+    "رصيد الإلغاءات المؤهلة يُصدر كنقاط داخل التطبيق",
+    "Кредит за допустимые отмены начисляется баллами в приложении",
+    "Crédit accordé en points dans l’application pour les annulations éligibles",
+    "اہل منسوخیوں کے لیے ایپ میں پوائنٹس کی صورت میں کریڈٹ",
+    "Krediet as inprogram-punte vir geskikte kansellasies",
+    "符合条件的取消将发放应用内积分"
+  ],
+  [
+    "Points activity",
+    "سجل النقاط",
+    "История баллов",
+    "Historique des points",
+    "پوائنٹس کی سرگرمی",
+    "Punteaktiwiteit",
+    "积分明细"
+  ],
+  [
+    "Your points activity will appear here after qualifying bookings.",
+    "سيظهر سجل نقاطك هنا بعد الحجوزات المؤهلة.",
+    "История баллов появится здесь после подходящих бронирований.",
+    "Votre historique de points apparaîtra ici après les réservations éligibles.",
+    "اہل بکنگ کے بعد پوائنٹس کی سرگرمی یہاں دکھے گی۔",
+    "Jou punteaktiwiteit sal ná kwalifiserende besprekings hier verskyn.",
+    "符合条件的预订后，积分明细将显示在此处。"
+  ],
+  [
+    "Budget planner",
+    "مخطط الميزانية",
+    "Планировщик бюджета",
+    "Planificateur de budget",
+    "بجٹ پلانر",
+    "Begrotingsbeplanner",
+    "预算规划器"
+  ],
+  [
+    "Help mode",
+    "وضع المساعدة",
+    "Режим помощи",
+    "Mode assistance",
+    "مدد کا موڈ",
+    "Hulpmodus",
+    "帮助模式"
+  ],
+  [
+    "SpoteraDeals is taking longer than expected to open.",
+    "يستغرق فتح سبوتيرا ديلز وقتاً أطول من المتوقع.",
+    "SpoteraDeals открывается дольше обычного.",
+    "SpoteraDeals met plus de temps que prévu à s’ouvrir.",
+    "اسپاٹیرا ڈیلز کھلنے میں معمول سے زیادہ وقت لے رہا ہے۔",
+    "SpoteraDeals neem langer as verwag om oop te maak.",
+    "SpoteraDeals打开时间超出预期。"
+  ],
+  [
+    "Try again",
+    "حاول مرة أخرى",
+    "Попробовать снова",
+    "Réessayer",
+    "دوبارہ کوشش کریں",
+    "Probeer weer",
+    "重试"
+  ],
+  [
+    "SpoteraDeals — discover your next great day out",
+    "سبوتيرا ديلز — اكتشف يومك المميز القادم",
+    "SpoteraDeals — откройте свой следующий день отдыха",
+    "SpoteraDeals — découvrez votre prochaine belle sortie",
+    "اسپاٹیرا ڈیلز — اپنی اگلی شاندار سیر دریافت کریں",
+    "SpoteraDeals — ontdek jou volgende wonderlike uitstappie",
+    "SpoteraDeals — 发现下一次美好出行"
+  ],
+  [
+    "Discover dining offers, attractions, activities and experiences across the UAE. Explore family-friendly places on your own, as a couple, with friends or with family. Check each venue’s prices, availability and terms before booking.",
+    "اكتشف عروض المطاعم والمعالم والأنشطة والتجارب في الإمارات. استكشف أماكن مناسبة للعائلات بمفردك أو مع شريكك أو أصدقائك أو عائلتك. تحقق من الأسعار والتوافر والشروط قبل الحجز.",
+    "Откройте рестораны, достопримечательности, занятия и впечатления по всей ОАЭ. Посещайте семейные места самостоятельно, вдвоём, с друзьями или семьёй. Перед бронированием проверьте цены, наличие и условия.",
+    "Découvrez les restaurants, attractions, activités et expériences aux Émirats. Explorez des lieux adaptés aux familles, seul, en couple, entre amis ou en famille. Vérifiez les prix, disponibilités et conditions avant de réserver.",
+    "امارات بھر میں کھانے کی آفرز، دیدنی مقامات، سرگرمیاں اور تجربات دریافت کریں۔ اکیلے، جوڑے میں، دوستوں یا خاندان کے ساتھ موزوں مقامات دیکھیں۔ بکنگ سے پہلے قیمت، دستیابی اور شرائط چیک کریں۔",
+    "Ontdek eetaanbiedinge, besienswaardighede, aktiwiteite en ervarings regoor die VAE. Verken gesinsvriendelike plekke alleen, as ’n paartjie, saam met vriende of familie. Kontroleer pryse, beskikbaarheid en voorwaardes voor bespreking.",
+    "探索阿联酋各地的餐饮优惠、景点、活动和体验。您可以独自、与伴侣、朋友或家人一起探索适合家庭的场所。预订前请核实场馆价格、余位及条款。"
+  ],
+  [
+    "Family profiles",
+    "ملفات العائلة",
+    "Семейные профили",
+    "Profils familiaux",
+    "خاندانی پروفائلز",
+    "Gesinsprofiele",
+    "家庭资料"
+  ],
+  [
+    "Save children’s ages for quicker bookings. Names and birth dates are not needed.",
+    "احفظ أعمار الأطفال لحجز أسرع. لا حاجة للأسماء أو تواريخ الميلاد.",
+    "Сохраните возраст детей для быстрого бронирования. Имена и даты рождения не нужны.",
+    "Enregistrez l’âge des enfants pour réserver plus vite. Les noms et dates de naissance ne sont pas nécessaires.",
+    "تیز بکنگ کے لیے بچوں کی عمر محفوظ کریں۔ نام اور تاریخ پیدائش درکار نہیں۔",
+    "Stoor kinders se ouderdomme vir vinniger besprekings. Name en geboortedatums is nie nodig nie.",
+    "保存儿童年龄以快速预订，无需姓名和出生日期。"
+  ],
+  [
+    "Child age",
+    "عمر الطفل",
+    "Возраст ребёнка",
+    "Âge de l’enfant",
+    "بچے کی عمر",
+    "Kind se ouderdom",
+    "儿童年龄"
+  ],
+  [
+    "Remove child",
+    "إزالة طفل",
+    "Удалить ребёнка",
+    "Supprimer l’enfant",
+    "بچہ ہٹائیں",
+    "Verwyder kind",
+    "移除儿童"
+  ],
+  [
+    "Add child",
+    "إضافة طفل",
+    "Добавить ребёнка",
+    "Ajouter un enfant",
+    "بچہ شامل کریں",
+    "Voeg kind by",
+    "添加儿童"
+  ],
+  [
+    "Save family profile",
+    "حفظ ملف العائلة",
+    "Сохранить семейный профиль",
+    "Enregistrer le profil familial",
+    "خاندانی پروفائل محفوظ کریں",
+    "Stoor gesinsprofiel",
+    "保存家庭资料"
+  ],
+  [
+    "Saved to your account",
+    "تم الحفظ في حسابك",
+    "Сохранено в вашем аккаунте",
+    "Enregistré dans votre compte",
+    "آپ کے اکاؤنٹ میں محفوظ ہوگیا",
+    "In jou rekening gestoor",
+    "已保存至您的账户"
+  ],
+  [
+    "Could not save. Try again.",
+    "تعذّر الحفظ. حاول مرة أخرى.",
+    "Не удалось сохранить. Попробуйте снова.",
+    "Échec de l’enregistrement. Réessayez.",
+    "محفوظ نہیں ہو سکا۔ دوبارہ کوشش کریں۔",
+    "Kon nie stoor nie. Probeer weer.",
+    "无法保存，请重试。"
+  ],
+  [
+    "Quantity",
+    "العدد",
+    "Количество",
+    "Quantité",
+    "تعداد",
+    "Hoeveelheid",
+    "数量"
+  ],
+  [
+    "Category inspiration — venue may differ",
+    "صورة توضيحية — قد يختلف المكان",
+    "Иллюстративное фото — место может отличаться",
+    "Photo indicative — le lieu peut différer",
+    "مثالی تصویر — مقام مختلف ہو سکتا ہے",
+    "Illustrasieprent — plek kan verskil",
+    "类别示意图 — 实际场地可能不同"
+  ],
+  [
+    "Filter by city",
+    "التصفية حسب المدينة",
+    "Фильтр по городу",
+    "Filtrer par ville",
+    "شہر کے مطابق فلٹر کریں",
+    "Filtreer volgens stad",
+    "按城市筛选"
+  ],
+  [
+    "More",
+    "المزيد",
+    "Ещё",
+    "Plus",
+    "مزید",
+    "Meer",
+    "更多"
+  ],
+  [
+    "Choose a valid date and time.",
+    "اختر تاريخاً ووقتاً صالحين.",
+    "Выберите подходящую дату и время.",
+    "Choisissez une date et une heure valides.",
+    "درست تاریخ اور وقت منتخب کریں۔",
+    "Kies ’n geldige datum en tyd.",
+    "请选择有效日期与时间。"
+  ],
+  [
+    "Sign In To Book",
+    "سجّل الدخول للحجز",
+    "Войдите для бронирования",
+    "Connectez-vous pour réserver",
+    "بکنگ کے لیے لاگ اِن کریں",
+    "Meld aan om te bespreek",
+    "登录后预订"
+  ],
+  [
+    "Main navigation",
+    "التنقل الرئيسي",
+    "Основная навигация",
+    "Navigation principale",
+    "مرکزی نیویگیشن",
+    "Hoofnavigasie",
+    "主导航"
+  ]
+] as const;
+export const customerLanguages=['en','ar','ru','fr','ur','af','zh'] as const;
+export const customerCopy=Object.fromEntries(customerRows.map(row=>[row[0],Object.fromEntries(customerLanguages.map((code,i)=>[code,row[i]]))])) as Record<string,Record<Language,string>>;
+export function customerText(value:string,language:Language):string {return customerCopy[value]?.[language]||value;}
+const locale:Partial<Record<Language,string>>={en:'en-AE',ar:'ar-AE-u-nu-arab',ru:'ru-RU',fr:'fr-FR',ur:'ur-PK',af:'af-ZA',zh:'zh-CN'};
+export const localizedNumber=(n:number,language:Language)=>new Intl.NumberFormat(locale[language]||'en-AE',{maximumFractionDigits:2}).format(n);
+export function localizedAED(n:number,language:Language){return new Intl.NumberFormat(locale[language]||'en-AE',{style:'currency',currency:'AED',currencyDisplay:language==='ar'||language==='ur'||language==='zh'?'name':'code',minimumFractionDigits:0,maximumFractionDigits:2}).format(n);}
+export function localizedDate(value:string,language:Language){const time=Date.parse(value+'T12:00:00Z');return Number.isFinite(time)?new Intl.DateTimeFormat(locale[language]||'en-AE',{dateStyle:'medium',timeZone:'Asia/Dubai'}).format(time):value;}

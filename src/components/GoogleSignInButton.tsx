@@ -1,4 +1,6 @@
 import React from 'react';
+import {useApp} from '../context/AppContext';
+import {customerText} from '../lib/customerLocale';
 
 interface GoogleSignInButtonProps {
   onSuccess: (user: any, token?: string) => void;
@@ -17,8 +19,9 @@ export const GoogleSignInButton: React.FC<GoogleSignInButtonProps> = ({
   size = 'md',
   disabled = false,
 }) => {
+  const {language}=useApp();
   const handleClick = () => {
-    onError?.('Google sign-in is not configured yet. Please use email or continue as a guest.');
+    onError?.(customerText('Google & Apple sign-in coming soon. Use email or browse as a guest.',language));
   };
 
   const sizeClasses = {
@@ -32,7 +35,7 @@ export const GoogleSignInButton: React.FC<GoogleSignInButtonProps> = ({
       <button
         type="button"
         disabled={disabled}
-        title={disabled?'Google sign-in is coming soon. Continue with email or as a guest.':undefined}
+        title={disabled?customerText('Google & Apple sign-in coming soon. Use email or browse as a guest.',language):undefined}
         onClick={handleClick}
         className={`w-full bg-white hover:bg-slate-50 text-slate-700 hover:text-slate-900 border border-slate-300/90 hover:border-slate-400 font-bold rounded-2xl shadow-xs hover:shadow-md active:scale-[0.99] flex items-center justify-center gap-3 transition-all duration-200 cursor-pointer disabled:opacity-60 select-none ${sizeClasses[size]} ${className}`}
       >
@@ -54,7 +57,7 @@ export const GoogleSignInButton: React.FC<GoogleSignInButtonProps> = ({
               d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.52 6.16-4.52z"
             />
           </svg>
-        <span>{label}</span>
+        <span>{customerText(label,language)}</span>
       </button>
 
     </>

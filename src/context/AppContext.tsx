@@ -480,7 +480,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   const [language, setLanguageState] = useState<Language>(() => {
     const saved = safeStorage.getItem('spotera_lang') as Language;
-    return ['en','ar','fr','ru','zh','ur','af','am'].includes(saved)?saved:'en';
+    return ['en','ar','fr','ru','zh','ur','af'].includes(saved)?saved:'en';
   });
 
   const [familyTheme, setFamilyThemeState] = useState<FamilyTheme>(() => {
@@ -1031,7 +1031,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   }, [language]);
 
   const setLanguage = (lang: Language) => {
-    setLanguageState(lang);
+    if(['en','ar','fr','ru','zh','ur','af'].includes(lang))setLanguageState(lang);
   };
 
   const isRtl = language === 'ar'||language==='ur';
