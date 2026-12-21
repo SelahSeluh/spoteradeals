@@ -171,7 +171,7 @@ export const AuthPage: React.FC = () => {
   return <div className="fn-auth pp-auth">
     <div className="fn-auth-main"><div className="fn-auth-toolbar"><button onClick={handleGuest}>← {d('guest')}</button><LanguagePicker/></div>
       <section className="fn-auth-card"><div className="sd-auth-brand"><img src="/spotera-mark.svg" alt="" width={76} height={76}/><PaperWordmark/></div><h1>{resetToken?d('choosePassword'):resetMode?d('forgot'):activeTab==='login'?d('login'):d('createAccount')}</h1><p className="sr-only">{d('discovery')}</p>
-      {targetDeal&&<p className="fn-notice">{targetDeal.title}</p>}{authModalReason&&<p className="fn-notice">{customerText(authModalReason,language)}</p>}{errorMsg&&<p role="alert" className="fn-error">{errorMsg}</p>}
+      {targetDeal&&<p className="fn-notice">{targetDeal.title}</p>}{authModalReason&&<p className="fn-notice">{customerText(authModalReason,language)}</p>}{errorMsg&&<p role="alert" className="fn-error">{customerText(errorMsg,language)}</p>}
       
       {(resetMode||resetToken)?<form onSubmit={handlePasswordRecovery}>
         {!resetToken?<label>{d('email')}<input type="email" required autoComplete="email" value={email} onChange={e=>setEmail(e.target.value)}/></label>:<label>{d('newPassword')}<input type="password" required minLength={12} maxLength={128} autoComplete="new-password" value={resetPassword} onChange={e=>setResetPassword(e.target.value)}/></label>}

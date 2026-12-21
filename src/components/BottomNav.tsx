@@ -1,10 +1,11 @@
+import {customerText,localizedNumber} from '../lib/customerLocale';
 import {useDesignText} from './DesignPrimitives';
 import React from 'react';
 import { Home, Compass, Ticket, Heart, User, Users, Gift,Wallet } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 
 export const BottomNav: React.FC = () => {
-  const { activeView, setActiveView, user, isGuest, bookings, t } = useApp();
+  const { activeView, setActiveView, user, isGuest, bookings, language } = useApp();
 
   const d=useDesignText();
   // Hide on deal-detail, bookings-confirm, partners and admin
@@ -26,7 +27,6 @@ export const BottomNav: React.FC = () => {
       icon: Home,
       isActive: activeView === 'home',
       onClick: () => {
-        window.scrollTo({ top: 0, behavior: 'smooth' });
         setActiveView('home');
       },
     },
@@ -36,7 +36,6 @@ export const BottomNav: React.FC = () => {
       icon: Compass,
       isActive: activeView === 'explore' || activeView === 'categories' || activeView === 'search',
       onClick: () => {
-        window.scrollTo({ top: 0, behavior: 'smooth' });
         setActiveView('explore');
       },
     },
@@ -47,7 +46,6 @@ export const BottomNav: React.FC = () => {
       badge: bookingsCount > 0 ? bookingsCount : undefined,
       isActive: activeView === 'family' || activeView === 'bookings',
       onClick: () => {
-        window.scrollTo({ top: 0, behavior: 'smooth' });
         setActiveView('bookings');
       },
     },
@@ -58,7 +56,6 @@ export const BottomNav: React.FC = () => {
       badge: savedCount > 0 ? savedCount : undefined,
       isActive: activeView === 'rewards',
       onClick: () => {
-        window.scrollTo({ top: 0, behavior: 'smooth' });
         setActiveView('rewards');
       },
     },
@@ -68,7 +65,6 @@ export const BottomNav: React.FC = () => {
       icon: User,
       isActive: activeView === 'profile' || activeView === 'settings' || activeView === 'membership',
       onClick: () => {
-        window.scrollTo({ top: 0, behavior: 'smooth' });
         setActiveView('profile');
       },
     },
@@ -76,9 +72,9 @@ export const BottomNav: React.FC = () => {
 
   return (
     <nav
-      aria-label="Spotera Tab Bar"
+      aria-label={customerText("Spotera Tab Bar",language)}
       data-testid="tab-bar"
-      className="md:hidden fixed bottom-0 left-0 right-0 z-40 bg-white/95 backdrop-blur-md border-t border-slate-200/80 py-2 px-1 sm:px-3 pb-[max(0.6rem,env(safe-area-inset-bottom,12px))] shadow-[0_-4px_16px_rgba(0,0,0,0.06)] select-none"
+      className="md:hidden fixed bottom-0 left-0 right-0 z-40 bg-white border-t border-slate-200/80 py-2 px-1 sm:px-3 pb-[max(0.6rem,env(safe-area-inset-bottom,12px))] shadow-[0_-4px_16px_rgba(0,0,0,0.06)] select-none"
     >
       <div className="max-w-md mx-auto grid grid-cols-5 items-center">
         {tabs.map((tab) => {
@@ -102,7 +98,7 @@ export const BottomNav: React.FC = () => {
 
                 {Boolean(tab.badge && tab.badge > 0) && (
                   <span className="absolute -top-1.5 -right-2.5 min-w-[16px] h-[16px] px-1 rounded-full bg-[#FF7417] text-white text-[9px] font-black flex items-center justify-center ring-2 ring-white">
-                    {tab.badge}
+                    {localizedNumber(tab.badge||0,language)}
                   </span>
                 )}
               </div>

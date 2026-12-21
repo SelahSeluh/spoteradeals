@@ -81,11 +81,13 @@ const MainAppContent: React.FC<{onReady?:()=>void;onFailure?:()=>void}> = ({onRe
   const lazyViews = ['family','categories','deal-detail','search','booking-confirm','coupons','membership'];
   const renderedView = lazyViews.includes(activeView) && !privilegedViews.includes(deferredView) ? deferredView : activeView;
   const navigationPending = renderedView !== activeView;
+  // Reset after the new route commits; never animate through the preceding page.
+  React.useLayoutEffect(()=>{window.scrollTo({top:0,left:0,behavior:'instant'});},[renderedView]);
   React.useEffect(() => {
     if (startupPhase !== 'app' || showOpeningAnimation || user.role === 'ADMIN' || user.role === 'PARTNER') return;
     const connection = (navigator as Navigator & {connection?: {saveData?:boolean;effectiveType?:string}}).connection;
     if (connection?.saveData || /(^|-)2g$/.test(connection?.effectiveType || '')) return;
-    const warm = () => { void loadSearch().catch(()=>{}); void loadDealDetail().catch(()=>{}); };
+    const warm = () => { void loadSearch().catch(()=>{}); void loadDealDetail().catch(()=>{}); void import('./pages/CategoriesPage').catch(()=>{}); void import('./pages/MembershipPage').catch(()=>{}); };
     if (typeof window.requestIdleCallback === 'function') {
       const id = window.requestIdleCallback(warm, {timeout:2000});
       return () => window.cancelIdleCallback(id);
