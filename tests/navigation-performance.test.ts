@@ -14,13 +14,13 @@ test('frequent customer routes are included in the initial app bundle, not lazy 
  assert.match(app,/inert=\{navigationPending\}/);
  assert.match(app,/const AdminDashboard = React\.lazy/);
 });
-test('startup has no multi-second forced intro or font stylesheet render block',()=>{
+test('startup has the requested 2.2-second intro only on clean root, with no font render block',()=>{
  const entry=read('src/main.tsx');
- assert.match(entry,/reduced\|\|returning\?0:650/);
- assert.match(entry,/spotera_intro_seen/);
+ assert.match(entry,/reduced\?0:2200/);
+ assert.match(entry,/location.pathname === '\/' && !location.search && !location.hash/);
  assert.match(entry,/fonts\.media = 'print'/);
  assert.match(entry,/fonts\.onload/);
- assert.doesNotMatch(entry,/2300/);
+ assert.doesNotMatch(entry,/returning\?0/);
  assert.match(read('src/utils/introPhotos.ts'),/fetchPriority = 'low'/);
 });
 test('guest navigation does not serialize all CMS content on every render',()=>{

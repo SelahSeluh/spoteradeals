@@ -54,52 +54,29 @@ main[data-paper-page='about']>div>div:first-child,main[data-paper-page='privacy'
 
 
 /* Launch passport — identical on static first paint and in the replay. */
-.spotera-launch.spotera-launch{position:fixed;inset:0;z-index:1000;box-sizing:border-box;min-height:0;container-type:size;isolation:isolate;overflow:hidden;display:grid;place-items:center;background:#fff9ed!important;background-image:none!important;color:#15459c;font:700 16px/1.4 system-ui,sans-serif;padding:0}
+.spotera-launch.spotera-launch{position:fixed;inset:0;z-index:1000;box-sizing:border-box;min-height:0;container-type:size;isolation:isolate;overflow:hidden;display:grid;place-items:center;background:linear-gradient(180deg,#bce8ff 0%,#f6fbff 40%,#fff7e5 100%)!important;color:#15459c;font:700 16px/1.4 system-ui,sans-serif;padding:0}
 .spotera-launch:before,.spotera-launch:after{display:none!important}
 .spotera-launch *, .spotera-launch *:before,.spotera-launch *:after{box-sizing:border-box}
-.spotera-launch .story-backdrop{position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:-1}
-.spotera-launch .story-backdrop:before{content:'';position:absolute;width:140%;height:50%;inset-inline-start:-20%;top:25%;background:#d8edff;border-radius:50%;transform:rotate(-12deg)}
-.spotera-launch .story-backdrop:after{content:'';position:absolute;width:42%;aspect-ratio:1;border:2px dashed #f6a35b;border-radius:50%;inset-inline-end:-20%;top:-12%;opacity:.8}
-.spotera-launch .story-content{position:relative;width:min(88%,480px);height:calc(100% - 86px);max-height:800px;display:grid;grid-template-rows:auto minmax(0,1fr) auto;align-content:center;align-items:center;justify-items:center;gap:clamp(10px,2.5cqh,24px);z-index:2;padding-block:clamp(4px,1.5cqh,16px)}
-.spotera-launch .story-brand{display:flex;align-items:center;justify-content:center;gap:6px;position:relative;min-width:0;animation:launch-brand .44s cubic-bezier(.2,.8,.2,1) both}
-.spotera-launch .story-brand h1{font:900 clamp(29px,8.5cqw,52px)/1.08 system-ui,sans-serif!important;letter-spacing:-.055em!important;color:#15459c!important;margin:0!important;position:static}
-.spotera-launch .story-brand h1 span{color:#ff7417}
-.spotera-launch .story-sun{color:#ff7417;font-size:clamp(24px,7cqw,38px);line-height:1;transform:rotate(-8deg);animation:launch-sun .58s ease-out both}
-.spotera-launch .story-collage{width:100%;height:min(100%,49cqh);max-height:100%;min-height:0;aspect-ratio:auto;position:relative;isolation:isolate}
-.spotera-launch .story-orbit{position:absolute;inset:3% -2% 6%;border:2px dashed #ff9e4e;border-radius:42%;transform:rotate(-11deg);z-index:-1;opacity:.8;animation:none}
-.spotera-launch .story-photo{position:absolute;margin:0;background:#fff;overflow:hidden;border:0;box-shadow:0 10px 26px #12346928}
-.spotera-launch .story-photo img{display:block;width:100%;height:100%;object-fit:cover;border-radius:0}
-.spotera-launch .story-photo-main{inset:1% 7% 7% 1%;transform:rotate(-3deg);border-radius:26px;padding:0;border:7px solid #fff;animation:launch-main .48s cubic-bezier(.2,.85,.3,1) both}
-.spotera-launch .story-photo-main img{object-position:52% 50%}
-.spotera-launch .story-photo-main:after{content:'';position:absolute;inset:0;pointer-events:none;background:linear-gradient(0deg,#12346933,transparent 36%)}
-.spotera-launch .story-photo-small{width:40%;height:46%;bottom:0;right:0;transform:rotate(7deg);border-radius:18px;border:5px solid #fff;padding:0;animation:launch-small .52s .06s cubic-bezier(.2,.85,.3,1) both}
-.spotera-launch .story-photo-small img{object-position:center 40%}
-.spotera-launch .story-stamp{position:absolute;top:5%;right:1%;z-index:4;display:grid;place-items:center;width:clamp(40px,13cqw,68px);aspect-ratio:1;background:#ff7417;color:#fff;border:4px solid #fff;border-radius:50%;font:900 clamp(25px,7cqw,40px)/1 system-ui,sans-serif;transform:rotate(12deg);box-shadow:0 4px 14px #12346925;animation:launch-sun .6s ease-out both}
-.spotera-launch .story-ticket{position:absolute;inset-inline-start:1%;bottom:0;z-index:3;display:flex;align-items:center;gap:9px;max-width:61%;height:clamp(38px,8cqh,55px);padding:7px 12px;background:#16479b;border-radius:10px;color:#fff;box-shadow:0 6px 20px #12346933;transform:rotate(-4deg);animation:launch-ticket .5s .08s ease-out both}
-.spotera-launch .story-ticket:before,.spotera-launch .story-ticket:after{content:'';position:absolute;width:10px;height:10px;border-radius:50%;background:#d8edff;top:calc(50% - 5px)}
-.spotera-launch .story-ticket:before{left:-5px}.spotera-launch .story-ticket:after{right:-5px}
-.spotera-launch .story-ticket b{font-size:clamp(10px,3cqw,15px);font-weight:800;line-height:1.15;min-width:0;text-wrap:balance}
-.spotera-launch .story-ticket-mark{display:block;width:20px;flex:none;height:24px;border-inline-end:1px dashed #ffffff80;background:repeating-linear-gradient(90deg,#fff 0 2px,transparent 2px 4px);background-size:13px 100%;background-repeat:no-repeat;background-position:start}
-.spotera-launch .story-copy{text-align:center;width:100%;max-width:100%;animation:launch-copy .5s .08s ease-out both}
-.spotera-launch .story-copy p{font:900 clamp(27px,7.7cqw,47px)/1.08 system-ui,sans-serif!important;letter-spacing:-.045em;color:#15459c!important;margin:0 0 9px!important;position:static;transform:none;text-wrap:balance}
-.spotera-launch .story-copy small,.spotera-launch .story-copy>span{display:block;color:#526b86;font:600 clamp(13px,3.6cqw,17px)/1.45 system-ui,sans-serif;text-wrap:balance}
-.spotera-launch:dir(rtl) .story-copy p{letter-spacing:0;line-height:1.25}
-.spotera-launch .story-controls{position:absolute;inset-inline:clamp(18px,6%,52px);bottom:max(14px,env(safe-area-inset-bottom));display:flex;align-items:center;justify-content:space-between;gap:20px;z-index:4}
-.spotera-launch .story-track{display:flex;gap:5px;width:clamp(75px,25%,132px);height:6px;background:#d6e7f9;overflow:hidden;border-radius:10px}
-.spotera-launch .story-track i{display:block;width:100%;height:100%;background:#ff7417;border-radius:10px;transform:scaleX(.15);transform-origin:left;animation:launch-progress var(--story-duration,.65s) linear forwards}
+.spotera-launch .story-backdrop{position:absolute;inset:35% 0 0;overflow:hidden;pointer-events:none;z-index:-1}
+.spotera-launch .story-backdrop picture,.spotera-launch .story-backdrop img{display:block;width:100%;height:100%;object-fit:cover;object-position:center 75%}
+.spotera-launch .story-backdrop:after{content:'';position:absolute;inset:0;background:linear-gradient(180deg,#f6fbff 0%,#f6fbff00 35%,transparent 74%,#073b8933 100%)}
+.spotera-launch .story-content{position:absolute;top:clamp(24px,12cqh,140px);left:50%;transform:translateX(-50%);width:min(92%,620px);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:clamp(8px,2cqh,19px);z-index:2;text-align:center}
+.spotera-launch .story-brand{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-width:0;animation:launch-brand .46s cubic-bezier(.2,.8,.2,1) both}
+.spotera-launch .story-brand img{width:clamp(84px,22cqw,142px);height:clamp(84px,22cqw,142px);object-fit:contain;filter:drop-shadow(0 8px 13px #15459c14)}
+.spotera-launch .story-brand h1{font:900 clamp(37px,10cqw,66px)/1.1 system-ui,sans-serif!important;letter-spacing:-.055em!important;color:#15459c!important;margin:0!important;position:static}
+.spotera-launch .story-brand h1 span{color:#f67519}
+.spotera-launch .story-copy p{font:700 clamp(15px,4.4cqw,22px)/1.4 system-ui,sans-serif!important;letter-spacing:0;color:#15459c!important;margin:0!important;position:static;transform:none;text-wrap:balance}
+.spotera-launch .story-copy{animation:launch-brand .5s .12s ease-out both}
+.spotera-launch .story-controls{position:absolute;inset-inline:clamp(18px,6%,52px);bottom:max(20px,env(safe-area-inset-bottom));display:flex;align-items:center;justify-content:space-between;gap:20px;z-index:4}
+.spotera-launch .story-track{display:flex;width:clamp(75px,25%,132px);height:6px;background:#ffffffb3;overflow:hidden;border-radius:10px;box-shadow:0 1px 8px #073b8925}
+.spotera-launch .story-track i{display:block;width:100%;height:100%;background:#ff7417;border-radius:10px;transform:scaleX(.08);transform-origin:left;animation:launch-progress var(--story-duration,2.2s) linear forwards}
 .spotera-launch:dir(rtl) .story-track i{transform-origin:right}
-.spotera-launch button{color:#fff;background:#16479b;border:0;border-radius:999px;padding:10px 20px;min-height:44px;font:750 14px/1.25 system-ui,sans-serif;cursor:pointer;box-shadow:0 4px 12px #1234691a}
+.spotera-launch button{color:#15459c;background:#fff;border:0;border-radius:999px;padding:10px 20px;min-height:44px;font:750 14px/1.25 system-ui,sans-serif;cursor:pointer;box-shadow:0 4px 12px #12346926}
 .spotera-launch button:focus-visible{outline:3px solid #ff7417;outline-offset:3px}.spotera-launch button:disabled{opacity:.7;cursor:wait}
-.spotera-launch .story-preview-logo{width:40px;height:40px;object-fit:contain}
 .spotera-launch .story-preview-video{position:absolute;width:100%;height:100%;object-fit:cover;opacity:.14;pointer-events:none}
 .spotera-launch[hidden]{display:none}
-@keyframes launch-brand{from{transform:translateY(-12px)}to{transform:translateY(0)}}
-@keyframes launch-main{from{transform:translate(-7%,5%) rotate(-9deg) scale(.96)}to{transform:rotate(-3deg) scale(1)}}
-@keyframes launch-small{from{transform:translate(11%,12%) rotate(14deg) scale(.88)}to{transform:rotate(7deg) scale(1)}}
-@keyframes launch-sun{from{scale:.8;rotate:-22deg}to{scale:1;rotate:0deg}}
-@keyframes launch-ticket{from{transform:translateY(12px) rotate(-7deg)}to{transform:rotate(-4deg)}}
-@keyframes launch-copy{from{transform:translateY(12px)}to{transform:none}}
+@keyframes launch-brand{from{transform:translateY(7px);opacity:.8}to{transform:translateY(0);opacity:1}}
 @keyframes launch-progress{to{transform:scaleX(1)}}
-@container (min-aspect-ratio: 5/4){.spotera-launch .story-content{width:min(86%,1110px);height:calc(100% - 95px);display:grid;grid-template-columns:minmax(0,.85fr) minmax(0,1.15fr);grid-template-rows:1fr 1fr;gap:12px 6%;justify-items:start}.spotera-launch .story-brand{grid-column:1;grid-row:1;align-self:end}.spotera-launch .story-copy{grid-column:1;grid-row:2;align-self:start;text-align:start}.spotera-launch .story-collage{grid-column:2;grid-row:1/3;width:100%;height:min(70cqh,570px);max-height:90%;align-self:center}.spotera-launch .story-brand h1{font-size:clamp(32px,4.3cqw,60px)!important}.spotera-launch .story-copy p{font-size:clamp(33px,4.6cqw,66px)!important}.spotera-launch .story-stamp{width:clamp(44px,6cqw,76px)}.spotera-launch .story-copy small,.spotera-launch .story-copy>span{font-size:clamp(13px,1.55cqw,20px)}}
-@container (max-height: 480px) and (max-aspect-ratio: 5/4){.spotera-launch .story-content{height:calc(100% - 64px);gap:5px}.spotera-launch .story-brand h1{font-size:27px!important}.spotera-launch .story-copy p{font-size:21px!important;margin-bottom:5px!important}.spotera-launch .story-copy small,.spotera-launch .story-copy>span{font-size:11px}.spotera-launch .story-controls{bottom:7px}.spotera-launch .story-ticket{height:33px}}
+@container (min-aspect-ratio: 5/4){.spotera-launch .story-content{top:clamp(24px,9cqh,100px)}.spotera-launch .story-backdrop{inset:29% 0 0}.spotera-launch .story-backdrop img{object-position:center 65%}}
+@container (max-height: 480px){.spotera-launch .story-content{top:6cqh;gap:4px}.spotera-launch .story-brand img{width:68px;height:68px}.spotera-launch .story-brand h1{font-size:36px!important}.spotera-launch .story-copy p{font-size:15px!important}.spotera-launch .story-controls{bottom:7px}}
 @media(prefers-reduced-motion:reduce){.spotera-launch *, .spotera-launch *:before,.spotera-launch *:after{animation:none!important}.spotera-launch .story-track i{transform:scaleX(1)}}

@@ -1,5 +1,4 @@
 // Keep the first paint independent of React, application CSS, fonts and API calls.
-import {upgradeIntroPhoto} from './utils/introPhotos';
 import {createStartupGate} from './utils/startupGate';
 import {designText} from './lib/findNextCopy';
 import type {Language} from './types';
@@ -21,20 +20,13 @@ let language:Language='en';
 try{const saved=localStorage.getItem('spotera_lang') as Language;if(['en','ar','ru','fr','ur','af','zh'].includes(saved))language=saved}catch{}
 document.documentElement.lang=language;document.documentElement.dir=language==='ar'||language==='ur'?'rtl':'ltr';
 const tagline=document.getElementById('spotera-early-tagline');
-const discovery=document.getElementById('spotera-early-discovery');
-const ticket=document.getElementById('spotera-early-ticket');
 const skip=document.getElementById('spotera-early-skip') as HTMLButtonElement|null;
 if(tagline)tagline.textContent=designText(language,'tagline');
-if(discovery)discovery.textContent=designText(language,'discovery');
-if(ticket)ticket.textContent=designText(language,'allCities');
-if(skip)skip.textContent=designText(language,'skip')+' →';
+if(skip)skip.textContent=designText(language,'skip');
 if(earlyIntro)earlyIntro.dir=language==='ar'||language==='ur'?'rtl':'ltr';
 const gate=createStartupGate(()=>{earlyIntro?.remove();if(root)root.inert=false;},introVisible);
 const reduced=window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-if(introVisible)earlyIntro?.querySelectorAll<HTMLImageElement>('img[data-hd-src]').forEach(img=>{if(img.dataset.hdSrc)upgradeIntroPhoto(img,img.dataset.hdSrc)});
-let returning=false;
-try {returning=sessionStorage.getItem('spotera_intro_seen')==='true';sessionStorage.setItem('spotera_intro_seen','true')}catch{}
-if(introVisible)window.setTimeout(()=>gate.minimumElapsed(),reduced||returning?0:650);
+if(introVisible)window.setTimeout(()=>gate.minimumElapsed(),reduced?0:2200);
 skip?.addEventListener('click',()=>{
   skip.disabled=true;
   skip.textContent=designText(language,'wait');

@@ -1,25 +1,25 @@
 <svg viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg">
   <defs>
     <linearGradient id="spoteraPinGrad" x1="15%" y1="10%" x2="85%" y2="90%">
-      <stop offset="0%" stopColor="#00C0FF" />
-      <stop offset="45%" stopColor="#0096FF" />
-      <stop offset="100%" stopColor="#0066FF" />
+      <stop offset="0%" stop-color="#00C0FF" />
+      <stop offset="45%" stop-color="#0096FF" />
+      <stop offset="100%" stop-color="#0066FF" />
     </linearGradient>
     <linearGradient id="spoteraTagGrad" x1="20%" y1="10%" x2="80%" y2="95%">
-      <stop offset="0%" stopColor="#FFB300" />
-      <stop offset="50%" stopColor="#FF8000" />
-      <stop offset="100%" stopColor="#FF5100" />
+      <stop offset="0%" stop-color="#FFB300" />
+      <stop offset="50%" stop-color="#FF8000" />
+      <stop offset="100%" stop-color="#FF5100" />
     </linearGradient>
     <linearGradient id="spoteraFoldGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stopColor="#FF5500" />
-      <stop offset="100%" stopColor="#D93800" />
+      <stop offset="0%" stop-color="#FF5500" />
+      <stop offset="100%" stop-color="#D93800" />
     </linearGradient>
     <linearGradient id="spoteraSmileGrad" x1="0%" y1="0%" x2="100%" y2="0%">
-      <stop offset="0%" stopColor="#00B2FE" />
-      <stop offset="100%" stopColor="#0088FF" />
+      <stop offset="0%" stop-color="#00B2FE" />
+      <stop offset="100%" stop-color="#0088FF" />
     </linearGradient>
     <filter id="spoteraTagShadow" x="-15%" y="-15%" width="130%" height="130%">
-      <feDropShadow dx="-1.2" dy="1.5" stdDeviation="1.5" floodColor="#002D80" floodOpacity="0.18" />
+      <feDropShadow dx="-1.2" dy="1.5" stdDeviation="1.5" flood-color="#002D80" flood-opacity="0.18" />
     </filter>
   </defs>
 
