@@ -1,7 +1,9 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {publishedOffers,matchingOffers,helpReply} from '../api/chat.js';
+import {publishedOffers,matchingOffers,helpReply,groupBudgetReply} from '../api/chat.js';
 const base={title:'Play',businessName:'Venue',city:'Dubai',category:'Kids Play',discountPrice:45,expiryDate:'2099-12-31',isIndoor:true};
 test('catalog assistant filters private, expired and expensive deals',()=>{const publicOffers=publishedOffers([base,{...base,title:'private',isPublished:false},{...base,title:'expired',expiryDate:'2000-01-01'},{...base,title:'expensive',discountPrice:200},{...base,title:'outdoor',isIndoor:false}],Date.parse('2026-12-17'));assert.equal(publicOffers.length,3);assert.deepEqual(matchingOffers('indoor in Dubai under AED 100',publicOffers).map(o=>o.title),['Play']);assert.match(helpReply('Indoor in Dubai under AED 100','en',publicOffers),/AED 45/)});
 
 test('Arabic catalog lookup understands cities, indoor activities and Arabic-digit budgets',()=>{const offers=publishedOffers([base,{...base,title:'Expensive',discountPrice:150},{...base,title:'Other city',city:'Sharjah'},{...base,title:'Outdoors',isIndoor:false}]);assert.deepEqual(matchingOffers('أنشطة داخلية في دبي أقل من ١٠٠ درهم',offers).map(o=>o.title),['Play']);const answer=helpReply('أنشطة داخلية في دبي أقل من ١٠٠ درهم','ar',offers);assert.match(answer,/45 درهم/);assert.doesNotMatch(answer,/Expensive|Other city|Outdoors/);assert.match(helpReply('عروض دبي أقل من ١٠ درهم','ar',offers),/لا توجد عروض منشورة مطابقة/);});
+
+test('group budget understands guest counts written in words',()=>{const offers=publishedOffers([{...base,priceMode:'guest'}]);assert.match(groupBudgetReply('What can two people do in Dubai for AED 300?',[],offers)||'',/AED 300 total for 2 paying guests/);assert.match(groupBudgetReply('Dubai, two adults and three kids, AED 300 total',[],offers)||'',/AED 300 total for 5 paying guests/);});

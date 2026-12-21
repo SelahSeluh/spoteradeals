@@ -22,7 +22,9 @@ export function matchingOffers(question:string,offers:CatalogOffer[]){
 // Budget arithmetic stays deterministic, even when the AI gateway is unavailable.
 export function groupBudgetReply(question:string,history:string[],offers:CatalogOffer[],locale?:unknown):string|null{
  const normalize=(t:string)=>t.toLowerCase().replace(/[٠-٩۰-۹]/g,d=>String('٠١٢٣٤٥٦٧٨٩'.includes(d)?'٠١٢٣٤٥٦٧٨٩'.indexOf(d):'۰۱۲۳۴۵۶۷۸۹'.indexOf(d))).replace(/(\d),(?=\d{3}\b)/g,'$1');
- const latest=normalize(question),prior=normalize(history.slice(-3).join(' '));const all=latest+' '+prior;
+ const guestWords:Record<string,string>={one:'1',two:'2',three:'3',four:'4',five:'5',six:'6',seven:'7',eight:'8',nine:'9',ten:'10'};
+ const normalizeGuests=(value:string)=>normalize(value).replace(/\b(one|two|three|four|five|six|seven|eight|nine|ten)(?=\s+(?:guests?|people|persons?|adults?|children|kids|pax)\b)/g,word=>guestWords[word]).replace(/\b(family of|group of|party of|we are)\s+(one|two|three|four|five|six|seven|eight|nine|ten)\b/g,(_,prefix,word)=>prefix+' '+guestWords[word]);
+ const latest=normalizeGuests(question),prior=normalizeGuests(history.slice(-3).join(' '));const all=latest+' '+prior;
  const ar=/[\u0600-\u06ff]/.test(question)||locale==='ar';
  const pick=(re:RegExp)=>re.exec(latest)?.[1]||re.exec(prior)?.[1];
  const budgetText=pick(/(?:aed|budget(?:\s+of)?|under|below|up to|ميزانية|درهم|أقل من|حتى)\s*(\d{1,6}(?:\.\d{1,2})?)/i)||pick(/(\d{1,6}(?:\.\d{1,2})?)\s*(?:aed|dirhams?|درهم)/i);

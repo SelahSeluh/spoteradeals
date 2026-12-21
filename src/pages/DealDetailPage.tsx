@@ -1,3 +1,4 @@
+import {expeditionImage,safeImageUrl} from '../utils/expeditionImages';
 import {publicDealForId} from '../lib/publicSeo';
 import {PaymentAvailability} from '../components/PaymentAvailability';
 import {translateLiteral} from '../components/LocaleText';
@@ -78,10 +79,12 @@ export const DealDetailPage: React.FC<DealDetailPageProps> = ({ onClaimCoupon, o
   const slots=bookingTimeSlots(deal||{});
   useEffect(()=>{setBookingTime(slots[0]||'');setHasExpiredLive(false);setActiveImgIndex(0)},[deal?.id,JSON.stringify(slots)]);
 
-  const images = deal?.images && deal.images.length > 0 ? deal.images : deal?.imageUrl?[deal.imageUrl]:[
-    'https://images.unsplash.com/photo-1566454544259-f4b94c96a464?auto=format&fit=crop&q=80&w=800',
-    'https://images.unsplash.com/photo-1513151233558-d860c5398176?auto=format&fit=crop&q=80&w=800',
-  ];
+  const fallbackImage=expeditionImage(`${deal?.title||''} ${deal?.category||''}`);
+  const images=(deal?.images||[]).map(safeImageUrl).filter((url):url is string=>Boolean(url));
+  if(!images.length)images.push(safeImageUrl(deal?.imageUrl)||fallbackImage);
+  const activeImage=images[activeImgIndex]||images[0];
+  const categoryPhoto=activeImage.startsWith('/places/')||activeImage.includes('images.unsplash.com/');
+  const venueLocation=(deal?.location||[deal?.district,deal?.city].filter(Boolean).join(', ')).replace(/\s*[—–-]\s*\d+(?:\.\d+)?\s*km away\s*$/i,'');
 
   const isSaved = user.savedDealIds?.includes(deal?.id || '');
 
@@ -242,14 +245,15 @@ export const DealDetailPage: React.FC<DealDetailPageProps> = ({ onClaimCoupon, o
         <div className="lg:grid lg:grid-cols-12 lg:gap-8 items-start">
           {/* LEFT COLUMN: Media & Information */}
           <div className="lg:col-span-7 space-y-4 sm:space-y-6">
-            <button className="text-blue-700 underline font-bold" onClick={()=>setShowBusiness(true)}><LocaleText value={"View"}/>{deal.businessName}<LocaleText value={"profile & all offers"}/></button>
+            <button className="text-blue-700 underline font-bold" onClick={()=>setShowBusiness(true)}><LocaleText value={"View"}/> {deal.businessName} <LocaleText value={"profile & all offers"}/></button>
             {showBusiness&&<PublicBusinessProfile businessId={deal.businessId} onClose={()=>setShowBusiness(false)}/>}
             {/* 2. IMAGE CAROUSEL: Kids on yellow inflatable water raft */}
             <div className="space-y-2">
               <div className="relative aspect-[16/10] rounded-3xl overflow-hidden bg-slate-100 shadow-xs">
                 {deal.videoUrl ? <video src={deal.videoUrl} poster={images[0]} className="w-full h-full object-cover" controls playsInline preload="metadata" /> : <img
-                  src={images[activeImgIndex]}
-                  alt={getLocalizedTitle(deal, language)}
+                  src={activeImage}
+                  onError={e=>{if(e.currentTarget.getAttribute("src")!==fallbackImage)e.currentTarget.src=fallbackImage;}}
+                  alt={categoryPhoto ? "Category inspiration — venue may differ" : getLocalizedTitle(deal, language)}
                   className="w-full h-full object-cover"
                 />}
                 {deal.availability && (
@@ -265,6 +269,7 @@ export const DealDetailPage: React.FC<DealDetailPageProps> = ({ onClaimCoupon, o
                 )}
               </div>
 
+              {categoryPhoto && <small className="text-slate-600"><LocaleText value={"Category photo · venue may differ"}/></small>}
               {/* Carousel Pagination Indicator Dots */}
               <div className="flex items-center justify-center gap-1.5 pt-1">
                 {images.map((_, idx) => (
@@ -272,6 +277,7 @@ export const DealDetailPage: React.FC<DealDetailPageProps> = ({ onClaimCoupon, o
                     key={idx}
                     type="button"
                     onClick={() => setActiveImgIndex(idx)}
+                    aria-label={`Photo ${idx+1} of ${images.length}`} aria-pressed={activeImgIndex===idx}
                     className={`h-1.5 transition-all rounded-full cursor-pointer ${
                       activeImgIndex === idx ? 'w-5 bg-[#1060E2]' : 'w-1.5 bg-slate-300'
                     }`}
@@ -364,34 +370,12 @@ export const DealDetailPage: React.FC<DealDetailPageProps> = ({ onClaimCoupon, o
                   <div className="w-7 h-7 sm:w-8 sm:h-8 rounded-lg bg-[#F0F6FE] text-[#1060E2] flex items-center justify-center shrink-0">
                     <MapPin className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
                   </div>
-                  <span>{deal.location || [deal.district,deal.city].filter(Boolean).join(', ')}</span>
+                  <span>{venueLocation}</span>
                 </div>
                 <ChevronRight className="w-4 h-4 text-slate-300 rtl:rotate-180" />
               </div>
             </div>
 
-            {/* 6. INTERACTIVE MINI MAP PREVIEW */}
-            <div className="rounded-2xl overflow-hidden border border-[#E8EEF5] bg-white shadow-2xs">
-              <div className="relative h-32 sm:h-40 w-full bg-[#E5EEF8] overflow-hidden flex items-center justify-center">
-                {/* Subtle stylized vector map roads / grid */}
-                <div className="absolute inset-0 opacity-20">
-                  <div className="w-full h-full bg-[radial-gradient(#1060E2_1px,transparent_1px)] [background-size:16px_16px]" />
-                </div>
-
-                {/* Waterfront line simulating Dubai Marina Walk */}
-                <div className="absolute top-1/2 left-0 right-0 h-5 bg-[#C2DCF7] -rotate-3" />
-
-                {/* Map Pin Marker */}
-                <div className="relative z-10 flex flex-col items-center">
-                  <div className="w-9 h-9 rounded-full bg-[#1060E2] text-white flex items-center justify-center shadow-md animate-bounce">
-                    <MapPin className="w-5 h-5" />
-                  </div>
-                  <span className="mt-1 px-2.5 py-0.5 rounded-md bg-white/95 text-[11px] font-bold text-[#0D1B3E] shadow-2xs border border-slate-200">
-                    {deal.location || [deal.district,deal.city].filter(Boolean).join(', ')}
-                  </span>
-                </div>
-              </div>
-            </div>
           </div>
 
           {/* RIGHT COLUMN: Desktop Sticky Booking Widget (Visible on Desktop) */}
@@ -439,7 +423,7 @@ export const DealDetailPage: React.FC<DealDetailPageProps> = ({ onClaimCoupon, o
                 <div>
                   <label className="font-bold text-slate-700 block mb-1.5">{t('guestsCount')}</label>
                   <div className="flex items-center justify-between px-3.5 py-2.5 rounded-xl border border-slate-200">
-                    <span className="font-bold text-slate-800">{guestsCount}</span>
+                    <span className="font-bold text-slate-800">{language==='ar'?'العدد':'Quantity'}</span>
                     <div className="flex items-center gap-2.5">
                       <button
                         type="button"
@@ -597,7 +581,7 @@ export const DealDetailPage: React.FC<DealDetailPageProps> = ({ onClaimCoupon, o
               <div>
                 <label className="font-bold text-slate-600 block mb-1">{t('guestsCount')}</label>
                 <div className="flex items-center justify-between px-3 py-2 rounded-xl border border-slate-200">
-                  <span className="font-bold text-slate-800">{guestsCount}</span>
+                  <span className="font-bold text-slate-800">{language==='ar'?'العدد':'Quantity'}</span>
                   <div className="flex items-center gap-2">
                     <button
                       type="button"
