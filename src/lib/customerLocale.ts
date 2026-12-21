@@ -1169,7 +1169,13 @@ export const customerRows = [
 ["Explore SpoteraDeals","استكشف سبوتيرا ديلز","Откройте для себя SpoteraDeals","Découvrez SpoteraDeals","SpoteraDeals دریافت کریں","Verken SpoteraDeals","探索 SpoteraDeals"],
 ["Discover more. Enjoy more.","اكتشف المزيد واستمتع أكثر.","Откройте больше. Наслаждайтесь больше.","Découvrez plus. Profitez davantage.","مزید دریافت کریں، مزید لطف اٹھائیں۔","Ontdek meer. Geniet meer.","探索更多，享受更多。"],
 ["Family experiences, local offers and great days out — all in one place.","تجارب عائلية وعروض محلية ونزهات رائعة — في مكان واحد.","Семейные впечатления, местные предложения и отличный отдых — в одном месте.","Expériences en famille, offres locales et belles sorties — au même endroit.","خاندانی تجربات، مقامی آفرز اور خوشگوار سیر — سب ایک جگہ۔","Gesinservarings, plaaslike aanbiedinge en heerlike uitstappies — alles op een plek.","家庭体验、本地优惠和精彩出游，尽在一处。"],
-["Family adventure","مغامرة عائلية","Семейное приключение","Aventure familiale","خاندانی مہم جوئی","Gesinsavontuur","家庭冒险"]
+["Family adventure","مغامرة عائلية","Семейное приключение","Aventure familiale","خاندانی مہم جوئی","Gesinsavontuur","家庭冒险"],
+["Children’s ages","أعمار الأطفال","Возраст детей","Âge des enfants","بچوں کی عمریں","Kinders se ouderdomme","儿童年龄"],
+["Add an age","أضف عمراً","Добавить возраст","Ajouter un âge","عمر شامل کریں","Voeg ’n ouderdom by","添加年龄"],
+["Under 1 year","أقل من سنة","До 1 года","Moins de 1 an","ایک سال سے کم","Jonger as 1 jaar","未满 1 岁"],
+["Remove age {age}","أزل العمر {age}","Удалить возраст {age}","Retirer l’âge {age}","عمر {age} ہٹائیں","Verwyder ouderdom {age}","移除年龄 {age}"],
+["Offers must match every selected age.","تطابق العروض جميع الأعمار المحددة.","Предложения подходят для всех выбранных возрастов.","Les offres conviennent à tous les âges sélectionnés.","آفرز تمام منتخب عمروں کے لیے موزوں ہوں گی۔","Aanbiedinge moet by elke gekose ouderdom pas.","优惠须适合所有已选年龄。"],
+["Ticket rules","شروط التذكرة","Условия билета","Conditions du billet","ٹکٹ کی شرائط","Kaartjievoorwaardes","门票规则"],
 ] as const;
 export const customerLanguages=['en','ar','ru','fr','ur','af','zh'] as const;
 export const customerCopy=Object.fromEntries(customerRows.map(row=>[row[0],Object.fromEntries(customerLanguages.map((code,i)=>[code,row[i]]))])) as Record<string,Record<Language,string>>;
