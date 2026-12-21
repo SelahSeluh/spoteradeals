@@ -1,3 +1,4 @@
+import {customerText,localizedAED,localizedNumber} from '../lib/customerLocale';
 import {expeditionImage,safeImageUrl} from '../utils/expeditionImages';
 import {publicDealForId} from '../lib/publicSeo';
 import {PaymentAvailability} from '../components/PaymentAvailability';
@@ -163,7 +164,7 @@ export const DealDetailPage: React.FC<DealDetailPageProps> = ({ onClaimCoupon, o
       return;
     }
 
-    if(!validBookingSchedule(deal,bookingDate,bookingTime)){showToast.error('Choose a published venue time and valid day.');return;}
+    if(!validBookingSchedule(deal,bookingDate,bookingTime)){showToast.error(customerText('Choose a valid date and time.',language));return;}
     setIsProcessing(true);
 
     try {
@@ -195,7 +196,7 @@ export const DealDetailPage: React.FC<DealDetailPageProps> = ({ onClaimCoupon, o
         <div className="flex items-center justify-between pt-1 pb-4">
           <button
             onClick={() => goBack()}
-            aria-label="Back"
+            aria-label={t("back")}
             className="w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-white border border-[#E8EEF5] flex items-center justify-center text-[#0D1B3E] shadow-2xs hover:bg-slate-50 transition-colors cursor-pointer"
           >
             <ChevronLeft className="w-5 h-5 stroke-[2.4px] rtl:rotate-180" />
@@ -253,7 +254,7 @@ export const DealDetailPage: React.FC<DealDetailPageProps> = ({ onClaimCoupon, o
                 {deal.videoUrl ? <video src={deal.videoUrl} poster={images[0]} className="w-full h-full object-cover" controls playsInline preload="metadata" /> : <img
                   src={activeImage}
                   onError={e=>{if(e.currentTarget.getAttribute("src")!==fallbackImage)e.currentTarget.src=fallbackImage;}}
-                  alt={categoryPhoto ? "Category inspiration — venue may differ" : getLocalizedTitle(deal, language)}
+                  alt={categoryPhoto ? customerText("Category inspiration — venue may differ",language) : getLocalizedTitle(deal, language)}
                   className="w-full h-full object-cover"
                 />}
                 {deal.availability && (
@@ -318,10 +319,10 @@ export const DealDetailPage: React.FC<DealDetailPageProps> = ({ onClaimCoupon, o
 
               <div className="flex items-center gap-2.5 pt-1">
                 <span className="text-sm sm:text-base text-slate-400 line-through">
-                  AED {deal.originalPrice * (deal.priceMode === 'guest' ? guestsCount : 1)}
+                  {localizedAED(deal.originalPrice * (deal.priceMode === 'guest' ? guestsCount : 1),language)}
                 </span>
                 <span className="text-xl sm:text-2xl font-black text-[#F5820A]">
-                  AED {deal.discountPrice * (deal.priceMode==='guest'?guestsCount:1)}
+                  {localizedAED(deal.discountPrice * (deal.priceMode==='guest'?guestsCount:1),language)}
                 </span>
                 <span className="px-2.5 py-0.5 rounded-full bg-[#FFF3E8] text-[#F5820A] border border-[#F5820A]/30 text-xs font-bold">
                   {t('save')} {deal.discountPercent}%
@@ -385,8 +386,8 @@ export const DealDetailPage: React.FC<DealDetailPageProps> = ({ onClaimCoupon, o
                 <div>
                   <span className="text-xs font-bold text-slate-400 uppercase tracking-wider block">{t('specialPassRate')}</span>
                   <div className="flex items-baseline gap-2 mt-1">
-                    <span className="text-3xl font-black text-[#0D1B3E]">AED {deal.discountPrice * (deal.priceMode==='guest'?guestsCount:1)}</span>
-                    <span className="text-sm text-slate-400 line-through">AED {deal.originalPrice * (deal.priceMode === 'guest' ? guestsCount : 1)}</span>
+                    <span className="text-3xl font-black text-[#0D1B3E]">{localizedAED(deal.discountPrice * (deal.priceMode==='guest'?guestsCount:1),language)}</span>
+                    <span className="text-sm text-slate-400 line-through">{localizedAED(deal.originalPrice * (deal.priceMode === 'guest' ? guestsCount : 1),language)}</span>
                   </div>
                 </div>
                 <span className="px-3 py-1 rounded-full bg-[#FFF3E8] text-[#F5820A] text-xs font-black border border-[#F5820A]/30">
@@ -416,14 +417,14 @@ export const DealDetailPage: React.FC<DealDetailPageProps> = ({ onClaimCoupon, o
                     onChange={(e) => setBookingTime(e.target.value)}
                     className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-slate-800 font-semibold focus:outline-none focus:border-[#1060E2]"
                   >
-                    {slots.map(slot=><option key={slot} value={slot}>{slot}</option>)}
+                    {slots.map(slot=><option key={slot} value={slot}>{translateLiteral(slot,language)}</option>)}
                   </select>
                 </div>
 
                 <div>
                   <label className="font-bold text-slate-700 block mb-1.5">{t('guestsCount')}</label>
                   <div className="flex items-center justify-between px-3.5 py-2.5 rounded-xl border border-slate-200">
-                    <span className="font-bold text-slate-800">{language==='ar'?'العدد':'Quantity'}</span>
+                    <span className="font-bold text-slate-800">{customerText('Quantity',language)}</span>
                     <div className="flex items-center gap-2.5">
                       <button
                         type="button"
@@ -450,8 +451,8 @@ export const DealDetailPage: React.FC<DealDetailPageProps> = ({ onClaimCoupon, o
 
                 <div className="pt-3 border-t border-slate-100 space-y-2">
                   <div className="flex items-center justify-between">
-                    <span className="text-slate-500 font-medium">{t('subtotal')}{deal.priceMode === 'guest' && ` (${guestsCount} × AED ${deal.discountPrice})`}</span>
-                    <span className="font-bold text-slate-700">AED {deal.discountPrice * (deal.priceMode==='guest'?guestsCount:1)}</span>
+                    <span className="text-slate-500 font-medium">{t('subtotal')}{deal.priceMode === 'guest' && ` (${localizedNumber(guestsCount,language)} × ${localizedAED(deal.discountPrice,language)})`}</span>
+                    <span className="font-bold text-slate-700">{localizedAED(deal.discountPrice * (deal.priceMode==='guest'?guestsCount:1),language)}</span>
                   </div>
                   <div className="flex items-center justify-between">
                     <span className="text-slate-500 font-medium">{t('vatIncluded')}</span>
@@ -459,7 +460,7 @@ export const DealDetailPage: React.FC<DealDetailPageProps> = ({ onClaimCoupon, o
                   </div>
                   <div className="flex items-center justify-between pt-2 border-t border-slate-100 text-sm">
                     <span className="font-bold text-[#0D1B3E]">{t('totalDue')}</span>
-                    <span className="font-black text-xl text-[#F5820A]">AED {deal.discountPrice * (deal.priceMode==='guest'?guestsCount:1)}</span>
+                    <span className="font-black text-xl text-[#F5820A]">{localizedAED(deal.discountPrice * (deal.priceMode==='guest'?guestsCount:1),language)}</span>
                   </div>
                 </div>
               </div>
@@ -485,7 +486,7 @@ export const DealDetailPage: React.FC<DealDetailPageProps> = ({ onClaimCoupon, o
                   ? t('dealExpired')
                   : isDealUpcoming
                   ? t('offerStartsSoon')
-                  : `${t('bookNow')} — AED ${deal.discountPrice * (deal.priceMode==='guest'?guestsCount:1)}`}
+                  : `${t('bookNow')} — ${localizedAED(deal.discountPrice * (deal.priceMode==='guest'?guestsCount:1),language)}`}
               </button>
 
               <div className="flex items-center justify-center gap-4 text-[11px] text-slate-500 font-medium pt-1">
@@ -509,7 +510,7 @@ export const DealDetailPage: React.FC<DealDetailPageProps> = ({ onClaimCoupon, o
         <div className="max-w-md mx-auto flex items-center justify-between gap-4">
           <div>
             <div className="text-xl font-black text-[#0D1B3E] tracking-tight">
-              AED {deal.discountPrice * (deal.priceMode==='guest'?guestsCount:1)}
+              {localizedAED(deal.discountPrice * (deal.priceMode==='guest'?guestsCount:1),language)}
             </div>
             <div className="text-[10px] font-semibold text-[#8D98AA]">{t('totalPrice')}</div>
           </div>
@@ -581,7 +582,7 @@ export const DealDetailPage: React.FC<DealDetailPageProps> = ({ onClaimCoupon, o
               <div>
                 <label className="font-bold text-slate-600 block mb-1">{t('guestsCount')}</label>
                 <div className="flex items-center justify-between px-3 py-2 rounded-xl border border-slate-200">
-                  <span className="font-bold text-slate-800">{language==='ar'?'العدد':'Quantity'}</span>
+                  <span className="font-bold text-slate-800">{customerText('Quantity',language)}</span>
                   <div className="flex items-center gap-2">
                     <button
                       type="button"
@@ -609,7 +610,7 @@ export const DealDetailPage: React.FC<DealDetailPageProps> = ({ onClaimCoupon, o
               <div className="pt-2 border-t border-slate-100 flex items-center justify-between">
                 <span className="font-bold text-slate-600">{t('totalDue')}</span>
                 <span className="text-base font-black text-[#F5820A]">
-                  AED {deal.discountPrice * (deal.priceMode==='guest'?guestsCount:1)}
+                  {localizedAED(deal.discountPrice * (deal.priceMode==='guest'?guestsCount:1),language)}
                 </span>
               </div>
             </div>

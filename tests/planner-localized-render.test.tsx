@@ -1,0 +1,10 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import React from 'react';
+import {renderToStaticMarkup} from 'react-dom/server';
+import {JSDOM} from 'jsdom';
+import {AppProvider} from '../src/context/AppContext';
+import {ToastProvider} from '../src/context/ToastContext';
+import {FamilyRequestTools,VenueRequestInbox} from '../src/components/FamilyRequestTools';
+import {customerText,customerLanguages} from '../src/lib/customerLocale';
+test('planner and venue inbox render localized labels in every supported language',()=>{for(const language of customerLanguages){const dom=new JSDOM('',{url:'https://spoteradeals.com/#requests'});Object.assign(globalThis,{window:dom.window,document:dom.window.document});dom.window.localStorage.setItem('spotera_lang',language);try{const html=renderToStaticMarkup(<ToastProvider><AppProvider><FamilyRequestTools/><VenueRequestInbox/></AppProvider></ToastProvider>);const doc=new JSDOM(html).window.document;for(const label of ['Plan within your budget','Request a personalized offer','Number of guests','Total budget (AED)','Find matches','Sign in to post a request','Venue requests','No matching requests yet.'])assert.ok(doc.body.textContent?.includes(customerText(label,language)),language+': '+label);if(language==='ar'){assert.doesNotMatch(doc.body.textContent||'',/Plan within|Sign in to post|Dubai|guests|AED|Venue requests/);}}finally{dom.window.close()}}});

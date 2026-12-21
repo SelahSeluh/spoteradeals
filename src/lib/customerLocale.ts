@@ -1071,6 +1071,15 @@ export const customerRows = [
     "مرکزی نیویگیشن",
     "Hoofnavigasie",
     "主导航"
+  ],
+  [
+    "Plan",
+    "خطط",
+    "План",
+    "Planifier",
+    "منصوبہ",
+    "Beplan",
+    "规划"
   ]
 ] as const;
 export const customerLanguages=['en','ar','ru','fr','ur','af','zh'] as const;

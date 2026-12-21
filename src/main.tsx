@@ -1,5 +1,4 @@
 // Keep the first paint independent of React, application CSS, fonts and API calls.
-import {customerText,customerLanguages} from './lib/customerLocale';
 import {upgradeIntroPhoto} from './utils/introPhotos';
 import {createStartupGate} from './utils/startupGate';
 import {designText} from './lib/findNextCopy';
@@ -18,7 +17,7 @@ if(earlyIntro){
   else earlyIntro.remove();
 }
 let language:Language='en';
-try{const saved=localStorage.getItem('spotera_lang') as Language;if(customerLanguages.some(code=>code===saved))language=saved}catch{}
+try{const saved=localStorage.getItem('spotera_lang') as Language;if(['en','ar','ru','fr','ur','af','zh'].includes(saved))language=saved}catch{}
 document.documentElement.lang=language;document.documentElement.dir=language==='ar'||language==='ur'?'rtl':'ltr';
 const tagline=document.getElementById('spotera-early-tagline');
 const discovery=document.getElementById('spotera-early-discovery');
@@ -36,15 +35,16 @@ skip?.addEventListener('click',()=>{
   skip.textContent=designText(language,'wait');
   gate.skip();
 });
+const startupRecovery:Record<string,string[]>={"en":["SpoteraDeals is taking longer than expected to open.","Try again"],"ar":["يستغرق فتح سبوتيرا ديلز وقتاً أطول من المتوقع.","حاول مرة أخرى"],"ru":["SpoteraDeals открывается дольше обычного.","Попробовать снова"],"fr":["SpoteraDeals met plus de temps que prévu à s’ouvrir.","Réessayer"],"ur":["اسپاٹیرا ڈیلز کھلنے میں معمول سے زیادہ وقت لے رہا ہے۔","دوبارہ کوشش کریں"],"af":["SpoteraDeals neem langer as verwag om oop te maak.","Probeer weer"],"zh":["SpoteraDeals打开时间超出预期。","重试"]};
 const showRetry = () => {
   if (!root || document.getElementById('spotera-startup-retry')) return;
   const panel = document.createElement('div');
   panel.id='spotera-startup-retry';
   panel.setAttribute('role', 'alert');
   panel.style.cssText = 'padding:24px;text-align:center;background:#fff9ed;color:#15459c;font:600 16px/1.6 system-ui;position:fixed;inset:0;z-index:1001;display:grid;place-content:center;gap:16px';
-  panel.textContent = customerText('SpoteraDeals is taking longer than expected to open.',language);
+  panel.textContent = (startupRecovery[language]||startupRecovery.en)[0];
   const retry = document.createElement('button');
-  retry.textContent = customerText('Try again',language);
+  retry.textContent = (startupRecovery[language]||startupRecovery.en)[1];
   retry.style.cssText = 'padding:12px 24px;background:#15459c;color:white;border:0;border-radius:24px;font:inherit';
   retry.onclick = () => location.reload();
   panel.append(retry);
