@@ -53,18 +53,28 @@ main[data-paper-page='about']>div>div:first-child,main[data-paper-page='privacy'
 @media(prefers-reduced-motion:reduce){.pp-intro-refresh .pp-intro-composition>*{animation:none!important}}
 
 
+/* Stable sign-in screen, consistent with the brand-first opening. */
+.pp-auth .sd-auth-brand{display:flex;flex-direction:column;align-items:center;gap:4px;margin:0 auto 12px;text-align:center}
+.pp-auth .sd-auth-brand img{width:76px;height:76px;object-fit:contain}
+.pp-auth .sd-auth-brand .wordmark-name{font-size:32px!important}
+.pp-auth .fn-auth-card h1:not(.sr-only){text-align:center;margin:10px 0 8px!important;font-family:system-ui,sans-serif!important;font-weight:800!important}
+.pp-auth .fn-auth-card .fn-auth-alternatives{display:flex!important;flex-direction:column;gap:9px!important}
+.pp-auth .fn-auth-card .fn-auth-alternatives button{min-height:44px!important}
+.pp-auth .pp-auth-methods{margin-top:18px}
+.pp-auth .fn-auth-card{border-radius:18px!important}
+@media(max-height:600px) and (orientation:landscape){.pp-auth .fn-auth-card{display:flex!important;flex-direction:column;max-width:440px!important}}
 /* Launch passport — identical on static first paint and in the replay. */
 .spotera-launch.spotera-launch{position:fixed;inset:0;z-index:1000;box-sizing:border-box;min-height:0;container-type:size;isolation:isolate;overflow:hidden;display:grid;place-items:center;background:linear-gradient(180deg,#bce8ff 0%,#f6fbff 40%,#fff7e5 100%)!important;color:#15459c;font:700 16px/1.4 system-ui,sans-serif;padding:0}
 .spotera-launch:before,.spotera-launch:after{display:none!important}
 .spotera-launch *, .spotera-launch *:before,.spotera-launch *:after{box-sizing:border-box}
 .spotera-launch .story-backdrop{position:absolute;inset:35% 0 0;overflow:hidden;pointer-events:none;z-index:-1}
 .spotera-launch .story-backdrop picture,.spotera-launch .story-backdrop img{display:block;width:100%;height:100%;object-fit:cover;object-position:center 75%}
-.spotera-launch .story-backdrop:after{content:'';position:absolute;inset:0;background:linear-gradient(180deg,#f6fbff 0%,#f6fbff00 35%,transparent 74%,#073b8933 100%)}
+.spotera-launch .story-backdrop:after{content:'';position:absolute;inset:0;background:linear-gradient(180deg,#e6f6ff 0%,#e6f6ff00 35%,transparent 74%,#073b8933 100%)}
 .spotera-launch .story-content{position:absolute;top:clamp(24px,12cqh,140px);left:50%;transform:translateX(-50%);width:min(92%,620px);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:clamp(8px,2cqh,19px);z-index:2;text-align:center}
 .spotera-launch .story-brand{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-width:0;animation:launch-brand .46s cubic-bezier(.2,.8,.2,1) both}
 .spotera-launch .story-brand img{width:clamp(84px,22cqw,142px);height:clamp(84px,22cqw,142px);object-fit:contain;filter:drop-shadow(0 8px 13px #15459c14)}
-.spotera-launch .story-brand h1{font:900 clamp(37px,10cqw,66px)/1.1 system-ui,sans-serif!important;letter-spacing:-.055em!important;color:#15459c!important;margin:0!important;position:static}
-.spotera-launch .story-brand h1 span{color:#f67519}
+.spotera-launch.spotera-launch .story-brand h1{font-family:system-ui,sans-serif!important;font-size:clamp(37px,10cqw,66px)!important;font-weight:900!important;line-height:1.1!important;letter-spacing:-.055em!important;color:#15459c!important;margin:0!important;position:static}
+.spotera-launch.spotera-launch .story-brand h1 span{color:#f67519}
 .spotera-launch .story-copy p{font:700 clamp(15px,4.4cqw,22px)/1.4 system-ui,sans-serif!important;letter-spacing:0;color:#15459c!important;margin:0!important;position:static;transform:none;text-wrap:balance}
 .spotera-launch .story-copy{animation:launch-brand .5s .12s ease-out both}
 .spotera-launch .story-controls{position:absolute;inset-inline:clamp(18px,6%,52px);bottom:max(20px,env(safe-area-inset-bottom));display:flex;align-items:center;justify-content:space-between;gap:20px;z-index:4}
@@ -78,5 +88,8 @@ main[data-paper-page='about']>div>div:first-child,main[data-paper-page='privacy'
 @keyframes launch-brand{from{transform:translateY(7px);opacity:.8}to{transform:translateY(0);opacity:1}}
 @keyframes launch-progress{to{transform:scaleX(1)}}
 @container (min-aspect-ratio: 5/4){.spotera-launch .story-content{top:clamp(24px,9cqh,100px)}.spotera-launch .story-backdrop{inset:29% 0 0}.spotera-launch .story-backdrop img{object-position:center 65%}}
-@container (max-height: 480px){.spotera-launch .story-content{top:6cqh;gap:4px}.spotera-launch .story-brand img{width:68px;height:68px}.spotera-launch .story-brand h1{font-size:36px!important}.spotera-launch .story-copy p{font-size:15px!important}.spotera-launch .story-controls{bottom:7px}}
+@container (max-height: 480px){.spotera-launch .story-content{top:6cqh;gap:4px}.spotera-launch .story-brand img{width:68px;height:68px}.spotera-launch.spotera-launch .story-brand h1{font-size:36px!important}.spotera-launch .story-copy p{font-size:15px!important}.spotera-launch .story-controls{bottom:7px}}
 @media(prefers-reduced-motion:reduce){.spotera-launch *, .spotera-launch *:before,.spotera-launch *:after{animation:none!important}.spotera-launch .story-track i{transform:scaleX(1)}}
+
+#spotera-early-intro [data-story-lang]{display:none}
+html[lang="en"] #spotera-early-intro [data-story-lang="en"],html[lang="ar"] #spotera-early-intro [data-story-lang="ar"],html[lang="fr"] #spotera-early-intro [data-story-lang="fr"],html[lang="ru"] #spotera-early-intro [data-story-lang="ru"],html[lang="zh"] #spotera-early-intro [data-story-lang="zh"],html[lang="ur"] #spotera-early-intro [data-story-lang="ur"],html[lang="af"] #spotera-early-intro [data-story-lang="af"]{display:inline}

@@ -12,7 +12,7 @@ test('intro HTML paints without React, app stylesheets or remote fonts',()=>{
  assert.equal(doc.querySelector('#spotera-early-intro .story-logo')?.getAttribute('src'),'/spotera-mark.svg');
  assert.ok(doc.querySelector('style')?.textContent?.includes('#spotera-early-intro'));
  assert.equal(doc.querySelector('link[rel="stylesheet"]'),null);
- assert.ok(doc.querySelector('script[src="/storage-bootstrap.js"][defer]'));
+ assert.ok(doc.querySelector('script[src="/storage-bootstrap.js"]:not([defer])'));
  dom.window.close();
 });
 test('initial entry loads heavy application asynchronously and offers recovery',()=>{

@@ -51,7 +51,7 @@ const MembershipPage = React.lazy(() => import('./pages/MembershipPage').then(mo
 import { RequestsPage } from './pages/RequestsPage';
 import { SettingsPage } from './pages/SettingsPage';
 
-const MainAppContent: React.FC = () => {
+const MainAppContent: React.FC<{onReady?:()=>void;onFailure?:()=>void}> = ({onReady,onFailure}) => {
   const {
     user,
     isLoggedIn,
@@ -63,6 +63,7 @@ const MainAppContent: React.FC = () => {
     isAdminAuthenticated,
     isPartnerAuthenticated,
     startupPhase,
+    sessionRestore,
     showOpeningAnimation,
     dismissOpeningAnimation,
     claimCoupon,
@@ -115,6 +116,10 @@ const MainAppContent: React.FC = () => {
       setBookingModalDeal(deal);
     });
   };
+
+  // Signal readiness only once the verified destination is committed, not when React first mounts.
+  React.useLayoutEffect(()=>{if(sessionRestore==='ready')onReady?.();else if(sessionRestore==='unavailable')onFailure?.()},[sessionRestore,onReady,onFailure]);
+  if(sessionRestore!=='ready')return <div role="status" className="min-h-screen grid place-items-center bg-white"><img src="/spotera-mark.svg" width="88" height="88" alt="SpoteraDeals"/></div>;
 
   // Startup overlay takes precedence over the authentication page.
   if (startupPhase === 'intro' || showOpeningAnimation) {
@@ -252,12 +257,12 @@ const MainAppContent: React.FC = () => {
   );
 };
 
-export default function App() {
+export default function App({onReady,onFailure}:{onReady?:()=>void;onFailure?:()=>void}={}) {
   return (
     <AppProvider>
       <ToastProvider>
         <DesignReview/><PublicMetadata/>
-        <MainAppContent />
+        <MainAppContent onReady={onReady} onFailure={onFailure}/>
       </ToastProvider>
     </AppProvider>
   );
