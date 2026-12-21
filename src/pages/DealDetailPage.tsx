@@ -1,4 +1,4 @@
-import {customerText,localizedAED,localizedNumber} from '../lib/customerLocale';
+import {customerText,localizedAED,localizedNumber,localizedPhotoLabel,localizedAgeLabel,localizedOpeningHours} from '../lib/customerLocale';
 import {expeditionImage,safeImageUrl} from '../utils/expeditionImages';
 import {publicDealForId} from '../lib/publicSeo';
 import {PaymentAvailability} from '../components/PaymentAvailability';
@@ -278,7 +278,7 @@ export const DealDetailPage: React.FC<DealDetailPageProps> = ({ onClaimCoupon, o
                     key={idx}
                     type="button"
                     onClick={() => setActiveImgIndex(idx)}
-                    aria-label={`Photo ${idx+1} of ${images.length}`} aria-pressed={activeImgIndex===idx}
+                    aria-label={localizedPhotoLabel(idx+1,images.length,language)} aria-pressed={activeImgIndex===idx}
                     className={`h-1.5 transition-all rounded-full cursor-pointer ${
                       activeImgIndex === idx ? 'w-5 bg-[#1060E2]' : 'w-1.5 bg-slate-300'
                     }`}
@@ -305,7 +305,7 @@ export const DealDetailPage: React.FC<DealDetailPageProps> = ({ onClaimCoupon, o
               <div className="flex flex-wrap items-center gap-2 text-xs sm:text-sm font-semibold text-[#5F6B82]">
                 <span>{deal.businessName || 'AquaPlay Waterpark'}</span>
                 <span>·</span>
-                <span>{deal.district || deal.city || 'Dubai Marina'}</span>
+                <span>{translateLiteral(deal.district || deal.city || 'Dubai Marina',language)}</span>
 
               </div>
 
@@ -314,7 +314,7 @@ export const DealDetailPage: React.FC<DealDetailPageProps> = ({ onClaimCoupon, o
                   <Star className="w-3.5 h-3.5 fill-[#F59E0B] text-[#F59E0B]" />
                   <span>{deal.rating}</span>
                 </div>
-                <span>({deal.reviewCount} {t('reviews')})</span>
+                <span>({localizedNumber(deal.reviewCount,language)} {t('reviews')})</span>
               </div>}
 
               <div className="flex items-center gap-2.5 pt-1">
@@ -325,7 +325,7 @@ export const DealDetailPage: React.FC<DealDetailPageProps> = ({ onClaimCoupon, o
                   {localizedAED(deal.discountPrice * (deal.priceMode==='guest'?guestsCount:1),language)}
                 </span>
                 <span className="px-2.5 py-0.5 rounded-full bg-[#FFF3E8] text-[#F5820A] border border-[#F5820A]/30 text-xs font-bold">
-                  {t('save')} {deal.discountPercent}%
+                  {t('save')} {localizedNumber(deal.discountPercent,language)}%
                 </span>
               </div>
             </div>
@@ -349,7 +349,7 @@ export const DealDetailPage: React.FC<DealDetailPageProps> = ({ onClaimCoupon, o
                   <div className="w-7 h-7 sm:w-8 sm:h-8 rounded-lg bg-[#F0F6FE] text-[#1060E2] flex items-center justify-center shrink-0">
                     <Clock className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
                   </div>
-                  <span>{deal.openingHours || 'Contact the venue for opening hours'}</span>
+                  <span>{localizedOpeningHours(deal.openingHours || 'Contact the venue for opening hours',language)}</span>
                 </div>
                 <ChevronRight className="w-4 h-4 text-slate-300 rtl:rotate-180" />
               </div>
@@ -360,7 +360,7 @@ export const DealDetailPage: React.FC<DealDetailPageProps> = ({ onClaimCoupon, o
                   <div className="w-7 h-7 sm:w-8 sm:h-8 rounded-lg bg-[#F0F6FE] text-[#1060E2] flex items-center justify-center shrink-0">
                     <Users className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
                   </div>
-                  <span>{translateLiteral(deal.targetAgeGroup || deal.ageRange || 'See the venue’s age policy',language)}</span>
+                  <span>{localizedAgeLabel(deal.targetAgeGroup || deal.ageRange || 'See the venue’s age policy',language)}</span>
                 </div>
                 <ChevronRight className="w-4 h-4 text-slate-300 rtl:rotate-180" />
               </div>
@@ -371,7 +371,7 @@ export const DealDetailPage: React.FC<DealDetailPageProps> = ({ onClaimCoupon, o
                   <div className="w-7 h-7 sm:w-8 sm:h-8 rounded-lg bg-[#F0F6FE] text-[#1060E2] flex items-center justify-center shrink-0">
                     <MapPin className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
                   </div>
-                  <span>{venueLocation}</span>
+                  <span>{venueLocation.split(',').map(part=>translateLiteral(part.trim(),language)).join(language==='ar'||language==='ur'?'، ':', ')}</span>
                 </div>
                 <ChevronRight className="w-4 h-4 text-slate-300 rtl:rotate-180" />
               </div>
@@ -391,7 +391,7 @@ export const DealDetailPage: React.FC<DealDetailPageProps> = ({ onClaimCoupon, o
                   </div>
                 </div>
                 <span className="px-3 py-1 rounded-full bg-[#FFF3E8] text-[#F5820A] text-xs font-black border border-[#F5820A]/30">
-                  {t('save')} {deal.discountPercent}%
+                  {t('save')} {localizedNumber(deal.discountPercent,language)}%
                 </span>
               </div>
 
