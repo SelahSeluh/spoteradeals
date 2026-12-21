@@ -13,6 +13,7 @@ import { FlashDealCountdown } from './FlashDealCountdown';
 interface DealCardProps {
   deal: Deal;
   compact?: boolean;
+  priorityImage?: boolean;
   saved?: boolean;
   onPress?: () => void;
   onToggleFavorite?: () => void;
@@ -25,13 +26,14 @@ interface DealCardProps {
 export const DealCard: React.FC<DealCardProps> = ({
   deal,
   compact = false,
+  priorityImage = false,
   saved,
   onPress,
   onToggleFavorite,
   onExpire,
   className = '',
 }) => {
-  const { user, toggleFavoriteDeal, setSelectedDealId, setActiveView, requireUserAuth, language, isRtl } = useApp();
+  const { user, toggleFavoriteDeal, setSelectedDealId, setActiveView, requireUserAuth, language } = useApp();
   const { showToast } = useToast();
   const [isPopping, setIsPopping] = useState(false);
   const [imageFailed, setImageFailed] = useState(false);
@@ -50,9 +52,9 @@ export const DealCard: React.FC<DealCardProps> = ({
       } else {
         toggleFavoriteDeal(deal.id);
         if (!isFavorite) {
-          showToast.success(isRtl ? 'تمت الإضافة إلى المفضلة' : 'Saved to your favorites');
+          showToast.success(customerText('Saved to your favorites',language));
         } else {
-          showToast.info(isRtl ? 'تمت الإزالة من المفضلة' : 'Removed from favorites');
+          showToast.info(customerText('Removed from favorites',language));
         }
       }
     });
@@ -72,9 +74,9 @@ export const DealCard: React.FC<DealCardProps> = ({
         document.execCommand('copy');
         document.body.removeChild(input);
       }
-      showToast.success(isRtl ? 'تم نسخ الرابط!' : 'Link copied!');
+      showToast.success(customerText('Link copied!',language));
     } catch {
-      showToast.error('Could not copy link');
+      showToast.error(customerText('Could not copy link',language));
     }
   };
 
@@ -89,7 +91,7 @@ export const DealCard: React.FC<DealCardProps> = ({
 
   const displayTitle = getLocalizedTitle(deal, language);
 
-  const dealImage = imageFailed ? expeditionImage(`${deal.title} ${translateLiteral(deal.category,language)}`) : safeImageUrl(deal.imageUrl) || safeImageUrl(deal.images?.[0]) || expeditionImage(`${deal.title} ${translateLiteral(deal.category,language)}`);
+  const dealImage = imageFailed ? expeditionImage(`${deal.title} ${deal.category}`) : safeImageUrl(deal.imageUrl) || safeImageUrl(deal.images?.[0]) || expeditionImage(`${deal.title} ${deal.category}`);
   const isCategoryPhoto = dealImage.startsWith('/places/') || dealImage.includes('images.unsplash.com/');
 
   const locationText = deal.district
@@ -123,7 +125,9 @@ export const DealCard: React.FC<DealCardProps> = ({
             if (!imageFailed) setImageFailed(true);
           }}
           className="w-full h-full object-cover group-hover:scale-104 transition-transform duration-300 ease-out"
-          loading="lazy"
+          loading={priorityImage?'eager':'lazy'}
+          decoding="async"
+          fetchPriority={priorityImage?'high':'auto'}
         />
 
         {/* Top-Left: Discount Badge in Brand Orange + Availability */}
@@ -162,8 +166,8 @@ export const DealCard: React.FC<DealCardProps> = ({
             type="button"
             onClick={handleCopyLink}
             className="w-8 h-8 rounded-full bg-white/90 hover:bg-white backdrop-blur-xs flex items-center justify-center shadow-xs hover:scale-105 active:scale-95 transition-all cursor-pointer text-slate-700 hover:text-[#0D9CFD]"
-            title={isRtl ? 'نسخ الرابط' : 'Copy Link'}
-            aria-label={isRtl ? 'نسخ الرابط' : 'Copy Link'}
+            title={customerText('Copy Link',language)}
+            aria-label={customerText('Copy Link',language)}
           >
             <Link2 className="w-3.5 h-3.5" />
           </button>
@@ -174,8 +178,8 @@ export const DealCard: React.FC<DealCardProps> = ({
             className={`w-8 h-8 rounded-full bg-white/90 hover:bg-white backdrop-blur-xs flex items-center justify-center shadow-xs hover:scale-105 active:scale-95 transition-all cursor-pointer ${
               isPopping ? 'animate-heart-pop' : ''
             }`}
-            title={isRtl ? 'حفظ العرض' : 'Save Deal'}
-            aria-label={isRtl ? 'حفظ العرض' : 'Save Deal'}
+            title={customerText('Save Deal',language)}
+            aria-label={customerText('Save Deal',language)}
           >
             <Heart
               className={`w-4 h-4 transition-colors ${
