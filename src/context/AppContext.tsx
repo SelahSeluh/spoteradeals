@@ -1,3 +1,4 @@
+import {readLaunchSession,launchDestination} from '../utils/launchSession';
 import {initialDiscoveryFilters} from '../lib/publicSeo';
 import {bookingTimeSlots} from '../utils/bookingSchedule';
 import React, { createContext, useContext, useState, useEffect, useRef, useCallback } from 'react';
@@ -232,6 +233,7 @@ interface AppContextType {
   selectedCategory: Category | 'All';
   setSelectedCategory: (cat: Category | 'All') => void;
   startupPhase: StartupPhase;
+  sessionRestore: 'checking'|'ready'|'unavailable';
   setStartupPhase: React.Dispatch<React.SetStateAction<StartupPhase>>;
   showOpeningAnimation: boolean;
   dismissOpeningAnimation: () => void;
@@ -427,7 +429,11 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     return null;
   };
 
-  const initialAuthUser = getStoredAuthUser();
+  const [initialAuthUser] = useState(getStoredAuthUser);
+  const [sessionRestore,setSessionRestore]=useState<'checking'|'ready'|'unavailable'>('checking');
+  const sessionRestored=useRef(false);
+  const authEpoch=useRef(0);
+  const logoutPending=useRef(false);
 
   const [user, setUser] = useState<User>(() => {
     if (initialAuthUser) {
@@ -693,80 +699,64 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     return !!safeStorage.getItem('spotera_admin_pass') || safeStorage.getItem('spotera_admin_configured') === 'true';
   });
 
-  // Verify server session on app load
+  // Verify the actual HttpOnly session before a destination can become visible.
   useEffect(() => {
-    const checkServerAuth = async () => {
-      try {
-        const res = await fetch('/api/auth/status');
-        if (res.ok) {
-          const data = await res.json();
-          if (data.adminConfigured) {
-            setHasAdminPasswordSet(true);
-            safeStorage.setItem('spotera_admin_configured', 'true');
-          }
-        }
-      } catch (e) {
-        // Fallback
+    let cancelled=false, inFlight=false;
+    let controller:AbortController|undefined;
+    const checkServerAuth=async()=>{
+      if(inFlight||logoutPending.current)return;
+      inFlight=true;
+      const epoch=authEpoch.current;
+      controller=new AbortController();
+      const timeout=window.setTimeout(()=>controller?.abort(),8000);
+      const result=await readLaunchSession(controller.signal);
+      window.clearTimeout(timeout);
+      inFlight=false;
+      if(cancelled||epoch!==authEpoch.current)return;
+      const initial=!sessionRestored.current;
+      if(result.kind==='unavailable'){
+        if(initial)setSessionRestore('unavailable');
+        return;
       }
-
-      if (sessionToken) {
-        try {
-          const res = await fetch('/api/auth/me', {
-            headers: { Authorization: `Bearer ${sessionToken}`, 'Content-Type':'application/json' },
-          });
-          if (res.ok) {
-            const data = await res.json();
-            if (data.authenticated && data.user) {
-              setUser(prev=>({...prev,...data.user,familyProfile:data.user.familyProfile||undefined}));
-              setIsLoggedIn(true);
-              setIsAdminAuthenticated(data.user.role === 'ADMIN');
-              setIsPartnerAuthenticated(data.user.role === 'PARTNER');
-              if (data.user.role === 'ADMIN') {
-                setIsAdminAuthenticated(true);
-                setAdminEmail(data.user.email);
-              } else if (data.user.role === 'PARTNER') {
-                setIsPartnerAuthenticated(true);
-                setPartnerEmail(data.user.email);
-              } else {
-                // Restore customer session
-                setUser((prev) => {
-                  const rawName = (data.user.name || prev.name || '').trim();
-                  const isGoogleName = !rawName || ['google user', 'google', 'g', 'guest user'].includes(rawName.toLowerCase());
-                  const emailHandle = data.user.email ? data.user.email.split('@')[0].replace(/[._-]/g, ' ') : '';
-                  const cleanName = isGoogleName ? (emailHandle ? emailHandle.charAt(0).toUpperCase() + emailHandle.slice(1) : 'Spotera Member') : rawName;
-
-                  return {
-                    ...prev,
-                    id: data.user.id,
-                    name: cleanName,
-                    email: data.user.email,
-                    phone: data.user.phone || prev.phone,
-                    avatar: data.user.avatar || prev.avatar,
-                    role: 'customer',
-                    membership: data.user.membership || prev.membership || 'Free',
-                    authProvider: data.user.authProvider || 'email',
-                    familyProfile:data.user.familyProfile||undefined,
-                  };
-                });
-                setIsLoggedIn(true);
-              }
-            } else {
-              setIsLoggedIn(false); setUser(defaultGuestUser); setIsAdminAuthenticated(false); setIsPartnerAuthenticated(false);
-              safeStorage.removeItem('spotera_user'); safeStorage.removeItem('spotera_session_token');
-            }
-          }
-        } catch (e) {
-          // Network failures cannot authenticate a cached profile.
-        }
+      const requested=parseViewFromLocation();
+      const reset=new URLSearchParams(window.location.search).has('reset_token');
+      const explicit=Boolean(window.location.hash||window.location.pathname!=='/'||window.location.search);
+      const guest=safeSessionStorage.getItem('paper_guest_entered')==='true';
+      if(result.kind==='signed-in'){
+        const verified=result.user;
+        const role=verified.role==='ADMIN'?'ADMIN':verified.role==='PARTNER'?'PARTNER':'customer';
+        setUser(prev=>({...((prev.id===verified.id)?prev:defaultGuestUser),...verified,role,familyProfile:verified.familyProfile||undefined}));
+        setIsLoggedIn(true);
+        setIsAdminAuthenticated(role==='ADMIN');
+        setIsPartnerAuthenticated(role==='PARTNER');
+        if(role==='ADMIN')setAdminEmail(verified.email);
+        if(role==='PARTNER')setPartnerEmail(verified.email);
+        setHasEnteredApp(true);
+        safeStorage.setItem('spotera_has_entered','true');
+        safeStorage.setItem('spotera_session_token','cookie-session');
+        setSessionToken('cookie-session');
+        safeSessionStorage.removeItem('paper_guest_entered');
+        if(initial)setActiveViewState(launchDestination(requested,role,explicit,guest,reset));
+      }else{
+        const hadSession=Boolean(safeStorage.getItem('spotera_session_token'));
+        setIsLoggedIn(false);setUser(defaultGuestUser);setIsAdminAuthenticated(false);setIsPartnerAuthenticated(false);
+        safeStorage.removeItem('spotera_user');safeStorage.removeItem('spotera_session_token');
+        setSessionToken(null);
+        if(initial||hadSession)setActiveViewState(launchDestination(requested,undefined,explicit,guest&&!hadSession,reset));
       }
+      sessionRestored.current=true;
+      setSessionRestore('ready');
     };
-
+    // Administrator configuration is independent of login and never blocks the destination.
+    void fetch('/api/auth/status').then(res=>res.ok?res.json():null).then(data=>{
+      if(!cancelled&&data?.adminConfigured){setHasAdminPasswordSet(true);safeStorage.setItem('spotera_admin_configured','true')}
+    }).catch(()=>{});
     void checkServerAuth();
     const refreshSession=()=>{if(!document.hidden)void checkServerAuth()};
     window.addEventListener('focus',refreshSession);
     document.addEventListener('visibilitychange',refreshSession);
-    return()=>{window.removeEventListener('focus',refreshSession);document.removeEventListener('visibilitychange',refreshSession)};
-  }, [sessionToken]);
+    return()=>{cancelled=true;controller?.abort();window.removeEventListener('focus',refreshSession);document.removeEventListener('visibilitychange',refreshSession)};
+  }, []);
 
   const requireUserAuth = (reason = 'Please sign in or create an account to proceed.', onAuthorized?: () => void): boolean => {
     if (isLoggedIn && user && user.email && !user.email.includes('guest')) {
@@ -783,6 +773,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   };
 
   const handleAuthSuccess = (authUser: User, token?: string) => {
+    authEpoch.current++;safeSessionStorage.removeItem('paper_guest_entered');
     setUser(authUser);
     setIsAdminAuthenticated(authUser.role==='ADMIN');
     setIsPartnerAuthenticated(authUser.role==='PARTNER');
@@ -829,9 +820,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   };
 
   const logout = () => {
-    if (sessionToken) {
-      authService.logout(sessionToken);
-    }
+    authEpoch.current++;logoutPending.current=true;
+    void authService.logout(sessionToken||'cookie-session').finally(()=>{logoutPending.current=false});
     setUser(defaultGuestUser);
     setIsLoggedIn(false);
     setIsAdminAuthenticated(false);setIsPartnerAuthenticated(false);
@@ -863,6 +853,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       });
       const data = await res.json();
       if (res.ok && data.success && data.token) {
+        authEpoch.current++;
         setSessionToken(data.token);
         safeStorage.setItem('spotera_session_token', data.token);
         setAdminEmail(cleanEmail);
@@ -888,12 +879,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   };
 
   const adminLogout = () => {
-    if (sessionToken) {
-      fetch('/api/auth/logout', {
-        method: 'POST',
-        headers: { Authorization: `Bearer ${sessionToken}`, 'Content-Type':'application/json' },
-      }).catch(() => {});
-    }
+    authEpoch.current++;logoutPending.current=true;
+    void authService.logout(sessionToken||'cookie-session').finally(()=>{logoutPending.current=false});
     setIsAdminAuthenticated(false);
     safeStorage.removeItem('spotera_admin_auth');
     safeStorage.removeItem('spotera_session_token');
@@ -912,12 +899,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const partnerLoginWithCreds = () => ({success:false,message:'Use the regular email sign-in screen with your administrator-provided business account.'});
   const changePartnerPassword = () => {window.alert('Ask the administrator to reset your business password.');};
   const partnerLogout = () => {
-    if (sessionToken) {
-      fetch('/api/auth/logout', {
-        method: 'POST',
-        headers: { Authorization: `Bearer ${sessionToken}`, 'Content-Type':'application/json' },
-      }).catch(() => {});
-    }
+    authEpoch.current++;logoutPending.current=true;
+    void authService.logout(sessionToken||'cookie-session').finally(()=>{logoutPending.current=false});
     setIsPartnerAuthenticated(false);setIsLoggedIn(false);setUser(defaultGuestUser);
     safeStorage.removeItem('spotera_partner_auth');
     safeStorage.removeItem('spotera_session_token');
@@ -978,7 +961,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     const handleLocationChange = () => {
       const matched = parseViewFromLocation();
       const publicLocation = ['home','explore','family','requests','deal-detail','about','faq','contact','privacy','terms','categories','search'].includes(matched) && Boolean(window.location.hash || window.location.pathname !== '/');
-      if (publicLocation || matched === 'admin' || initialAuthUser || safeSessionStorage.getItem('paper_guest_entered') === 'true') {
+      if (publicLocation || matched === 'admin' || safeStorage.getItem('spotera_session_token') || safeSessionStorage.getItem('paper_guest_entered') === 'true') {
         setActiveViewState(matched);
       }
 
@@ -989,8 +972,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       }
     };
 
-    // Initial check
-    handleLocationChange();
+    // Initial destination is selected atomically by session restoration.
 
     window.addEventListener('hashchange', handleLocationChange);
     window.addEventListener('popstate', handleLocationChange);
@@ -1868,6 +1850,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         isViewLoading,
         setIsViewLoading,
         startupPhase,
+        sessionRestore,
         setStartupPhase,
         isLoggedIn,
         setIsLoggedIn,

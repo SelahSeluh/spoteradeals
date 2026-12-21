@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en">
   <head>
-    <script src="/storage-bootstrap.js" defer></script>
+    <script src="/storage-bootstrap.js"></script>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0" />
     <title>SpoteraDeals — UAE Deals, Dining & Things to Do</title>
@@ -38,6 +38,9 @@
     <style>
       html,body{margin:0;min-height:100%;background:#fff9ed}
       #spotera-early-intro{--story-duration:2.2s}
+      html:not([data-spotera-launch]) #spotera-early-intro{display:none!important}
+      html[data-spotera-launch] #spotera-initial-loader{display:none!important}
+      #root[data-startup-intro-handled="true"][inert]{visibility:hidden!important}
 
 /* Launch passport — identical on static first paint and in the replay. */
 .spotera-launch.spotera-launch{position:fixed;inset:0;z-index:1000;box-sizing:border-box;min-height:0;container-type:size;isolation:isolate;overflow:hidden;display:grid;place-items:center;background:linear-gradient(180deg,#bce8ff 0%,#f6fbff 40%,#fff7e5 100%)!important;color:#15459c;font:700 16px/1.4 system-ui,sans-serif;padding:0}
@@ -45,12 +48,12 @@
 .spotera-launch *, .spotera-launch *:before,.spotera-launch *:after{box-sizing:border-box}
 .spotera-launch .story-backdrop{position:absolute;inset:35% 0 0;overflow:hidden;pointer-events:none;z-index:-1}
 .spotera-launch .story-backdrop picture,.spotera-launch .story-backdrop img{display:block;width:100%;height:100%;object-fit:cover;object-position:center 75%}
-.spotera-launch .story-backdrop:after{content:'';position:absolute;inset:0;background:linear-gradient(180deg,#f6fbff 0%,#f6fbff00 35%,transparent 74%,#073b8933 100%)}
+.spotera-launch .story-backdrop:after{content:'';position:absolute;inset:0;background:linear-gradient(180deg,#e6f6ff 0%,#e6f6ff00 35%,transparent 74%,#073b8933 100%)}
 .spotera-launch .story-content{position:absolute;top:clamp(24px,12cqh,140px);left:50%;transform:translateX(-50%);width:min(92%,620px);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:clamp(8px,2cqh,19px);z-index:2;text-align:center}
 .spotera-launch .story-brand{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-width:0;animation:launch-brand .46s cubic-bezier(.2,.8,.2,1) both}
 .spotera-launch .story-brand img{width:clamp(84px,22cqw,142px);height:clamp(84px,22cqw,142px);object-fit:contain;filter:drop-shadow(0 8px 13px #15459c14)}
-.spotera-launch .story-brand h1{font:900 clamp(37px,10cqw,66px)/1.1 system-ui,sans-serif!important;letter-spacing:-.055em!important;color:#15459c!important;margin:0!important;position:static}
-.spotera-launch .story-brand h1 span{color:#f67519}
+.spotera-launch.spotera-launch .story-brand h1{font-family:system-ui,sans-serif!important;font-size:clamp(37px,10cqw,66px)!important;font-weight:900!important;line-height:1.1!important;letter-spacing:-.055em!important;color:#15459c!important;margin:0!important;position:static}
+.spotera-launch.spotera-launch .story-brand h1 span{color:#f67519}
 .spotera-launch .story-copy p{font:700 clamp(15px,4.4cqw,22px)/1.4 system-ui,sans-serif!important;letter-spacing:0;color:#15459c!important;margin:0!important;position:static;transform:none;text-wrap:balance}
 .spotera-launch .story-copy{animation:launch-brand .5s .12s ease-out both}
 .spotera-launch .story-controls{position:absolute;inset-inline:clamp(18px,6%,52px);bottom:max(20px,env(safe-area-inset-bottom));display:flex;align-items:center;justify-content:space-between;gap:20px;z-index:4}
@@ -64,15 +67,18 @@
 @keyframes launch-brand{from{transform:translateY(7px);opacity:.8}to{transform:translateY(0);opacity:1}}
 @keyframes launch-progress{to{transform:scaleX(1)}}
 @container (min-aspect-ratio: 5/4){.spotera-launch .story-content{top:clamp(24px,9cqh,100px)}.spotera-launch .story-backdrop{inset:29% 0 0}.spotera-launch .story-backdrop img{object-position:center 65%}}
-@container (max-height: 480px){.spotera-launch .story-content{top:6cqh;gap:4px}.spotera-launch .story-brand img{width:68px;height:68px}.spotera-launch .story-brand h1{font-size:36px!important}.spotera-launch .story-copy p{font-size:15px!important}.spotera-launch .story-controls{bottom:7px}}
+@container (max-height: 480px){.spotera-launch .story-content{top:6cqh;gap:4px}.spotera-launch .story-brand img{width:68px;height:68px}.spotera-launch.spotera-launch .story-brand h1{font-size:36px!important}.spotera-launch .story-copy p{font-size:15px!important}.spotera-launch .story-controls{bottom:7px}}
 @media(prefers-reduced-motion:reduce){.spotera-launch *, .spotera-launch *:before,.spotera-launch *:after{animation:none!important}.spotera-launch .story-track i{transform:scaleX(1)}}
+
+#spotera-early-intro [data-story-lang]{display:none}
+html[lang="en"] #spotera-early-intro [data-story-lang="en"],html[lang="ar"] #spotera-early-intro [data-story-lang="ar"],html[lang="fr"] #spotera-early-intro [data-story-lang="fr"],html[lang="ru"] #spotera-early-intro [data-story-lang="ru"],html[lang="zh"] #spotera-early-intro [data-story-lang="zh"],html[lang="ur"] #spotera-early-intro [data-story-lang="ur"],html[lang="af"] #spotera-early-intro [data-story-lang="af"]{display:inline}
     </style>
   </head>
   <body>
     <!-- PUBLIC-CONTENT-START -->
     <div id="root">
-      <section id="spotera-early-intro" class="spotera-launch" aria-label="SpoteraDeals introduction"><div class="story-backdrop" aria-hidden="true"><picture><source media="(min-width: 1200px) and (min-resolution: 1.5dppx), (min-width: 1921px)" srcset="/find-your-next/map-4k.webp"><img src="/find-your-next/map-1920.webp" alt="" fetchpriority="high" width="1920" height="1080"></picture></div><div class="story-content"><div class="story-brand" dir="ltr"><img class="story-logo" src="/spotera-mark.svg" alt="" width="142" height="142" fetchpriority="high"><h1>Spotera<span>Deals</span></h1></div><div class="story-copy"><p id="spotera-early-tagline">More fun. More together.</p></div></div><div class="story-controls"><div class="story-track" aria-hidden="true"><i></i></div><button id="spotera-early-skip" type="button">Skip intro</button></div></section>
-      <noscript><style>#spotera-early-intro{display:none}</style></noscript>
+      <section id="spotera-early-intro" class="spotera-launch" aria-label="SpoteraDeals introduction"><div class="story-backdrop" aria-hidden="true"><picture><source media="(min-width: 1200px) and (min-resolution: 1.5dppx), (min-width: 1921px)" srcset="/find-your-next/map-4k.webp"><img src="/find-your-next/map-1920.webp" alt="" fetchpriority="high" width="1920" height="1080"></picture></div><div class="story-content"><div class="story-brand" dir="ltr"><img class="story-logo" src="/spotera-mark.svg" alt="" width="142" height="142" fetchpriority="high"><h1>Spotera<span>Deals</span></h1></div><div class="story-copy"><p id="spotera-early-tagline"><span data-story-lang="en">More fun. More together.</span><span data-story-lang="ar">متعة أكثر. معاً أكثر.</span><span data-story-lang="fr">Plus de plaisir. Ensemble.</span><span data-story-lang="ru">Больше радости. Вместе.</span><span data-story-lang="zh">更多欢乐。一起分享。</span><span data-story-lang="ur">زیادہ خوشی۔ ساتھ مل کر۔</span><span data-story-lang="af">Meer pret. Meer saam.</span></p></div></div><div class="story-controls"><div class="story-track" aria-hidden="true"><i></i></div><button id="spotera-early-skip" type="button"><span data-story-lang="en">Skip intro</span><span data-story-lang="ar">تخطي المقدمة</span><span data-story-lang="fr">Passer</span><span data-story-lang="ru">Пропустить</span><span data-story-lang="zh">跳过片头</span><span data-story-lang="ur">تعارف چھوڑیں</span><span data-story-lang="af">Slaan intro oor</span></button></div></section>
+      <noscript><style>#spotera-early-intro{display:none!important}#spotera-initial-loader{display:flex!important}</style></noscript>
       <!-- SEO-FALLBACK-START -->
       <div id="spotera-initial-loader" style="min-height: 100vh; display: flex; flex-direction: column; align-items: center; justify-content: center; background: #ffffff; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;">
         <div style="width: 40px; height: 40px; border: 3px solid #e3eaf3; border-top-color: #FF7417; border-radius: 50%; animation: spoteraSpin 0.7s linear infinite; margin-bottom: 1rem;"></div>

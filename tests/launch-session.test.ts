@@ -1,0 +1,33 @@
+import {test} from 'node:test';import assert from 'node:assert/strict';import {readFileSync} from 'node:fs';import {JSDOM} from 'jsdom';import {readLaunchSession,launchDestination} from '../src/utils/launchSession';
+test('fresh launches choose the verified account destination, not a cached profile',()=>{
+ assert.equal(launchDestination('home',undefined,false,false,false),'auth');
+ assert.equal(launchDestination('home','customer',false,false,false),'home');
+ assert.equal(launchDestination('auth','customer',true,false,false),'home');
+ assert.equal(launchDestination('home','ADMIN',false,false,false),'admin');
+ assert.equal(launchDestination('home','PARTNER',false,false,false),'partners');
+ assert.equal(launchDestination('explore',undefined,true,false,false),'explore');
+ assert.equal(launchDestination('auth','customer',true,false,true),'auth');
+ assert.equal(launchDestination('home',undefined,false,true,false),'home');
+});
+test('server cookie is authoritative; anonymous, revoked and unreachable sessions are distinct',async()=>{
+ const user={id:'test-user',email:'test@example.com',role:'CUSTOMER'};
+ const mock=(payload:unknown,status=200)=>async (_url:unknown,options:any)=>{assert.equal(options.credentials,'same-origin');assert.equal(options.cache,'no-store');return new Response(JSON.stringify(payload),{status})};
+ assert.equal((await readLaunchSession(undefined,mock({authenticated:true,user}) as typeof fetch)).kind,'signed-in');
+ assert.equal((await readLaunchSession(undefined,mock({authenticated:false}) as typeof fetch)).kind,'signed-out');
+ assert.equal((await readLaunchSession(undefined,mock({},401) as typeof fetch)).kind,'signed-out');
+ assert.equal((await readLaunchSession(undefined,mock({},503) as typeof fetch)).kind,'unavailable');
+ assert.equal((await readLaunchSession(undefined,mock({authenticated:true,user:{...user,role:'bogus'}}) as typeof fetch)).kind,'unavailable');
+});
+test('prepaint routing selects locale and suppresses the splash on hash and direct public URLs',()=>{
+ const script=readFileSync('public/storage-bootstrap.js','utf8');
+ for(const [path,expected] of [['/',true],['/#profile',false],['/explore',false],['/?reset_token=example',false]] as const){
+  const dom=new JSDOM('<html lang="en"></html>',{url:'https://spoteradeals.com'+path,runScripts:'outside-only'});
+  dom.window.localStorage.setItem('spotera_lang','ar');dom.window.eval(script);
+  assert.equal(dom.window.document.documentElement.hasAttribute('data-spotera-launch'),expected);
+  assert.equal(dom.window.document.documentElement.lang,'ar');assert.equal(dom.window.document.documentElement.dir,'rtl');dom.window.close();
+ }
+});
+test('root readiness waits for verified session and keeps the destination inert until ready',()=>{
+ const app=readFileSync('src/App.tsx','utf8'),boot=readFileSync('src/bootstrap.tsx','utf8'),entry=readFileSync('src/main.tsx','utf8');
+ assert.match(app,/sessionRestore==='ready'\)onReady/);assert.doesNotMatch(boot,/StartupCommit/);assert.match(entry,/root.inert=true/);
+});

@@ -12,7 +12,7 @@ export const OpeningAnimation:React.FC<OpeningAnimationProps>=({previewConfig,on
  useEffect(()=>{const id=window.setTimeout(()=>close.current(),config.enabled===false?0:duration*1000);return()=>clearTimeout(id)},[config.enabled,duration]);
  const customVideo=previewConfig&&config.backgroundType==='video'?safeMediaUrl(config.videoUrl):undefined;
  const previewLogo=previewConfig&&safeMediaUrl(config.logoUrl);
- return <section className="fn-intro spotera-story spotera-launch" style={{...(embedded?{position:'absolute',zIndex:1}:{}),'--story-duration':duration+'s'} as React.CSSProperties} aria-label="SpoteraDeals introduction">
+ return <section className="spotera-launch" style={{...(embedded?{position:'absolute',zIndex:1}:{}),'--story-duration':duration+'s'} as React.CSSProperties} aria-label="SpoteraDeals introduction">
    <div className="story-backdrop" aria-hidden="true"><picture><source media="(min-width: 1200px) and (min-resolution: 1.5dppx), (min-width: 1921px)" srcSet="/find-your-next/map-4k.webp"/><img src="/find-your-next/map-1920.webp" alt="" fetchPriority="high" width={1920} height={1080}/></picture></div>
    {customVideo&&<video className="story-preview-video" src={customVideo} autoPlay muted playsInline/>}
    <div className="story-content">

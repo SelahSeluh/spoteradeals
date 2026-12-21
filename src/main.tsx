@@ -13,18 +13,15 @@ const introVisible=Boolean(showIntro && earlyIntro);
 if(root) root.dataset.startupIntroHandled='true';
 // Retain the same initial HTML element while React mounts the destination underneath.
 if(earlyIntro){
-  if(introVisible){root?.before(earlyIntro);if(root)root.inert=true;}
-  else earlyIntro.remove();
+  if(introVisible){document.documentElement.setAttribute('data-spotera-launch','');root?.before(earlyIntro);if(root)root.inert=true;}
+  else {earlyIntro.remove();document.documentElement.removeAttribute('data-spotera-launch');}
 }
 let language:Language='en';
 try{const saved=localStorage.getItem('spotera_lang') as Language;if(['en','ar','ru','fr','ur','af','zh'].includes(saved))language=saved}catch{}
 document.documentElement.lang=language;document.documentElement.dir=language==='ar'||language==='ur'?'rtl':'ltr';
-const tagline=document.getElementById('spotera-early-tagline');
 const skip=document.getElementById('spotera-early-skip') as HTMLButtonElement|null;
-if(tagline)tagline.textContent=designText(language,'tagline');
-if(skip)skip.textContent=designText(language,'skip');
 if(earlyIntro)earlyIntro.dir=language==='ar'||language==='ur'?'rtl':'ltr';
-const gate=createStartupGate(()=>{earlyIntro?.remove();if(root)root.inert=false;},introVisible);
+const gate=createStartupGate(()=>{earlyIntro?.remove();document.documentElement.removeAttribute('data-spotera-launch');if(root)root.inert=false;},introVisible);
 const reduced=window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 if(introVisible)window.setTimeout(()=>gate.minimumElapsed(),reduced?0:2200);
 skip?.addEventListener('click',()=>{
@@ -53,7 +50,7 @@ void appModule.then(({ mountApp }) => {
     window.clearTimeout(watchdog);
     document.getElementById('spotera-startup-retry')?.remove();
     gate.appReady();
-  });
+  }, showRetry);
   // Remote fonts are enhancement only; never hold back the intro or app.
   const fonts = document.createElement('link');
   fonts.rel = 'stylesheet';
