@@ -1,3 +1,5 @@
+import {customerText,localizedAED,localizedNumber,localizedDate} from '../lib/customerLocale';
+import {getLocalizedTitle} from '../utils/i18nHelper';
 import {LocaleText} from '../components/LocaleText';
 import React, { useState, useMemo, useCallback } from 'react';
 import { Calendar, QrCode, ArrowLeft, X, Sparkles, CheckCircle2 } from 'lucide-react';
@@ -54,7 +56,7 @@ export const BookingsPage: React.FC = () => {
         <div className="flex items-center justify-between min-h-[46px]">
           <button
             onClick={() => setActiveView('profile')}
-            aria-label="Go back to profile"
+            aria-label={customerText("Go back to profile",language)}
             className="w-10 h-10 rounded-full bg-white flex items-center justify-center text-[#0D1B3E] shadow-xs border border-[#E7EBF2] hover:bg-slate-50 transition-colors cursor-pointer"
           >
             <ArrowLeft className={`w-5 h-5 ${isRtl ? 'rotate-180' : ''}`} />
@@ -64,7 +66,7 @@ export const BookingsPage: React.FC = () => {
         </div>
 
         {!isLoggedIn && <div className="rounded-lg border border-[#d5c8b2] bg-[#fffdf7] p-5 text-center"><h2 className="text-2xl"><LocaleText value={"Your next adventure starts here"}/></h2><p className="text-sm my-3"><LocaleText value={"Sign in to view your passes. You can keep exploring as a guest."}/></p><button className="px-5 py-2 rounded-lg bg-[#ff7315] text-white" onClick={()=>requireUserAuth('Sign in to view your passes.',()=>setActiveView('bookings'))}><LocaleText value={"Sign in"}/></button></div>}
-        {isLoggedIn&&<div className="rounded-xl border border-blue-100 bg-white p-4"><p className="font-bold">{paymentCopy(language).balance}: {(user.refundPoints||0).toLocaleString()}<LocaleText value={"· AED"}/>{((user.refundPoints||0)/100).toFixed(2)}</p><PaymentPolicy language={language}/></div>}
+        {isLoggedIn&&<div className="rounded-xl border border-blue-100 bg-white p-4"><p className="font-bold">{paymentCopy(language).balance}: {localizedNumber(user.refundPoints||0,language)} · {localizedAED((user.refundPoints||0)/100,language)}</p><PaymentPolicy language={language}/></div>}
         {/* Tab Pills */}
         <div className="flex p-1 rounded-[14px] bg-white border border-[#E7EBF2] shadow-xs">
           {tabs.map((tab) => {
@@ -88,7 +90,7 @@ export const BookingsPage: React.FC = () => {
         {/* Bookings List */}
         {filteredBookings.length > 0 ? (
           <div className="flex flex-col gap-3.5">
-            {filteredBookings.map((booking) => {
+            {filteredBookings.map((booking,index) => {
               const deal = getDeal(booking.dealId);
               return (
                 <div
@@ -99,16 +101,16 @@ export const BookingsPage: React.FC = () => {
                   <div className="flex items-start gap-3.5">
                     <img
                       src={deal?.imageUrl || '/places/skyline.jpg'}
-                      alt={deal?.title || booking.dealTitle}
+                      alt={deal?getLocalizedTitle(deal,language):booking.dealTitle}
                       className="w-[72px] h-[72px] rounded-[14px] object-cover shrink-0 border border-slate-100"
-                      loading="lazy"
+                      loading={index<3?"eager":"lazy"} decoding="async" width={72} height={72}
                     />
                     <div className="flex-1 min-w-0 text-start">
                       <h2 className="text-sm font-bold text-[#0D1B3E] line-clamp-2 leading-tight">
-                        {booking.dealTitle}
+                        {deal?getLocalizedTitle(deal,language):booking.dealTitle}
                       </h2>
                       <p className="text-[11px] text-[#5F6B82] mt-1">
-                        {booking.date} · {booking.childrenCount || 1} {t('bookTickets')}
+                        {localizedDate(booking.date,language)} · {localizedNumber(booking.childrenCount || 1,language)} {t('bookTickets')}
                       </p>
                       <div className="flex items-center gap-1.5 mt-2">
                         <span
@@ -124,8 +126,8 @@ export const BookingsPage: React.FC = () => {
                           {booking.status === 'confirmed'
                             ? (t('confirmed') || 'Confirmed')
                             : booking.status==='pending_payment'
-                            ? 'Awaiting payment — no ticket issued'
-                            : booking.status === 'completed'
+                            ? customerText('Awaiting payment — no ticket issued',language)
+                            : booking.status === 'redeemed' ? customerText('Redeemed',language) : booking.status === 'completed'
                             ? (t('completedTab') || 'Completed')
                             : (t('cancelledTab') || 'Cancelled')}
                         </span>
@@ -148,7 +150,7 @@ export const BookingsPage: React.FC = () => {
                         className="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#EBF2FF] text-[#1A4FBF] text-xs font-bold hover:bg-[#DCE7FC] transition-colors cursor-pointer"
                       >
                         <QrCode className="w-3.5 h-3.5" />
-                        <span>{booking.status==='pending_payment'?'Payment required':t('viewVoucher') || 'View QR'}</span>
+                        <span>{booking.status==='pending_payment'?customerText('Payment required',language):t('viewVoucher') || 'View QR'}</span>
                       </button>
 
                       {activeTab === 'upcoming' && (
@@ -161,7 +163,7 @@ export const BookingsPage: React.FC = () => {
                       )}
                     </div>
                   </div>
-                  {booking.pointsCredited ? <p className="text-xs text-blue-700">{booking.pointsCredited.toLocaleString()}<LocaleText value={"Spotera points credited · AED"}/>{(booking.pointsCredited/100).toFixed(2)}</p>:null}
+                  {booking.pointsCredited ? <p className="text-xs text-blue-700">{localizedNumber(booking.pointsCredited,language)} · {paymentCopy(language).balance} · {localizedAED(booking.pointsCredited/100,language)}</p>:null}
                 </div>
               );
             })}
@@ -173,10 +175,10 @@ export const BookingsPage: React.FC = () => {
               <Calendar className="w-7 h-7" />
             </div>
             <h3 className="text-base font-bold text-[#0D1B3E] capitalize">
-              {t('noUpcomingBookings')}
+              {customerText(activeTab==='completed'?'No completed bookings':activeTab==='cancelled'?'No cancelled bookings':'No upcoming bookings',language)}
             </h3>
             <p className="text-xs text-[#5F6B82] max-w-xs leading-relaxed">
-              {t('noUpcomingBookingsDesc')}
+              {activeTab==='upcoming'?t('noUpcomingBookingsDesc'):null}
             </p>
             <button
               onClick={() => setActiveView('explore')}
