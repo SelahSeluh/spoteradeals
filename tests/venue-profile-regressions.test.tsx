@@ -6,7 +6,7 @@ import {JSDOM} from 'jsdom';
 import {AppProvider} from '../src/context/AppContext';
 import {ToastProvider} from '../src/context/ToastContext';
 import {PublicBusinessProfile} from '../src/components/BusinessOperations';
-import {directVenueVideo} from '../src/utils/venueMedia';
+import {directVenueVideo,venueCoverPhoto} from '../src/utils/venueMedia';
 import {initialBusinesses} from '../src/lib/mockData';
 import {translateLiteral} from '../src/components/LocaleText';
 test('venue video rejects web pages and accepts direct video and uploaded media',()=>{
@@ -28,3 +28,5 @@ test('Arabic venue profile shows photo instead of legacy non-video, localized to
 test('KidZania ticket package text is translated rather than falling back to English',()=>{
  for(const value of ['Single Child All-Day Pass','1 Child entry + 50 KidZos','Full Day','All day entry to KidZania Dubai','50 KidZos bonus play currency','Access to 80+ roleplay occupations'])assert.notEqual(translateLiteral(value,'ar'),value);
 });
+
+test('missing or broken venue cover uses a labeled local category photo',()=>{const cover=venueCoverPhoto('https://example.com/missing.jpg','KidZania Kids Play Areas','https://example.com/missing.jpg');assert.equal(cover.url,'/places/skyline.jpg');assert.equal(cover.illustrative,true);assert.equal(venueCoverPhoto(undefined,'Restaurant').url,'/places/dining.jpg');});
