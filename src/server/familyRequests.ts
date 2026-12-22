@@ -2,7 +2,7 @@ import {randomUUID} from 'node:crypto';
 import {CommerceError,type Account,type Commerce} from './commerce.js';
 import {parsePlan,categoryMatches,dubaiDate,type PlanInput} from '../lib/familyPlanner.js';
 export type FamilyRequest=PlanInput&{id:string;ownerId:string;date:string;details:string;createdAt:string;status:'open'|'selected'|'cancelled';selectedQuoteId?:string;targetVenueId?:string};
-export type FamilyQuote={id:string;requestId:string;businessId:string;businessName:string;price:number;includes:string;createdAt:string};
+export type FamilyQuote={id:string;requestId:string;businessId:string;businessName:string;price:number;includes:string;createdAt:string;validUntil?:string};
 export type VenueAccount={id:string;name:string;city:string;category:string;status:string};
 export type MarketplaceResponse={requests:Array<Omit<FamilyRequest,'ownerId'>&{quotes:FamilyQuote[]}>};
 const fail=(status:number,message:string):never=>{throw new CommerceError(status,message)};
@@ -46,9 +46,11 @@ export function submitFamilyQuote(s:Commerce,a:Account,v:VenueAccount,input:unkn
  if(!request||request.status!=='open'||!eligible(request,v,now))return fail(404,'Open matching request not found.');
  const price=x.price,includes=cleanDetails(x.includes,5,700);
  if(typeof price!=='number'||!Number.isFinite(price)||price<=0||Math.abs(price*100-Math.round(price*100))>0.00001||price>request.budget||!includes)return fail(400,'Quote the full group price within the budget and describe what is included without contact details.');
+ const validUntil=x.validUntil===undefined?request.date:x.validUntil;
+ if(typeof validUntil!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(validUntil)||!Number.isFinite(Date.parse(validUntil))||new Date(validUntil).toISOString().slice(0,10)!==validUntil||validUntil<dubaiDate(now)||validUntil>request.date)return fail(400,'Choose a validity date between today and the event date.');
  const quotes=quoteList(s);if(quotes.some(q=>q.requestId===request.id&&q.businessId===v.id))return fail(409,'This venue already sent a quote.');
  if(quotes.filter(q=>q.businessId===v.id&&Date.parse(q.createdAt)>now-86400000).length>=50||quotes.length>=50000)return fail(429,'Quote limit reached.');
- const q:FamilyQuote={id:randomUUID(),requestId:request.id,businessId:v.id,businessName:v.name,price,includes,createdAt:new Date(now).toISOString()};quotes.unshift(q);s.auditLogs.unshift({id:randomUUID(),action:'FAMILY_QUOTE_SENT',actorId:a.id,requestId:request.id,quoteId:q.id,at:q.createdAt});return {id:q.id};
+ const q:FamilyQuote={id:randomUUID(),requestId:request.id,businessId:v.id,businessName:v.name,price,includes,validUntil,createdAt:new Date(now).toISOString()};quotes.unshift(q);s.auditLogs.unshift({id:randomUUID(),action:'FAMILY_QUOTE_SENT',actorId:a.id,requestId:request.id,quoteId:q.id,at:q.createdAt});return {id:q.id};
 }
 export function finishFamilyRequest(s:Commerce,a:Account,input:unknown,now=Date.now()){
  actor(s,a,'CUSTOMER');const x=input as Record<string,unknown>;const r=requestList(s).find(r=>r.id===x?.requestId&&r.ownerId===a.id);
@@ -56,6 +58,6 @@ export function finishFamilyRequest(s:Commerce,a:Account,input:unknown,now=Date.
  if(r.status!=='open')return fail(409,'This request is closed.');
  if(x.action==='cancel'){r.status='cancelled';s.auditLogs.unshift({id:randomUUID(),action:'FAMILY_REQUEST_CANCELLED',actorId:a.id,requestId:r.id,at:new Date(now).toISOString()});return {status:r.status};}
  if(x.action!=='select'||r.date<dubaiDate(now))return fail(400,'Invalid or expired request.');
- const q=quoteList(s).find(q=>q.id===x.quoteId&&q.requestId===r.id);if(!q)return fail(404,'Quote not found for this request.');
+ const q=quoteList(s).find(q=>q.id===x.quoteId&&q.requestId===r.id);if(!q)return fail(404,'Quote not found for this request.');if(q.validUntil&&q.validUntil<dubaiDate(now))return fail(409,'This offer has expired.');
  r.status='selected';r.selectedQuoteId=q.id;s.auditLogs.unshift({id:randomUUID(),action:'FAMILY_QUOTE_SELECTED',actorId:a.id,requestId:r.id,quoteId:q.id,at:new Date(now).toISOString()});return {status:r.status};
 }

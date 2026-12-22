@@ -2,9 +2,9 @@ import { IntroAnimationConfig } from '../types';
 
 export const defaultIntroConfig: IntroAnimationConfig = {
   enabled: true,
-  durationSeconds: 3,
+  durationSeconds: 2.2,
   animationStyle: 'smooth-combined',
-  backgroundType: 'image',
+  backgroundType: 'video',
   solidGradient: {
     from: '#0A2540',
     via: '#0D3B66',
@@ -20,9 +20,9 @@ export const defaultIntroConfig: IntroAnimationConfig = {
   ],
   slideshowIntervalSeconds: 2.0,
   slideshowTransition: 'fade',
-  videoUrl: '',
+  videoUrl: '/spotera-map-intro-4k.mp4',
   videoMuted: true,
-  videoLoop: true,
+  videoLoop: false,
   logoUrl: '/spoteradeals-logo.png',
   logoSize: 'medium',
   logoPosition: 'center',

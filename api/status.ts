@@ -1,3 +1,5 @@
+import {restoreOriginalIntro} from '../src/utils/introConfig.js';
+import {partnerTickets,openTicket,replyTicket} from '../src/server/partnerSupport.js';
 import {createSnapshot,listSnapshots,restoreContent,validSnapshotId} from '../src/server/recovery.js';
 import {parsePlan,budgetMatches} from '../src/lib/familyPlanner.js';
 import {createFamilyRequest,viewFamilyRequests,submitFamilyQuote,finishFamilyRequest} from '../src/server/familyRequests.js';
@@ -141,6 +143,12 @@ export default async function handler(req:Request,res:ServerResponse){
     if(path==='/api/vouchers/redeem'&&req.method==='POST'){
       if(!actor)return send(401,{message:'Sign in first.'});const input=await body(req);const booking=await transact(state=>redeem(state,actor,input.code));return send(200,{success:true,type:'booking',title:booking.dealTitle,customerName:booking.userName,code:booking.bookingCode,message:'Voucher redeemed successfully.',booking});
     }
+    if(path==='/api/partner/support'){
+      if(!account||account.role!=='PARTNER')return send(403,{message:'Business sign-in required.'});
+      if(req.method==='GET')return send(200,{tickets:partnerTickets((await readCommerce()).data,account)});
+      if(req.method==='POST'){const input=await body(req,4096);return send(201,{ticket:await transact(state=>openTicket(state,account,input))});}
+      return send(405,{message:'Invalid method.'});
+    }
     if(path==='/api/partner/overview'){
       if(!account||account.role!=='PARTNER')return send(403,{message:'Business sign-in required.'});const state=(await readCommerce()).data;const {data}=await readPublished();const business=data.businesses?.find((b:any)=>b.id===account.businessId&&b.status==='approved');if(!business)return send(403,{message:'Approved business access required.'});return send(200,{success:true,business,bookings:visibleBookings(state,account),deals:data.deals?.filter((d:any)=>d.businessId===account.businessId)||[]});
     }
@@ -214,10 +222,11 @@ export default async function handler(req:Request,res:ServerResponse){
       const file=await get(`media/${name}`,{access:'private'});if(!file||file.statusCode!==200)return send(404,{error:'NOT_FOUND'});
       res.setHeader('Content-Type',file.blob.contentType);res.setHeader('Cache-Control','public, max-age=3600');res.end(Buffer.from(await new Response(file.stream).arrayBuffer()));return;
     }
-    if(path==='/api/intro-config'&&req.method==='GET'){const {data}=await readPublished();return send(200,{success:true,intro:data.intro||null});}
+    if(path==='/api/intro-config'&&req.method==='GET'){const {data}=await readPublished();return send(200,{success:true,intro:restoreOriginalIntro(data.intro)||null});}
     if(path==='/api/app-config'&&req.method==='GET'){
       if(!process.env.BLOB_READ_WRITE_TOKEN)return send(503,{success:false,error:'CONTENT_STORE_UNAVAILABLE'});
       const {data}=await readPublished();
+      if(data.intro)data.intro=restoreOriginalIntro(data.intro)!;
       if(!owner){delete data.media;if(Array.isArray(data.deals))data.deals=data.deals.filter((d:any)=>d.isPublished!==false)}
       return send(200,{success:true,...data});
     }
@@ -280,6 +289,15 @@ export default async function handler(req:Request,res:ServerResponse){
         const input=await body(req);const email=String(input.email||'').trim().toLowerCase();const {data}=await readPublished();
         if(!data.businesses?.some((b:any)=>b.id===input.businessId)||!/^\S+@\S+\.\S+$/.test(email)||email===process.env.ADMIN_EMAIL||typeof input.password!=='string'||input.password.length<12||input.password.length>128)return send(400,{message:'Select a business, valid email, and a password of 12–128 characters.'});
         const a=await transact(state=>{const existing=state.users.find(u=>u.email===email);if(existing&&existing.role!=='PARTNER')throw new CommerceError(409,'That email belongs to a customer.');if(existing){existing.hash=hashPassword(input.password);existing.businessId=input.businessId;existing.disabled=false;return existing}const created={id:randomUUID(),email,name:data.businesses.find((b:any)=>b.id===input.businessId).name,hash:hashPassword(input.password),role:'PARTNER' as const,businessId:input.businessId};state.users.push(created);return created});return send(200,{success:true,user:publicAccount(a)});
+      }
+      if(path==='/api/admin/partner-support'){
+        if(req.method==='GET')return send(200,{tickets:((await readCommerce()).data.partnerTickets||[]).slice(0,200)});
+        if(req.method==='POST'){const input=await body(req,4096);return send(200,{ticket:await transact(state=>replyTicket(state,input))});}
+        return send(405,{message:'Invalid method.'});
+      }
+      if(path==='/api/admin/requests'&&req.method==='GET'){
+        const state=(await readCommerce()).data;
+        return send(200,{requests:(state.familyRequests||[]).slice(0,200).map(({ownerId,...r})=>({...r,quotes:(state.familyQuotes||[]).filter(q=>q.requestId===r.id)}))});
       }
       if(path==='/api/admin/overview'){const state=(await readCommerce()).data;return send(200,{success:true,adminSubRole:'SUPER_ADMIN',stats:{totalUsers:state.users.length+1,activeVouchers:state.bookings.filter(b=>b.status==='confirmed'&&['paid','paid_points'].includes(b.paymentStatus)).length,redeemedVouchers:state.bookings.filter(b=>b.status==='redeemed').length,totalBookings:state.bookings.length,totalBackups:0},users:[user(),...state.users.map(a=>publicAccount(a))],vouchers:[],bookings:visibleBookings(state,user()),auditLogs:state.auditLogs,backups:[]})}
       return send(501,{error:'SERVICE_NOT_CONFIGURED',message:'This account feature is not configured.'});

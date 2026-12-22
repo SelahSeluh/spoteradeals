@@ -1,8 +1,10 @@
+import {PartnerSupport,AdminRequests} from '../components/PartnerSupport';
 import {LocaleText} from '../components/LocaleText';
 import {LanguagePicker,useDesignText} from '../components/DesignPrimitives';
 import {PaperWordmark} from '../components/Navbar';
 import {AuthPage} from './AuthPage';
-import {BusinessOperations} from '../components/BusinessOperations';
+import {MediaUploadField} from '../components/admin/MediaUploadField';
+import {BusinessOperations,PublicBusinessProfile} from '../components/BusinessOperations';
 import React, { useState, useEffect } from 'react';
 import {
   ShieldAlert,
@@ -140,6 +142,7 @@ export const AdminDashboard: React.FC = () => {
     | 'reviews'
     | 'footer'
     | 'support'
+    | 'requests'
     | 'referrals'
     | 'holidays'
     | 'loyalty'
@@ -160,6 +163,7 @@ export const AdminDashboard: React.FC = () => {
 
   // Edit Business State
   const [editingBiz, setEditingBiz] = useState<Business | null>(null);
+  const [publicPreview,setPublicPreview]=useState("");
 
   // Edit Deal State
   const [editingDeal, setEditingDeal] = useState<Deal | null>(null);
@@ -189,9 +193,10 @@ export const AdminDashboard: React.FC = () => {
   const [newBizName, setNewBizName] = useState('');
   const [newBizCity, setNewBizCity] = useState<City>('Dubai');
   const [newBizCat, setNewBizCat] = useState<Category>('Kids Play Areas');
-  const [newBizPhone, setNewBizPhone] = useState('+971 4 123 4567');
-  const [newBizEmail, setNewBizEmail] = useState('info@vendor.ae');
+  const [newBizPhone, setNewBizPhone] = useState('');
+  const [newBizEmail, setNewBizEmail] = useState('');
 
+  const [newBizAddress,setNewBizAddress]=useState(''),[newBizDescription,setNewBizDescription]=useState(''),[newBizHours,setNewBizHours]=useState(''),[newBizCover,setNewBizCover]=useState('');
   // New Deal Form State
   const [showAddDealModal, setShowAddDealModal] = useState(false);
   const [newDealTitle, setNewDealTitle] = useState('');
@@ -253,11 +258,11 @@ export const AdminDashboard: React.FC = () => {
       name: newBizName,
       category: newBizCat,
       city: newBizCity,
-      address: `Downtown ${newBizCity}, UAE`,
+      address: newBizAddress.trim(),
       coordinates: { lat: 25.2048, lng: 55.2708 },
-      description: 'Verified family venue partner registered on SpoteraDeals platform.',
-      images: ['https://images.unsplash.com/photo-1566454544259-f4b94c96a464?auto=format&fit=crop&q=80&w=800'],
-      openingHours: 'Mon - Sun: 10:00 AM - 10:00 PM',
+      description: newBizDescription.trim(),
+      images: newBizCover?[newBizCover]:[],
+      openingHours: newBizHours.trim(),
       phone: newBizPhone,
       email: newBizEmail,
       status: 'approved',
@@ -265,7 +270,7 @@ export const AdminDashboard: React.FC = () => {
       isFeatured: true,
     });
     setShowAddBizModal(false);
-    setNewBizName('');
+    setNewBizName('');setNewBizAddress('');setNewBizDescription('');setNewBizHours('');setNewBizCover('');setNewBizEmail('');setNewBizPhone('');
     showToast.success(`Business "${newBizName}" added and approved!`);
   };
 
@@ -307,10 +312,12 @@ export const AdminDashboard: React.FC = () => {
     <div className="fn-admin-layout max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8">
       <header className="spotera-workspace-header"><div><PaperWordmark/><h1>Admin workspace</h1></div><div className="spotera-workspace-actions"><LanguagePicker/><button type="button" onClick={()=>setActiveView('home')}>View customer homepage</button><button type="button" onClick={()=>setActiveView('partners')}>View business portal</button><button type="button" onClick={()=>{setNewPasswordInput('');setConfirmNewPassword('');setSettingsNotice(null);setShowSettingsModal(true)}}>Account settings</button><button className="spotera-signout" type="button" onClick={logout}>Sign out</button></div></header>
       <nav className="spotera-workspace-nav" aria-label="Admin navigation">
-        {([{label:'Overview',items:[['analytics','Sales overview'],['bookings','Bookings'],['coupons','QR scanner']]},{label:'Marketplace',items:[['businesses','Businesses'],['deals','Deals'],['categories','Categories'],['locations','Locations'],['users','Customers & accounts'],['reviews','Reviews']]},{label:'Website',items:[['homepage','Homepage'],['hero','Hero & banners'],['sections','Homepage sections'],['intro','Intro animation'],['branding','Branding'],['media','Media library'],['footer','Footer']]},{label:'Customer care',items:[['support','Support'],['referrals','Referrals'],['holidays','Holidays'],['loyalty','Loyalty & VIP']]},{label:'Settings & security',items:[['backups','Backups & recovery'],['audit-logs','Security & audit'],['rbac','Access permissions']]}] as const).map(group=><label key={group.label}><span>{group.label}</span><select value={group.items.some((item:readonly [string,string])=>item[0]===activeTab)?activeTab:''} onChange={e=>{if(e.target.value)setActiveTab(e.target.value as typeof activeTab)}}><option value="">Choose section</option>{group.items.map(([id,label])=><option key={id} value={id}>{label}</option>)}</select></label>)}
+        {([{label:'Overview',items:[['analytics','Sales overview'],['bookings','Bookings'],['coupons','QR scanner']]},{label:'Marketplace',items:[['businesses','Businesses'],['requests','Customer requests'],['deals','Deals'],['categories','Categories'],['locations','Locations'],['users','Customers & accounts'],['reviews','Reviews']]},{label:'Website',items:[['homepage','Homepage'],['hero','Hero & banners'],['sections','Homepage sections'],['intro','Intro animation'],['branding','Branding'],['media','Media library'],['footer','Footer']]},{label:'Customer care',items:[['support','Support'],['referrals','Referrals'],['holidays','Holidays'],['loyalty','Loyalty & VIP']]},{label:'Settings & security',items:[['backups','Backups & recovery'],['audit-logs','Security & audit'],['rbac','Access permissions']]}] as const).map(group=><label key={group.label}><span>{group.label}</span><select value={group.items.some((item:readonly [string,string])=>item[0]===activeTab)?activeTab:''} onChange={e=>{if(e.target.value)setActiveTab(e.target.value as typeof activeTab)}}><option value="">Choose section</option>{group.items.map(([id,label])=><option key={id} value={id}>{label}</option>)}</select></label>)}
       </nav>
       <div role="status" className="spotera-publish-status">{cmsSaveStatus} {/failed|unavailable/i.test(cmsSaveStatus)&&<button type="button" onClick={retryCmsSave}>Retry publishing</button>}</div>
-      {activeTab==='businesses'&&<BusinessOperations admin/>}
+      {publicPreview&&<PublicBusinessProfile businessId={publicPreview} onClose={()=>setPublicPreview('')}/>}
+      {activeTab==='requests'&&<AdminRequests/>}
+      {activeTab==='support'&&<PartnerSupport admin/>}
       {/* TAB: Bookings & Redemptions Ledger */}
       {activeTab === 'bookings' && (
         <div className="space-y-6">
@@ -573,7 +580,7 @@ export const AdminDashboard: React.FC = () => {
                     </td>
                     <td className="p-3 text-right space-x-2">
                       <button
-                        onClick={() => setEditingBiz(b)}
+                        aria-label={"Edit "+b.name} onClick={() => setEditingBiz(b)}
                         className="p-1.5 bg-blue-50 hover:bg-blue-100 text-blue-700 rounded-lg transition-colors cursor-pointer"
                         title="Edit Business"
                       >
@@ -663,10 +670,11 @@ export const AdminDashboard: React.FC = () => {
         </div>
       )}
 
+      {activeTab==='businesses'&&<BusinessOperations admin/>}
       {/* Add Business Modal */}
       {showAddBizModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/70 backdrop-blur-sm">
-          <div className="bg-white p-6 rounded-3xl max-w-md w-full space-y-4 border border-slate-100 shadow-2xl">
+          <div className="bg-white p-6 rounded-3xl max-w-md w-full space-y-4 border border-slate-100 shadow-2xl max-h-[90vh] overflow-auto">
             <h3 className="font-bold text-slate-900 text-base"><LocaleText value={"Add New Partner Business"}/></h3>
             <form onSubmit={handleCreateBusiness} className="space-y-3 text-xs">
               <div>
@@ -689,7 +697,7 @@ export const AdminDashboard: React.FC = () => {
                   >
                     <option value="Dubai">{"Dubai"}</option>
                     <option value="Abu Dhabi">{"Abu Dhabi"}</option>
-                    <option value="Sharjah">{"Sharjah"}</option>
+                    <option value="Sharjah">{"Sharjah"}</option>{["Ajman","Fujairah","Ras Al Khaimah","Umm Al Quwain"].map(c=><option key={c}>{c}</option>)}
                   </select>
                 </div>
                 <div>
@@ -701,7 +709,7 @@ export const AdminDashboard: React.FC = () => {
                   >
                     <option value="Kids Play Areas">{"Kids Play Areas"}</option>
                     <option value="Birthday Parties">{"Birthday Parties"}</option>
-                    <option value="Summer Camps">{"Summer Camps"}</option>
+                    <option value="Summer Camps">{"Summer Camps"}</option>{["Workshops","Restaurants","Attractions","Hotels","Entertainment","Family Experiences"].map(c=><option key={c}>{c}</option>)}
                   </select>
                 </div>
               </div>
@@ -725,6 +733,10 @@ export const AdminDashboard: React.FC = () => {
                   />
                 </div>
               </div>
+              <label className="block">Address<input required className="w-full border p-2 rounded-xl" value={newBizAddress} onChange={e=>setNewBizAddress(e.target.value)}/></label>
+              <label className="block">Description<textarea className="w-full border p-2 rounded-xl" value={newBizDescription} onChange={e=>setNewBizDescription(e.target.value)}/></label>
+              <label className="block">Opening hours<input className="w-full border p-2 rounded-xl" value={newBizHours} onChange={e=>setNewBizHours(e.target.value)}/></label>
+              <label className="block">Cover photo URL<input className="w-full border p-2 rounded-xl" value={newBizCover} onChange={e=>setNewBizCover(e.target.value)}/></label><MediaUploadField accept="image/jpeg,image/png,image/webp" onUploaded={setNewBizCover}/>
               <div className="flex justify-end gap-2 pt-2">
                 <button
                   type="button"
@@ -1681,6 +1693,14 @@ export const AdminDashboard: React.FC = () => {
                 />
               </div>
 
+              <label className="block">District<input className="w-full border rounded-xl p-2" value={editingBiz.district||''} onChange={e=>setEditingBiz({...editingBiz,district:e.target.value})}/></label>
+              <label className="block">Description<textarea className="w-full border rounded-xl p-2" value={editingBiz.description} onChange={e=>setEditingBiz({...editingBiz,description:e.target.value})}/></label>
+              <label className="block">Opening hours<input className="w-full border rounded-xl p-2" value={editingBiz.openingHours} onChange={e=>setEditingBiz({...editingBiz,openingHours:e.target.value})}/></label>
+              <label className="block">Cover photo<input className="w-full border rounded-xl p-2" value={editingBiz.images[0]||''} onChange={e=>setEditingBiz({...editingBiz,images:[e.target.value,...editingBiz.images.slice(1)]})}/></label>
+              <label className="block">Cover video (optional)<input className="w-full border rounded-xl p-2" value={editingBiz.videoUrl||''} onChange={e=>setEditingBiz({...editingBiz,videoUrl:e.target.value})}/></label>
+              <MediaUploadField onUploaded={(url,type)=>setEditingBiz(prev=>prev?{...prev,...(type.startsWith('video/')?{videoUrl:url}:{images:[url,...prev.images.slice(1)]})}:prev)}/>
+              {editingBiz.status==="approved"&&<button type="button" className="text-blue-800 underline" onClick={()=>{setPublicPreview(editingBiz.id);setEditingBiz(null)}}>Preview saved public profile</button>}
+              <fieldset className="space-y-2 border p-3 rounded-xl"><legend>Top offers on customer profile</legend>{deals.filter(d=>d.businessId===editingBiz.id&&d.isPublished!==false).map(d=><label className="flex gap-2" key={d.id}><input type="checkbox" checked={(editingBiz.featuredDealIds||[]).includes(d.id)} onChange={e=>setEditingBiz({...editingBiz,featuredDealIds:e.target.checked?[...(editingBiz.featuredDealIds||[]),d.id]:(editingBiz.featuredDealIds||[]).filter(id=>id!==d.id)})}/>{d.title}</label>)}</fieldset>
               <div className="pt-3 flex justify-end gap-2">
                 <button
                   onClick={() => setEditingBiz(null)}
@@ -1688,6 +1708,7 @@ export const AdminDashboard: React.FC = () => {
                 ><LocaleText value={"Cancel"}/></button>
                 <button
                   onClick={() => {
+                    if(!editingBiz.name.trim()||!editingBiz.address.trim()){showToast.error("Enter a business name and address.");return;}
                     editBusiness(editingBiz);
                     showToast.success(`Business "${editingBiz.name}" updated!`);
                     setEditingBiz(null);

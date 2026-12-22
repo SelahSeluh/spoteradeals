@@ -2,6 +2,7 @@
 import {isLaunchLocation} from './utils/launchLocation';
 import {createStartupGate} from './utils/startupGate';
 import {designText} from './lib/findNextCopy';
+import {originalIntro,originalIntroVideo,restoreOriginalIntro} from './utils/introConfig';
 import {safeMediaUrl} from './utils/postcardSlides';
 import type {IntroAnimationConfig,Language} from './types';
 const earlyIntro = document.getElementById('spotera-early-intro');
@@ -31,6 +32,7 @@ if(introVisible){
  const started=Date.now();
  const apply=(config:IntroAnimationConfig|null)=>{
    if(!earlyIntro?.isConnected||skipped||!config||reduced)return;
+   config=restoreOriginalIntro(config)!;
    const serialized=JSON.stringify(config);if(serialized===appliedConfig)return;appliedConfig=serialized;
    if(config.enabled===false){clearTimeout(introTimer);gate.minimumElapsed();return}
    const backdrop=earlyIntro.querySelector('.story-backdrop');
@@ -39,8 +41,8 @@ if(introVisible){
    const image=config.backgroundType==='image'?safeMediaUrl(config.backgroundImageUrl):config.backgroundType==='slideshow'?images[0]:undefined;
    clearInterval(slideTimer);const revision=++mediaRevision;
    if(backdrop&&(video||image&&image!=='/find-your-next/map-4k.webp'||config.backgroundType==='solid')){
-     const reveal=(el:HTMLElement)=>{if(!earlyIntro.isConnected||skipped||revision!==mediaRevision)return;earlyIntro.classList.add('spotera-custom-intro');backdrop.replaceChildren(el)};
-     if(video){const el=document.createElement('video');el.autoplay=true;el.muted=true;el.playsInline=true;el.loop=!!config.videoLoop;el.preload='auto';el.poster='/find-your-next/map-1920.webp';el.addEventListener('loadeddata',()=>reveal(el),{once:true});el.src=video;el.load();void el.play().catch(()=>{})}
+     const reveal=(el:HTMLElement)=>{if(!earlyIntro.isConnected||skipped||revision!==mediaRevision)return;earlyIntro.classList.toggle('spotera-custom-intro',!originalIntro(config));backdrop.replaceChildren(el)};
+     if(video&&(!originalIntro(config)||!(navigator as Navigator & {connection?:{saveData?:boolean}}).connection?.saveData)){const el=document.createElement('video');el.autoplay=true;el.muted=true;el.playsInline=true;el.loop=!!config.videoLoop;el.preload='auto';el.poster='/find-your-next/map-1920.webp';el.addEventListener('loadeddata',()=>reveal(el),{once:true});el.src=video;el.load();void el.play().catch(()=>{})}
      else if(image){const el=document.createElement('img');el.alt='';el.onload=()=>{reveal(el)};el.src=image;let i=0;if(config.backgroundType==='slideshow'&&images.length>1)slideTimer=window.setInterval(()=>{if(!earlyIntro.isConnected){clearInterval(slideTimer);return}const next=new Image();next.onload=()=>{el.src=next.src};next.src=images[++i%images.length]},Math.max(1,Number(config.slideshowIntervalSeconds)||2)*1000)}
      else if(config.solidGradient){earlyIntro.classList.add('spotera-custom-intro');backdrop.replaceChildren();(backdrop as HTMLElement).style.background=`linear-gradient(135deg,${config.solidGradient.from},${config.solidGradient.via},${config.solidGradient.to})`;}
    }
@@ -51,6 +53,8 @@ if(introVisible){
    earlyIntro.style.setProperty('--story-duration',duration+'s');clearTimeout(introTimer);introTimer=window.setTimeout(()=>{clearInterval(slideTimer);gate.minimumElapsed()},Math.max(0,duration*1000-(Date.now()-started)));
  };
  introTimer=window.setTimeout(()=>gate.minimumElapsed(),reduced?0:2200);
+ // Retain the original artwork on first paint; the browser can enhance it with motion after it loads.
+ if(!reduced&&!(navigator as Navigator & {connection?:{saveData?:boolean}}).connection?.saveData)apply({enabled:true,backgroundType:'video',videoUrl:originalIntroVideo,durationSeconds:2.2,videoLoop:false} as IntroAnimationConfig);
  // A slow network never delays the default intro. Only publicly published settings are cached.
  try{apply(JSON.parse(localStorage.getItem('spotera_public_intro')||'null'))}catch{}
  void fetch('/api/intro-config',{cache:'no-store'}).then(r=>r.ok?r.json():null).then(d=>{if(!d?.success)return;try{localStorage.setItem('spotera_public_intro',JSON.stringify(d.intro))}catch{}if(Date.now()-started<1800)apply(d.intro)}).catch(()=>{});

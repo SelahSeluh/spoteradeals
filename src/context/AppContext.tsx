@@ -1651,14 +1651,15 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     const newBiz: Business = {
       ...bizData,
       id: `biz_${Date.now()}`,
-      rating: 5.0,
-      reviewCount: 1,
+      rating: 0,
+      reviewCount: 0,
     };
     setBusinesses((prev) => [newBiz, ...prev]);
   };
 
   const editBusiness = (updatedBiz: Business) => {
     setBusinesses((prev) => prev.map((b) => (b.id === updatedBiz.id ? updatedBiz : b)));
+    setDeals(prev=>prev.map(d=>d.businessId===updatedBiz.id?{...d,businessName:updatedBiz.name}:d));
   };
 
   const deleteBusiness = (id: string) => {
@@ -1675,8 +1676,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     const newDeal: Deal = {
       ...dealData,
       id: `deal_${Date.now()}`,
-      rating: 5.0,
-      reviewCount: 1,
+      rating: 0,
+      reviewCount: 0,
     };
     setDeals((prev) => [newDeal, ...prev]);
   };
