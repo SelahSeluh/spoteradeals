@@ -3,12 +3,13 @@ import {MediaUploadField} from './admin/MediaUploadField';
 import React,{useState,useEffect,useCallback} from 'react';
 import {useApp} from '../context/AppContext';
 import {VendorQrScanner} from './VendorQrScanner';
+import {SalesTrend} from './admin/SalesTrend';
 import {safeMediaUrl} from '../utils/postcardSlides';
 export function BusinessOperations({admin=false}:{admin?:boolean}){
  const {businesses,editBusiness,setSelectedDealId}=useApp();
  const [data,setData]=useState<any>(null),[error,setError]=useState(''),[busy,setBusy]=useState(false),[scanner,setScanner]=useState(false);
  const [businessId,setBusinessId]=useState(''),[email,setEmail]=useState(''),[password,setPassword]=useState(''),[notice,setNotice]=useState('');
- const load=useCallback(async()=>{try{const response=await fetch(admin?'/api/admin/overview':'/api/partner/overview');const result=await response.json();if(!response.ok)throw new Error(result.message||'Sign in to view business activity.');setData(result);setError('')}catch(e){setError(e instanceof Error?e.message:'Unable to load activity.')}},[admin]);
+ const load=useCallback(async()=>{try{const response=await fetch(admin?'/api/admin/overview':'/api/partner/overview');const result=await response.json();if(!response.ok)throw new Error(result.message||'Sign in to view business activity.');setData(result);setError('')}catch(e){setData(null);setError(e instanceof Error?e.message:'Unable to load activity.')}},[admin]);
  useEffect(()=>{void load();const timer=setInterval(()=>{if(!document.hidden)void load()},30000);return()=>clearInterval(timer)},[load]);
  const bookings:any[]=data?.bookings||[];const net=bookings.filter(b=>b.status!=='cancelled'&&['paid','paid_points'].includes(b.paymentStatus)).reduce((sum,b)=>sum+b.totalPrice,0),redeemed=bookings.filter(b=>b.status==='redeemed');
  async function createAccount(e:React.FormEvent){e.preventDefault();setBusy(true);setNotice('');try{const response=await fetch('/api/admin/business-account',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email,password,businessId})});const result=await response.json();if(!response.ok)throw new Error(result.message);setNotice(`Business access saved for ${email}. Share the password securely. Sign in through the regular email sign-in screen.`);setPassword('');void load()}catch(e){setNotice(e instanceof Error?e.message:'Failed')}finally{setBusy(false)}}
@@ -19,6 +20,7 @@ export function BusinessOperations({admin=false}:{admin?:boolean}){
   <div className="flex flex-wrap items-center justify-between gap-3"><div><h2 className="text-xl font-bold">{admin?'Business accounts & live bookings':data?.business?.name||'Business dashboard'}</h2><p className="text-sm text-slate-600">{admin?'Manage venue access and view all reservations.':'Your bookings, guests and offer activity. Offer changes are managed by the administrator.'}</p></div><button onClick={()=>void load()} className="border rounded-lg px-4 py-2"><LocaleText value={"Refresh"}/></button></div>
   {error&&<p role="alert" className="text-red-700">{error}</p>}
   <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">{[['Bookings',bookings.length],['Guests booked',bookings.filter(b=>b.status!=='cancelled').reduce((sum,b)=>sum+b.childrenCount,0)],['Cancelled guests',bookings.filter(b=>b.status==='cancelled').reduce((sum,b)=>sum+b.childrenCount,0)],['Reservation value',`AED ${net.toFixed(2)}`]].map(([label,value])=><div key={label} className="rounded-xl bg-slate-50 p-3"><span className="text-xs text-slate-500">{label}</span><strong className="block text-lg">{value}</strong></div>)}</div>
+  {!admin&&data&&<SalesTrend bookings={bookings}/>}
   <p className="text-xs text-slate-600"><LocaleText value={"Redeemed:"}/>{redeemed.length}<LocaleText value={"· Redeemed offer value: AED"}/>{redeemed.reduce((sum,b)=>sum+b.totalPrice,0).toFixed(2)}<LocaleText value={". Verified paid booking value: AED"}/>{net.toFixed(2)}<LocaleText value={"(includes points payments). This is not a partner payout. Eligible cancellations credit refund points, not cash."}/></p>
   {notice&&<p role="status" className="text-sm text-blue-700">{notice}</p>}
   <button className="bg-blue-700 text-white rounded-xl px-4 py-3" onClick={()=>setScanner(!scanner)}>{scanner?'Close scanner':'Scan customer QR'}</button>

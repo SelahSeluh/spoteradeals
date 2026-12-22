@@ -2,7 +2,8 @@
 import {isLaunchLocation} from './utils/launchLocation';
 import {createStartupGate} from './utils/startupGate';
 import {designText} from './lib/findNextCopy';
-import type {Language} from './types';
+import {safeMediaUrl} from './utils/postcardSlides';
+import type {IntroAnimationConfig,Language} from './types';
 const earlyIntro = document.getElementById('spotera-early-intro');
 const appModule = import('./bootstrap');
 let introSeen = false;
@@ -25,8 +26,37 @@ const skip=document.getElementById('spotera-early-skip') as HTMLButtonElement|nu
 if(earlyIntro)earlyIntro.dir=language==='ar'||language==='ur'?'rtl':'ltr';
 const gate=createStartupGate(()=>{if(introVisible){try{sessionStorage.setItem('spotera_intro_seen','true')}catch{}}earlyIntro?.remove();staticLoader?.remove();document.documentElement.removeAttribute('data-spotera-launch');if(root)root.inert=false;document.querySelector('meta[name="theme-color"]')?.setAttribute('content','#ffffff');},introVisible);
 const reduced=window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-if(introVisible)window.setTimeout(()=>gate.minimumElapsed(),reduced?0:2200);
+let introTimer=0,slideTimer=0,skipped=false;
+if(introVisible){
+ const started=Date.now();
+ const apply=(config:IntroAnimationConfig|null)=>{
+   if(!earlyIntro?.isConnected||skipped||!config||reduced)return;
+   if(config.enabled===false){clearTimeout(introTimer);gate.minimumElapsed();return}
+   const backdrop=earlyIntro.querySelector('.story-backdrop');
+   const images=(config.slideshowImages||[]).map(safeMediaUrl).filter((v):v is string=>!!v);
+   const video=config.backgroundType==='video'?safeMediaUrl(config.videoUrl):undefined;
+   const image=config.backgroundType==='image'?safeMediaUrl(config.backgroundImageUrl):config.backgroundType==='slideshow'?images[0]:undefined;
+   clearInterval(slideTimer);
+   if(backdrop&&(video||image&&image!=='/find-your-next/map-4k.webp'||config.backgroundType==='solid')){
+     earlyIntro.classList.add('spotera-custom-intro');
+     backdrop.replaceChildren();
+     if(video){const el=document.createElement('video');el.src=video;el.autoplay=true;el.muted=true;el.playsInline=true;el.loop=!!config.videoLoop;backdrop.append(el)}
+     else if(image){const el=document.createElement('img');el.src=image;el.alt='';backdrop.append(el);let i=0;if(config.backgroundType==='slideshow'&&images.length>1)slideTimer=window.setInterval(()=>{if(!earlyIntro.isConnected){clearInterval(slideTimer);return}el.src=images[++i%images.length]},Math.max(1,Number(config.slideshowIntervalSeconds)||2)*1000)}
+     else if(config.solidGradient)(backdrop as HTMLElement).style.background=`linear-gradient(135deg,${config.solidGradient.from},${config.solidGradient.via},${config.solidGradient.to})`;
+   }
+   const logo=safeMediaUrl(config.logoUrl);const logoEl=earlyIntro.querySelector<HTMLImageElement>('.story-logo');if(logo&&logoEl&&logo!=='/spoteradeals-logo.png')logoEl.src=logo;
+   const text=language==='ar'?config.textAr||config.text:language==='fr'?config.textFr||config.text:language==='ru'?config.textRu||config.text:config.text;
+   if(text&&config.text!=='More fun, more together.'){const copy=earlyIntro.querySelector('.story-copy');if(copy){const p=document.createElement('p');p.textContent=text;copy.replaceChildren(p)}}
+   const duration=Math.max(2.2,Math.min(10,Number(config.durationSeconds)||2.2));
+   earlyIntro.style.setProperty('--story-duration',duration+'s');clearTimeout(introTimer);introTimer=window.setTimeout(()=>{clearInterval(slideTimer);gate.minimumElapsed()},Math.max(0,duration*1000-(Date.now()-started)));
+ };
+ introTimer=window.setTimeout(()=>gate.minimumElapsed(),reduced?0:2200);
+ // A slow network never delays the default intro. Only publicly published settings are cached.
+ try{apply(JSON.parse(localStorage.getItem('spotera_public_intro')||'null'))}catch{}
+ void fetch('/api/intro-config',{cache:'no-store'}).then(r=>r.ok?r.json():null).then(d=>{if(!d?.success)return;try{localStorage.setItem('spotera_public_intro',JSON.stringify(d.intro))}catch{}if(Date.now()-started<1800)apply(d.intro)}).catch(()=>{});
+}
 skip?.addEventListener('click',()=>{
+  skipped=true;clearTimeout(introTimer);clearInterval(slideTimer);
   skip.disabled=true;
   skip.textContent=designText(language,'wait');
   gate.skip();

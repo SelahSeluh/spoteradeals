@@ -1,3 +1,4 @@
+import {createSnapshot,listSnapshots,restoreContent,validSnapshotId} from '../src/server/recovery.js';
 import {parsePlan,budgetMatches} from '../src/lib/familyPlanner.js';
 import {createFamilyRequest,viewFamilyRequests,submitFamilyQuote,finishFamilyRequest} from '../src/server/familyRequests.js';
 import {parseFamilyProfile} from '../src/lib/familyProfile.js';
@@ -213,6 +214,7 @@ export default async function handler(req:Request,res:ServerResponse){
       const file=await get(`media/${name}`,{access:'private'});if(!file||file.statusCode!==200)return send(404,{error:'NOT_FOUND'});
       res.setHeader('Content-Type',file.blob.contentType);res.setHeader('Cache-Control','public, max-age=3600');res.end(Buffer.from(await new Response(file.stream).arrayBuffer()));return;
     }
+    if(path==='/api/intro-config'&&req.method==='GET'){const {data}=await readPublished();return send(200,{success:true,intro:data.intro||null});}
     if(path==='/api/app-config'&&req.method==='GET'){
       if(!process.env.BLOB_READ_WRITE_TOKEN)return send(503,{success:false,error:'CONTENT_STORE_UNAVAILABLE'});
       const {data}=await readPublished();
@@ -221,6 +223,27 @@ export default async function handler(req:Request,res:ServerResponse){
     }
     if(path.startsWith('/api/admin/')){
       if(!owner)return send(401,{error:'AUTHENTICATION_REQUIRED'});
+      if(path==='/api/admin/backups'&&req.method==='GET')return send(200,{success:true,backups:await listSnapshots()});
+      if(path==='/api/admin/backups/create'&&req.method==='POST'){
+        const input=await body(req,4096);const snapshot=await createSnapshot(String(input.description||'Manual backup'));return send(201,{success:true,snapshot});
+      }
+      if(path==='/api/admin/backups/restore'&&req.method==='POST'){
+        const input=await body(req,4096);if(!validSnapshotId(input.backupId)||input.confirm!=='RESTORE CONTENT')return send(400,{message:'Confirm content rollback.'});
+        await restoreContent(input.backupId);return send(200,{success:true,message:'Website content restored. Live transactions and accounts have not changed.'});
+      }
+      if(path==='/api/admin/security-check'&&req.method==='GET'){
+        const {data}=await readCommerce();await readPublished();
+        return send(200,{success:true,checks:[
+          {label:'Owner authentication and private storage',ok:configured},
+          {label:'Active business accounts assigned to a venue',ok:data.users.filter(u=>u.role==='PARTNER'&&!u.disabled).every(u=>!!u.businessId)},
+          {label:'Unpaid reservations cannot have active QR codes',ok:data.bookings.every(b=>['paid','paid_points'].includes(b.paymentStatus)||!b.bookingCode)},
+          {label:'Payment provider configured',ok:paymentsConfigured()},
+        ]});
+      }
+      if(path==='/api/admin/account-access'&&req.method==='POST'){
+        const input=await body(req,4096);if(typeof input.disabled!=='boolean')return send(400,{message:'Choose an access state.'});
+        await transact(state=>{const account=state.users.find(u=>u.id===input.id);if(!account)throw new CommerceError(404,'Account not found.');account.disabled=input.disabled;state.auditLogs.unshift({id:randomUUID(),action:input.disabled?'ACCOUNT_DISABLED':'ACCOUNT_ENABLED',actorId:'spotera-owner',at:new Date().toISOString()});return true});return send(200,{success:true});
+      }
       if(path==='/api/admin/users'&&req.method==='GET'){
         const state=(await readCommerce()).data;
         return send(200,{success:true,roleManagement:false,users:[user(),...state.users.map(a=>publicAccount(a))]});

@@ -294,3 +294,22 @@
 @media(prefers-reduced-motion:reduce) {
   .spotera-admin-app *, .spotera-admin-app *::before, .spotera-admin-app *::after {scroll-behavior:auto!important;animation-duration:.01ms!important;transition-duration:.01ms!important}
 }
+
+/* Focused admin workspace, sharing Spotera's blue and orange identity. */
+.spotera-admin-app .fn-admin-layout{padding:24px clamp(12px,3vw,40px)!important;max-width:1320px!important;margin:auto}
+.spotera-workspace-header,.spotera-sales-head{display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap}
+.spotera-workspace-header h1{font-size:clamp(24px,4vw,34px);color:#123c82;margin-top:12px}
+.spotera-workspace-actions{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.spotera-workspace-actions button,.spotera-preview-banner button,.spotera-workspace-nav select,.spotera-sales-head select{background:white;border:1px solid #cbd9e9;color:#123c82;border-radius:10px;padding:10px 13px;min-height:44px;font-weight:700}
+.spotera-workspace-actions .spotera-signout{background:#123c82;color:white}
+.spotera-workspace-nav{display:grid;grid-template-columns:repeat(auto-fit,minmax(155px,1fr));gap:10px;background:#f3f8ff;padding:16px;border:1px solid #d9e6f5;border-radius:16px}
+.spotera-workspace-nav label{display:grid;gap:5px;font-size:13px;font-weight:700;color:#123c82;min-width:0}
+.spotera-workspace-nav select{width:100%;font-size:14px;font-weight:600}
+.spotera-publish-status{font-size:12px;color:#536982}
+.spotera-preview-banner{background:#123c82;color:white;padding:10px 16px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.spotera-preview-banner strong{margin-inline-end:auto}
+.spotera-sales-panel{background:white;border:1px solid #d9e6f5;border-radius:18px;padding:20px;color:#123c82}
+.spotera-sales-head h2{font-size:22px;font-weight:800}.spotera-sales-head p{font-size:13px;color:#536982}
+.spotera-sales-total{font-size:30px;font-weight:800;margin-block:15px}.spotera-sales-total small{font-size:13px;display:block;color:#536982}
+.spotera-sales-bars{display:flex;gap:clamp(2px,1vw,12px);height:140px;margin-bottom:6px;border-bottom:1px solid #d9e6f5}.spotera-sales-bars div{display:flex;align-items:end;flex:1;min-width:0}.spotera-sales-bars i{display:block;background:#1665b7;width:100%;border-radius:5px 5px 0 0}
+@media(max-width:600px){.spotera-workspace-nav{grid-template-columns:repeat(2,minmax(0,1fr));padding:10px}.spotera-workspace-actions{width:100%}.spotera-workspace-actions button{flex:1}.spotera-sales-panel{padding:14px}}

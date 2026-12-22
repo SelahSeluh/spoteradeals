@@ -58,6 +58,8 @@ import { AdminAuditLogsManager } from '../components/admin/AdminAuditLogsManager
 import { AdminRbacManager } from '../components/admin/AdminRbacManager';
 import { AdminHolidaysManager } from '../components/admin/AdminHolidaysManager';
 import { AdminLoyaltyManager } from '../components/admin/AdminLoyaltyManager';
+import { AccessManager, SecurityCheck } from '../components/admin/AccessManager';
+import { SalesTrend } from '../components/admin/SalesTrend';
 import { Database, UserCog } from 'lucide-react';
 
 export const AdminDashboard: React.FC = () => {
@@ -83,7 +85,8 @@ export const AdminDashboard: React.FC = () => {
     adminLoginWithCreds,
     setupAdminAccount,
     changeAdminPassword,
-    adminLogout,
+    logout,
+    setActiveView,
     cmsSaveStatus,
     retryCmsSave,
     homepageConfig,
@@ -141,7 +144,7 @@ export const AdminDashboard: React.FC = () => {
     | 'backups'
     | 'audit-logs'
     | 'rbac'
-  >('bookings');
+  >('analytics');
   const [replyInputMap, setReplyInputMap] = useState<Record<string, string>>({});
 
   // Homepage CMS State
@@ -300,199 +303,12 @@ export const AdminDashboard: React.FC = () => {
 
   return (
     <div className="fn-admin-layout max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8">
-      <div role="status" className="rounded-lg border bg-white p-3 text-sm">{cmsSaveStatus} <button type="button" className="underline ml-2" onClick={retryCmsSave}><LocaleText value={"Retry publishing"}/></button></div>
+      <header className="spotera-workspace-header"><div><PaperWordmark/><h1>Admin workspace</h1></div><div className="spotera-workspace-actions"><LanguagePicker/><button type="button" onClick={()=>setActiveView('home')}>View homepage</button><button type="button" onClick={()=>setShowSettingsModal(true)}>Password</button><button className="spotera-signout" type="button" onClick={logout}>Sign out</button></div></header>
+      <nav className="spotera-workspace-nav" aria-label="Admin navigation">
+        {([{label:'Overview',items:[['analytics','Sales overview'],['bookings','Bookings'],['coupons','QR scanner']]},{label:'Marketplace',items:[['businesses','Businesses'],['deals','Deals'],['categories','Categories'],['locations','Locations'],['users','Customers & accounts'],['reviews','Reviews']]},{label:'Website',items:[['homepage','Homepage'],['hero','Hero & banners'],['sections','Homepage sections'],['intro','Intro animation'],['branding','Branding'],['media','Media library'],['footer','Footer']]},{label:'Customer care',items:[['support','Support'],['referrals','Referrals'],['holidays','Holidays'],['loyalty','Loyalty & VIP']]},{label:'Settings & security',items:[['backups','Backups & recovery'],['audit-logs','Security & audit'],['rbac','Access permissions']]}] as const).map(group=><label key={group.label}><span>{group.label}</span><select value={group.items.some((item:readonly [string,string])=>item[0]===activeTab)?activeTab:''} onChange={e=>{if(e.target.value)setActiveTab(e.target.value as typeof activeTab)}}><option value="">Choose section</option>{group.items.map(([id,label])=><option key={id} value={id}>{label}</option>)}</select></label>)}
+      </nav>
+      <div role="status" className="spotera-publish-status">{cmsSaveStatus} {/failed|unavailable/i.test(cmsSaveStatus)&&<button type="button" onClick={retryCmsSave}>Retry publishing</button>}</div>
       {activeTab==='businesses'&&<BusinessOperations admin/>}
-      <header className="fn-admin-header"><div><PaperWordmark/><h1>{d('admin')}</h1><p>{d('partner')}<LocaleText value={"· SpoteraDeals"}/></p></div><LanguagePicker/></header>
-      {/* Tabs */}
-      <div className="fn-admin-sidebar flex items-center gap-2 overflow-x-auto pb-2 border-b border-slate-200 no-scrollbar">
-        {/* CMS & Content Section */}
-        <button
-          onClick={() => setActiveTab('hero')}
-          className={`px-4 py-2.5 rounded-2xl text-xs font-bold flex items-center gap-2 transition-all shrink-0 cursor-pointer ${
-            activeTab === 'hero' ? 'bg-slate-900 text-white shadow-md' : 'bg-white text-slate-700 hover:bg-slate-100'
-          }`}
-        >
-          <Sparkles className="w-4 h-4 text-amber-400" /><LocaleText value={"Hero & Skyline"}/></button>
-
-        <button
-          onClick={() => setActiveTab('sections')}
-          className={`px-4 py-2.5 rounded-2xl text-xs font-bold flex items-center gap-2 transition-all shrink-0 cursor-pointer ${
-            activeTab === 'sections' ? 'bg-slate-900 text-white shadow-md' : 'bg-white text-slate-700 hover:bg-slate-100'
-          }`}
-        >
-          <LayoutList className="w-4 h-4 text-blue-400" /><LocaleText value={"Homepage Sections"}/></button>
-
-        <button
-          onClick={() => setActiveTab('deals')}
-          className={`px-4 py-2.5 rounded-2xl text-xs font-bold flex items-center gap-2 transition-all shrink-0 cursor-pointer ${
-            activeTab === 'deals' ? 'bg-slate-900 text-white shadow-md' : 'bg-white text-slate-700 hover:bg-slate-100'
-          }`}
-        >
-          <Tag className="w-4 h-4 text-[#0D9CFD]" /><LocaleText value={"Deals & Passes ("}/>{deals.length})
-        </button>
-
-        <button
-          onClick={() => setActiveTab('categories')}
-          className={`px-4 py-2.5 rounded-2xl text-xs font-bold flex items-center gap-2 transition-all shrink-0 cursor-pointer ${
-            activeTab === 'categories' ? 'bg-slate-900 text-white shadow-md' : 'bg-white text-slate-700 hover:bg-slate-100'
-          }`}
-        >
-          <Filter className="w-4 h-4 text-indigo-400" /><LocaleText value={"Categories"}/></button>
-
-        <button
-          onClick={() => setActiveTab('locations')}
-          className={`px-4 py-2.5 rounded-2xl text-xs font-bold flex items-center gap-2 transition-all shrink-0 cursor-pointer ${
-            activeTab === 'locations' ? 'bg-slate-900 text-white shadow-md' : 'bg-white text-slate-700 hover:bg-slate-100'
-          }`}
-        >
-          <MapPin className="w-4 h-4 text-[#FD9302]" /><LocaleText value={"UAE Locations"}/></button>
-
-        <button
-          onClick={() => setActiveTab('media')}
-          className={`px-4 py-2.5 rounded-2xl text-xs font-bold flex items-center gap-2 transition-all shrink-0 cursor-pointer ${
-            activeTab === 'media' ? 'bg-slate-900 text-white shadow-md' : 'bg-white text-slate-700 hover:bg-slate-100'
-          }`}
-        >
-          <Globe className="w-4 h-4 text-emerald-400" /><LocaleText value={"Media Library"}/></button>
-
-        <button
-          onClick={() => setActiveTab('branding')}
-          className={`px-4 py-2.5 rounded-2xl text-xs font-bold flex items-center gap-2 transition-all shrink-0 cursor-pointer ${
-            activeTab === 'branding' ? 'bg-slate-900 text-white shadow-md' : 'bg-white text-slate-700 hover:bg-slate-100'
-          }`}
-        >
-          <Building2 className="w-4 h-4 text-amber-400" /><LocaleText value={"Site Branding"}/></button>
-
-        <button
-          onClick={() => setActiveTab('intro')}
-          className={`px-4 py-2.5 rounded-2xl text-xs font-bold flex items-center gap-2 transition-all shrink-0 cursor-pointer ${
-            activeTab === 'intro' ? 'bg-slate-900 text-white shadow-md' : 'bg-white text-slate-700 hover:bg-slate-100'
-          }`}
-        >
-          <Sparkles className="w-4 h-4 text-[#FD9302]" /><LocaleText value={"Intro Animation"}/></button>
-
-        {/* Operations & Bookings */}
-        <button
-          onClick={() => setActiveTab('bookings')}
-          className={`px-4 py-2.5 rounded-2xl text-xs font-bold flex items-center gap-2 transition-all shrink-0 cursor-pointer ${
-            activeTab === 'bookings' ? 'bg-slate-900 text-white shadow-md' : 'bg-white text-slate-700 hover:bg-slate-100'
-          }`}
-        >
-          <CalendarCheck className="w-4 h-4 text-emerald-400" /><LocaleText value={"Bookings ("}/>{bookings.length})
-        </button>
-
-        <button
-          onClick={() => setActiveTab('analytics')}
-          className={`px-4 py-2.5 rounded-2xl text-xs font-bold flex items-center gap-2 transition-all shrink-0 cursor-pointer ${
-            activeTab === 'analytics' ? 'bg-slate-900 text-white shadow-md' : 'bg-white text-slate-700 hover:bg-slate-100'
-          }`}
-        >
-          <BarChart3 className="w-4 h-4 text-cyan-400" /><LocaleText value={"Analytics"}/></button>
-
-        <button
-          onClick={() => setActiveTab('businesses')}
-          className={`px-4 py-2.5 rounded-2xl text-xs font-bold flex items-center gap-2 transition-all shrink-0 cursor-pointer ${
-            activeTab === 'businesses' ? 'bg-slate-900 text-white shadow-md' : 'bg-white text-slate-700 hover:bg-slate-100'
-          }`}
-        >
-          <Building2 className="w-4 h-4 text-blue-400" /><LocaleText value={"Businesses ("}/>{businesses.length})
-        </button>
-
-        <button
-          onClick={() => setActiveTab('coupons')}
-          className={`px-4 py-2.5 rounded-2xl text-xs font-bold flex items-center gap-2 transition-all shrink-0 cursor-pointer ${
-            activeTab === 'coupons' ? 'bg-slate-900 text-white shadow-md' : 'bg-white text-slate-700 hover:bg-slate-100'
-          }`}
-        >
-          <QrCode className="w-4 h-4 text-emerald-400" /><LocaleText value={"Scanner & Codes"}/></button>
-
-        <button
-          onClick={() => setActiveTab('users')}
-          className={`px-4 py-2.5 rounded-2xl text-xs font-bold flex items-center gap-2 transition-all shrink-0 cursor-pointer ${
-            activeTab === 'users' ? 'bg-slate-900 text-white shadow-md' : 'bg-white text-slate-700 hover:bg-slate-100'
-          }`}
-        >
-          <Users className="w-4 h-4 text-indigo-400" /><LocaleText value={"Users"}/></button>
-
-        <button
-          onClick={() => setActiveTab('reviews')}
-          className={`px-4 py-2.5 rounded-2xl text-xs font-bold flex items-center gap-2 transition-all shrink-0 cursor-pointer ${
-            activeTab === 'reviews' ? 'bg-slate-900 text-white shadow-md' : 'bg-white text-slate-700 hover:bg-slate-100'
-          }`}
-        >
-          <Star className="w-4 h-4 text-amber-400" /><LocaleText value={"Reviews ("}/>{reviews.length})
-        </button>
-
-        <button
-          onClick={() => setActiveTab('footer')}
-          className={`px-4 py-2.5 rounded-2xl text-xs font-bold flex items-center gap-2 transition-all shrink-0 cursor-pointer ${
-            activeTab === 'footer' ? 'bg-slate-900 text-white shadow-md' : 'bg-white text-slate-700 hover:bg-slate-100'
-          }`}
-        >
-          <Globe className="w-4 h-4 text-cyan-400" /><LocaleText value={"Footer"}/></button>
-
-        <button
-          onClick={() => setActiveTab('support')}
-          className={`px-4 py-2.5 rounded-2xl text-xs font-bold flex items-center gap-2 transition-all shrink-0 relative cursor-pointer ${
-            activeTab === 'support' ? 'bg-slate-900 text-white shadow-md' : 'bg-white text-slate-700 hover:bg-slate-100'
-          }`}
-        >
-          <Mail className="w-4 h-4 text-emerald-400" /><LocaleText value={"Support Desk ("}/>{supportMessages.length})
-          {supportMessages.some((m) => m.status === 'pending') && (
-            <span className="w-2 h-2 rounded-full bg-rose-500" />
-          )}
-        </button>
-
-        <button
-          onClick={() => setActiveTab('referrals')}
-          className={`px-4 py-2.5 rounded-2xl text-xs font-bold flex items-center gap-2 transition-all shrink-0 cursor-pointer ${
-            activeTab === 'referrals' ? 'bg-slate-900 text-white shadow-md' : 'bg-white text-slate-700 hover:bg-slate-100'
-          }`}
-        >
-          <Sparkles className="w-4 h-4 text-amber-400" /><LocaleText value={"Referrals"}/></button>
-
-        <button
-          onClick={() => setActiveTab('holidays')}
-          className={`px-4 py-2.5 rounded-2xl text-xs font-bold flex items-center gap-2 transition-all shrink-0 cursor-pointer ${
-            activeTab === 'holidays' ? 'bg-slate-900 text-white shadow-md' : 'bg-white text-slate-700 hover:bg-slate-100'
-          }`}
-        >
-          <CalendarCheck className="w-4 h-4 text-emerald-400" /><LocaleText value={"UAE Holidays ("}/>{holidays.length})
-        </button>
-
-        <button
-          onClick={() => setActiveTab('loyalty')}
-          className={`px-4 py-2.5 rounded-2xl text-xs font-bold flex items-center gap-2 transition-all shrink-0 cursor-pointer ${
-            activeTab === 'loyalty' ? 'bg-slate-900 text-white shadow-md' : 'bg-white text-slate-700 hover:bg-slate-100'
-          }`}
-        >
-          <Trophy className="w-4 h-4 text-amber-400" /><LocaleText value={"Loyalty & VIP Points"}/></button>
-
-        <button
-          onClick={() => setActiveTab('backups')}
-          className={`px-4 py-2.5 rounded-2xl text-xs font-bold flex items-center gap-2 transition-all shrink-0 cursor-pointer ${
-            activeTab === 'backups' ? 'bg-slate-900 text-white shadow-md' : 'bg-white text-slate-700 hover:bg-slate-100'
-          }`}
-        >
-          <Database className="w-4 h-4 text-[#0D9CFD]" /><LocaleText value={"Backups & Recovery"}/></button>
-
-        <button
-          onClick={() => setActiveTab('audit-logs')}
-          className={`px-4 py-2.5 rounded-2xl text-xs font-bold flex items-center gap-2 transition-all shrink-0 cursor-pointer ${
-            activeTab === 'audit-logs' ? 'bg-slate-900 text-white shadow-md' : 'bg-white text-slate-700 hover:bg-slate-100'
-          }`}
-        >
-          <ShieldAlert className="w-4 h-4 text-emerald-400" /><LocaleText value={"Security & Audits"}/></button>
-
-        <button
-          onClick={() => setActiveTab('rbac')}
-          className={`px-4 py-2.5 rounded-2xl text-xs font-bold flex items-center gap-2 transition-all shrink-0 cursor-pointer ${
-            activeTab === 'rbac' ? 'bg-slate-900 text-white shadow-md' : 'bg-white text-slate-700 hover:bg-slate-100'
-          }`}
-        >
-          <UserCog className="w-4 h-4 text-purple-400" /><LocaleText value={"RBAC Permissions"}/></button>
-      </div>
-
       {/* TAB: Bookings & Redemptions Ledger */}
       {activeTab === 'bookings' && (
         <div className="space-y-6">
@@ -666,11 +482,12 @@ export const AdminDashboard: React.FC = () => {
         </div>
       )}
 
-      {activeTab === 'users' && <AdminRbacManager sessionToken={sessionToken} currentAdminEmail={adminEmail} />}
+      {activeTab === 'users' && <AccessManager/>}
 
       {/* TAB: Analytics Dashboard */}
       {activeTab === 'analytics' && (
         <div className="space-y-8">
+          <SalesTrend bookings={bookings}/>
           {/* Key Metric Cards */}
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
             <div className="bg-white p-6 rounded-3xl border border-slate-100 shadow-sm space-y-2">
@@ -1977,20 +1794,14 @@ export const AdminDashboard: React.FC = () => {
 
       {/* TAB: Security Audit Logs */}
       {activeTab === 'audit-logs' && (
-        <AdminAuditLogsManager
+        <> <SecurityCheck/><AdminAuditLogsManager
           sessionToken={sessionToken}
           adminSubRole={adminSubRole}
-        />
+        /></>
       )}
 
       {/* TAB: RBAC Team Management */}
-      {activeTab === 'rbac' && (
-        <AdminRbacManager
-          sessionToken={sessionToken}
-          currentAdminEmail={adminEmail}
-          currentAdminSubRole={adminSubRole}
-        />
-      )}
+      {activeTab === 'rbac' && <AccessManager/>}
 
       {/* Admin Password Settings Modal */}
       {showSettingsModal && (
