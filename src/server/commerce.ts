@@ -7,7 +7,7 @@ import {isOfferAvailable} from '../utils/offerAvailability.js';
 import type {Booking,FamilyProfile} from '../types.js';
 export type StoredBooking=Booking & {businessId?:string;amountMinor:number;currency:string;refundPolicyVersion:string;refundPolicyAcceptedAt:string;checkoutSessionId?:string};
 export type Account={id:string;email:string;name:string;role:'CUSTOMER'|'PARTNER';businessId?:string;hash:string;phone?:string;disabled?:boolean;refundPoints?:number;familyProfile?:FamilyProfile};
-export type Commerce={users:Account[];bookings:any[];auditLogs:any[];pointsLedger?:any[];familyRequests?:FamilyRequest[];familyQuotes?:FamilyQuote[]};
+export type Commerce={partnerTickets?:import("./partnerSupport.js").PartnerTicket[];users:Account[];bookings:any[];auditLogs:any[];pointsLedger?:any[];familyRequests?:FamilyRequest[];familyQuotes?:FamilyQuote[]};
 export const emptyCommerce=():Commerce=>({users:[],bookings:[],auditLogs:[]});
 export function publicAccount(account:Account,includeFamily=false){const {hash,familyProfile,...safe}=account;return {...safe,...(includeFamily?{familyProfile:familyProfile||null}:{}),membership:'Free'}}
 export async function readCommerce(){const current=await readStoredJson<Commerce>('operations/state.json',emptyCommerce);if(!Array.isArray(current.data.users)||!Array.isArray(current.data.bookings)||!Array.isArray(current.data.auditLogs))throw new Error('INVALID_COMMERCE_DATA');return current}

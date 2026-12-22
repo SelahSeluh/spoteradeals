@@ -274,6 +274,7 @@ export interface Business {
   description: string;
   images: string[];
   videoUrl?: string;
+  featuredDealIds?: string[];
   openingHours: string;
   phone: string;
   email: string;
