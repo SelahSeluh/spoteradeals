@@ -69,6 +69,8 @@ main[data-paper-page='about']>div>div:first-child,main[data-paper-page='privacy'
 .spotera-launch.spotera-custom-intro .story-content .story-copy p,.spotera-launch.spotera-custom-intro .story-brand h1{color:white!important;text-shadow:0 2px 8px #0008}
 .spotera-admin-app .fn-admin-layout{padding:24px clamp(12px,3vw,40px)!important;max-width:1320px!important}
 
+@media(max-width:767px){.paper-nav .fn-account{display:inline-flex!important;gap:5px!important;width:auto!important;min-height:44px!important;padding:6px 8px!important;background:#123c82!important;color:#fff!important;border-radius:10px!important}.paper-nav .fn-account span{display:inline!important;font-size:12px!important;color:#fff!important;white-space:nowrap}.paper-nav .fn-account svg{display:none!important}.paper-nav .wordmark-name{font-size:21px!important}.paper-nav .fn-menu-toggle{flex-shrink:0}.paper-nav .fn-saved{width:34px!important;min-width:34px!important}}
+.pp-auth .fn-auth-card .fn-primary{background:#123c82!important;color:#fff!important;min-height:48px!important;font-size:16px!important;font-weight:800!important}
 /* Launch passport — identical on static first paint and in the replay. */
 .spotera-launch.spotera-launch{position:fixed;inset:0;z-index:1000;box-sizing:border-box;min-height:0;container-type:size;isolation:isolate;overflow:hidden;display:grid;place-items:center;background:linear-gradient(180deg,#bce8ff 0%,#f6fbff 40%,#fff7e5 100%)!important;color:#15459c;font:700 16px/1.4 system-ui,sans-serif;padding:0}
 .spotera-launch:before,.spotera-launch:after{display:none!important}

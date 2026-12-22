@@ -26,23 +26,23 @@ const skip=document.getElementById('spotera-early-skip') as HTMLButtonElement|nu
 if(earlyIntro)earlyIntro.dir=language==='ar'||language==='ur'?'rtl':'ltr';
 const gate=createStartupGate(()=>{if(introVisible){try{sessionStorage.setItem('spotera_intro_seen','true')}catch{}}earlyIntro?.remove();staticLoader?.remove();document.documentElement.removeAttribute('data-spotera-launch');if(root)root.inert=false;document.querySelector('meta[name="theme-color"]')?.setAttribute('content','#ffffff');},introVisible);
 const reduced=window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-let introTimer=0,slideTimer=0,skipped=false;
+let introTimer=0,slideTimer=0,skipped=false,mediaRevision=0,appliedConfig='';
 if(introVisible){
  const started=Date.now();
  const apply=(config:IntroAnimationConfig|null)=>{
    if(!earlyIntro?.isConnected||skipped||!config||reduced)return;
+   const serialized=JSON.stringify(config);if(serialized===appliedConfig)return;appliedConfig=serialized;
    if(config.enabled===false){clearTimeout(introTimer);gate.minimumElapsed();return}
    const backdrop=earlyIntro.querySelector('.story-backdrop');
    const images=(config.slideshowImages||[]).map(safeMediaUrl).filter((v):v is string=>!!v);
    const video=config.backgroundType==='video'?safeMediaUrl(config.videoUrl):undefined;
    const image=config.backgroundType==='image'?safeMediaUrl(config.backgroundImageUrl):config.backgroundType==='slideshow'?images[0]:undefined;
-   clearInterval(slideTimer);
+   clearInterval(slideTimer);const revision=++mediaRevision;
    if(backdrop&&(video||image&&image!=='/find-your-next/map-4k.webp'||config.backgroundType==='solid')){
-     earlyIntro.classList.add('spotera-custom-intro');
-     backdrop.replaceChildren();
-     if(video){const el=document.createElement('video');el.src=video;el.autoplay=true;el.muted=true;el.playsInline=true;el.loop=!!config.videoLoop;backdrop.append(el)}
-     else if(image){const el=document.createElement('img');el.src=image;el.alt='';backdrop.append(el);let i=0;if(config.backgroundType==='slideshow'&&images.length>1)slideTimer=window.setInterval(()=>{if(!earlyIntro.isConnected){clearInterval(slideTimer);return}el.src=images[++i%images.length]},Math.max(1,Number(config.slideshowIntervalSeconds)||2)*1000)}
-     else if(config.solidGradient)(backdrop as HTMLElement).style.background=`linear-gradient(135deg,${config.solidGradient.from},${config.solidGradient.via},${config.solidGradient.to})`;
+     const reveal=(el:HTMLElement)=>{if(!earlyIntro.isConnected||skipped||revision!==mediaRevision)return;earlyIntro.classList.add('spotera-custom-intro');backdrop.replaceChildren(el)};
+     if(video){const el=document.createElement('video');el.autoplay=true;el.muted=true;el.playsInline=true;el.loop=!!config.videoLoop;el.preload='auto';el.poster='/find-your-next/map-1920.webp';el.addEventListener('loadeddata',()=>reveal(el),{once:true});el.src=video;el.load();void el.play().catch(()=>{})}
+     else if(image){const el=document.createElement('img');el.alt='';el.onload=()=>{reveal(el)};el.src=image;let i=0;if(config.backgroundType==='slideshow'&&images.length>1)slideTimer=window.setInterval(()=>{if(!earlyIntro.isConnected){clearInterval(slideTimer);return}const next=new Image();next.onload=()=>{el.src=next.src};next.src=images[++i%images.length]},Math.max(1,Number(config.slideshowIntervalSeconds)||2)*1000)}
+     else if(config.solidGradient){earlyIntro.classList.add('spotera-custom-intro');backdrop.replaceChildren();(backdrop as HTMLElement).style.background=`linear-gradient(135deg,${config.solidGradient.from},${config.solidGradient.via},${config.solidGradient.to})`;}
    }
    const logo=safeMediaUrl(config.logoUrl);const logoEl=earlyIntro.querySelector<HTMLImageElement>('.story-logo');if(logo&&logoEl&&logo!=='/spoteradeals-logo.png')logoEl.src=logo;
    const text=language==='ar'?config.textAr||config.text:language==='fr'?config.textFr||config.text:language==='ru'?config.textRu||config.text:config.text;

@@ -3,6 +3,8 @@ import {literalUi} from './literalUi';
 import type {Language} from '../types';
 // English source followed by Arabic, Russian, French, Urdu, Afrikaans, Chinese.
 export const customerRows = [
+  ["Business (optional)","المنشأة (اختياري)","Заведение (необязательно)","Établissement (facultatif)","کاروبار (اختیاری)","Besigheid (opsioneel)","商家（可选）"],
+  ["All matching businesses","جميع المنشآت المطابقة","Все подходящие заведения","Tous les établissements correspondants","تمام مماثل کاروبار","Alle passende besighede","所有匹配商家"],
   [
     "Plan within your budget",
     "خطط ضمن ميزانيتك",
