@@ -69,3 +69,22 @@ test('late verified payment after the booked UAE day credits once without a tick
  confirmPaidBooking(state,b.id,proof,now+86400000);confirmPaidBooking(state,b.id,proof,now+86400000);
  assert.equal(b.status,'cancelled');assert.equal(b.bookingCode,'');assert.equal(state.users[0].refundPoints,10000);
 });
+
+test('a stale displayed quote cannot create a pending booking', () => {
+  const state = emptyCommerce();
+  const admission = { ...deal, discountPrice: 215 };
+  assert.throws(
+    () => reserve(state, customer, admission, { ...input, childrenCount: 3, expectedAmountMinor: 21500 }, now),
+    /total has changed/,
+  );
+  assert.equal(state.bookings.length, 0);
+  assert.equal(state.auditLogs.length, 0);
+  for (const quantity of [1, 2, 3]) {
+    const quote = 21500 * quantity;
+    const booking = reserve(state, customer, admission, { ...input, childrenCount: quantity, expectedAmountMinor: quote }, now);
+    assert.equal(booking.amountMinor, quote);
+    assert.equal(booking.childrenCount, quantity);
+    assert.equal(booking.status, 'pending_payment');
+    assert.equal(booking.bookingCode, '');
+  }
+});

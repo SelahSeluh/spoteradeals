@@ -9,9 +9,10 @@ export function strongEtag(etag:string){return etag.replace(/^W\//,'')}
 export async function readPublished() {
   const current=await readStoredJson<Record<string,any>>('cms/published.json',()=>({}));
   if (Array.isArray(current.data.deals)) {
-    // Older catalog entries omitted the price mode for this single-child pass.
+    // These admission offers sell individual tickets, including the older catalog records.
     current.data.deals = current.data.deals.map(deal =>
-      deal.id === 'deal_kidzania_1' && deal.priceMode == null
+      (deal.id === 'deal_kidzania_1' && deal.priceMode == null) ||
+      (deal.id === 'deal_yas_waterworld_1' && deal.priceMode !== 'guest')
         ? { ...deal, priceMode: 'guest' }
         : deal
     );

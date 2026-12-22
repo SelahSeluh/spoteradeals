@@ -31,6 +31,7 @@ export function reserve(state:Commerce,actor:Account,deal:any,input:any,now=Date
  const id=randomUUID();
  const amountMinor=Math.round(deal.discountPrice*(deal.priceMode==='guest'?guests:1)*100);
  if(!Number.isSafeInteger(amountMinor)||amountMinor<200||amountMinor>10000000)throw new CommerceError(409,'This offer is not available for online payment.');
+ if(input.expectedAmountMinor!==undefined&&input.expectedAmountMinor!==amountMinor)throw new CommerceError(409,'The total has changed. Refresh the offer and review the price before checkout.');
  const booking:StoredBooking={id,dealId:deal.id,businessId:deal.businessId,dealTitle:deal.title,businessName:deal.businessName,userId:actor.id,userName:actor.name,userEmail:actor.email,userPhone:actor.phone||'',date:input.date,timeSlot:input.timeSlot,childrenCount:guests,packageSelected:deal.title,totalPrice:amountMinor/100,amountMinor,currency:'aed',status:'pending_payment',bookingCode:'',qrCodeData:'',createdAt:new Date(now).toISOString(),paymentStatus:'unpaid',refundPolicyVersion:'points-v1',refundPolicyAcceptedAt:new Date(now).toISOString()};
  state.bookings.unshift(booking);state.auditLogs.unshift({id:randomUUID(),action:'BOOKING_CREATED',actorId:actor.id,bookingId:id,at:booking.createdAt});return booking;
 }

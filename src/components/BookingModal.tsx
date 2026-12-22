@@ -1,3 +1,4 @@
+import {localizedAED, localizedNumber} from '../lib/customerLocale';
 import {PaymentAvailability} from './PaymentAvailability';
 import {LocaleText} from './LocaleText';
 import {bookingTimeSlots,validBookingSchedule,OPEN_HOURS_SLOT} from '../utils/bookingSchedule';
@@ -34,7 +35,7 @@ interface BookingModalProps {
 }
 
 export const BookingModal: React.FC<BookingModalProps> = ({ deal, onClose }) => {
-  const { user, createBooking, setActiveView, language } = useApp();
+  const { user, createBooking, setActiveView, language, t } = useApp();
   const { showToast } = useToast();
 
   const [step, setStep] = useState<'select' | 'review' | 'ticket'>('select');
@@ -43,7 +44,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({ deal, onClose }) => 
     return tomorrow.toISOString().split('T')[0];
   });
   const [timeSlot, setTimeSlot] = useState<string>(OPEN_HOURS_SLOT);
-  const [childrenCount, setChildrenCount] = useState<number>(Math.max(1,user.familyProfile?.childrenCount||2));
+  const [childrenCount, setChildrenCount] = useState<number>(1);
   const [selectedPkgIndex, setSelectedPkgIndex] = useState<number>(0);
 
   const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
@@ -114,7 +115,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({ deal, onClose }) => 
         timeSlot,
         childrenCount,
         currentPkg.name,
-        Math.round(totalPrice)
+        totalPrice
       );
 
       if(booking.status!=='confirmed')return;
@@ -277,28 +278,29 @@ export const BookingModal: React.FC<BookingModalProps> = ({ deal, onClose }) => 
             {/* Attendees Count */}
             <div className="space-y-1.5">
               <label className="text-xs font-bold text-slate-800 flex items-center gap-1.5">
-                <Users className="w-4 h-4 text-[#0C5CAB]" /><LocaleText value={"Number of Children / Guests"}/></label>
+                <Users className="w-4 h-4 text-[#0C5CAB]" /><LocaleText value="Quantity"/></label>
               <div className="flex items-center gap-4 bg-slate-50 p-3 rounded-2xl border border-slate-200">
                 <button
                   type="button"
-                  onClick={() => setChildrenCount(Math.max(1, childrenCount - 1))}
-                  className="w-10 h-10 rounded-xl bg-white border border-slate-300 font-bold text-slate-800 hover:bg-slate-100 text-base cursor-pointer flex items-center justify-center transition-colors"
+                  onClick={() => setChildrenCount(count => Math.max(1, count - 1))}
+                  disabled={childrenCount <= 1}
+                  className="w-11 h-11 rounded-xl bg-white border border-slate-300 disabled:opacity-40 font-bold text-slate-800 hover:bg-slate-100 text-base cursor-pointer flex items-center justify-center transition-colors"
                   aria-label="Decrease attendees"
                 >
                   -
                 </button>
                 <span className="font-black text-slate-900 text-sm min-w-[50px] text-center">
-                  {childrenCount} {childrenCount === 1 ? 'Guest' : 'Guests'}
+                  {localizedNumber(childrenCount, language)}
                 </span>
                 <button
                   type="button"
-                  onClick={() => setChildrenCount(childrenCount + 1)}
-                  className="w-10 h-10 rounded-xl bg-white border border-slate-300 font-bold text-slate-800 hover:bg-slate-100 text-base cursor-pointer flex items-center justify-center transition-colors"
+                  onClick={() => setChildrenCount(count => Math.min(6, count + 1))}
+                  disabled={childrenCount >= 6}
+                  className="w-11 h-11 rounded-xl bg-white border border-slate-300 disabled:opacity-40 font-bold text-slate-800 hover:bg-slate-100 text-base cursor-pointer flex items-center justify-center transition-colors"
                   aria-label="Increase attendees"
                 >
                   +
                 </button>
-                <span className="text-[11px] text-slate-500 ml-auto"><LocaleText value={"(Includes accompanying adult entry)"}/></span>
               </div>
             </div>
 
@@ -307,7 +309,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({ deal, onClose }) => 
               <div>
                 <span className="text-[10px] text-slate-400 block uppercase font-bold tracking-wider"><LocaleText value={"Estimated Total"}/></span>
                 <span className="text-xl font-black text-[#0C5CAB]">
-                  AED {Math.round(totalPrice)}
+                  {localizedAED(totalPrice, language)}
                 </span>
               </div>
 
@@ -352,11 +354,11 @@ export const BookingModal: React.FC<BookingModalProps> = ({ deal, onClose }) => 
               </div>
               <div className="flex justify-between border-b border-slate-200 pb-2">
                 <span className="text-slate-500"><LocaleText value={"Party Size"}/></span>
-                <span className="font-bold text-slate-800">{childrenCount}<LocaleText value={"Kids / Attendees"}/></span>
+                <span className="font-bold text-slate-800">{localizedNumber(childrenCount, language)}</span>
               </div>
               <div className="flex justify-between pt-1 font-bold">
-                <span className="text-slate-700"><LocaleText value={"Total Price Payable at Venue"}/></span>
-                <span className="text-[#0C5CAB] text-base font-black">AED {Math.round(totalPrice)}</span>
+                <span className="text-slate-700">{t('totalDue')}</span>
+                <span className="text-[#0C5CAB] text-base font-black">{localizedAED(totalPrice, language)}</span>
               </div>
             </div>
 
@@ -366,7 +368,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({ deal, onClose }) => 
               <div className="font-bold text-slate-900">{user.name || 'Spotera Member'}</div>
               <div className="text-slate-500 flex items-center justify-between text-[11px]">
                 <span>{user.email || 'Registered Member'}</span>
-                <span>{user.phone || '+971 50 123 4567'}</span>
+                <span>{user.phone || '—'}</span>
               </div>
             </div>
 
