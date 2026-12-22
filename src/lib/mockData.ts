@@ -36,7 +36,6 @@ export const initialBusinesses: Business[] = [
       'https://images.unsplash.com/photo-1566454544259-f4b94c96a464?auto=format&fit=crop&q=80&w=1000',
       'https://images.unsplash.com/photo-1543269865-cbf427effbad?auto=format&fit=crop&q=80&w=1000',
     ],
-    videoUrl: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ',
     openingHours: 'Mon - Sun: 10:00 AM - 10:00 PM',
     phone: '+971 4 448 5222',
     email: 'info@kidzania.ae',
