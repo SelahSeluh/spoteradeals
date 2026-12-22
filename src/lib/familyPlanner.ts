@@ -10,8 +10,8 @@ export function parsePlan(value:unknown):PlanInput|null{
  return {city:x.city as string,experience:x.experience as Experience,guests:x.guests,budget:x.budget};
 }
 export function categoryMatches(experience:Experience,category:string){
- if(experience==='Any family activity')return /kids|family|entertainment|attraction|waterpark|restaurant|cafe|café|dining|food|birthday|hotel|camp|workshop|travel|outdoor|play/i.test(category);
- if(experience==='Play & attractions')return /kids|family|entertainment|attraction|waterpark|camp|workshop|outdoor|play/i.test(category);
+ if(experience==='Any family activity')return /kids|family|entertainment|attraction|water\s*park|restaurant|cafe|café|dining|food|birthday|hotel|resort|staycation|camp|workshop|travel|outdoor|play/i.test(category);
+ if(experience==='Play & attractions')return /kids|family|entertainment|attraction|water\s*park|camp|workshop|outdoor|play/i.test(category);
  if(experience==='Dining & cafés')return /restaurant|cafe|café|dining|food/i.test(category);
  if(experience==='Birthday party')return /birthday|event|kids|family|entertainment|attraction|restaurant|cafe|food|play/i.test(category);
  return /hotel|staycation|travel|resort/i.test(category);

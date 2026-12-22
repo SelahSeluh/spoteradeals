@@ -118,6 +118,8 @@ export const AdminDashboard: React.FC = () => {
   const [passError, setPassError] = useState<string | null>(null);
   const [showSettingsModal, setShowSettingsModal] = useState(false);
   const [newPasswordInput, setNewPasswordInput] = useState('');
+  const [confirmNewPassword,setConfirmNewPassword]=useState('');
+  const [passwordBusy,setPasswordBusy]=useState(false);
   const [settingsNotice, setSettingsNotice] = useState<string | null>(null);
 
   const [activeTab, setActiveTab] = useState<
@@ -303,7 +305,7 @@ export const AdminDashboard: React.FC = () => {
 
   return (
     <div className="fn-admin-layout max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8">
-      <header className="spotera-workspace-header"><div><PaperWordmark/><h1>Admin workspace</h1></div><div className="spotera-workspace-actions"><LanguagePicker/><button type="button" onClick={()=>setActiveView('home')}>View homepage</button><button type="button" onClick={()=>setShowSettingsModal(true)}>Password</button><button className="spotera-signout" type="button" onClick={logout}>Sign out</button></div></header>
+      <header className="spotera-workspace-header"><div><PaperWordmark/><h1>Admin workspace</h1></div><div className="spotera-workspace-actions"><LanguagePicker/><button type="button" onClick={()=>setActiveView('home')}>View customer homepage</button><button type="button" onClick={()=>setActiveView('partners')}>View business portal</button><button type="button" onClick={()=>{setNewPasswordInput('');setConfirmNewPassword('');setSettingsNotice(null);setShowSettingsModal(true)}}>Account settings</button><button className="spotera-signout" type="button" onClick={logout}>Sign out</button></div></header>
       <nav className="spotera-workspace-nav" aria-label="Admin navigation">
         {([{label:'Overview',items:[['analytics','Sales overview'],['bookings','Bookings'],['coupons','QR scanner']]},{label:'Marketplace',items:[['businesses','Businesses'],['deals','Deals'],['categories','Categories'],['locations','Locations'],['users','Customers & accounts'],['reviews','Reviews']]},{label:'Website',items:[['homepage','Homepage'],['hero','Hero & banners'],['sections','Homepage sections'],['intro','Intro animation'],['branding','Branding'],['media','Media library'],['footer','Footer']]},{label:'Customer care',items:[['support','Support'],['referrals','Referrals'],['holidays','Holidays'],['loyalty','Loyalty & VIP']]},{label:'Settings & security',items:[['backups','Backups & recovery'],['audit-logs','Security & audit'],['rbac','Access permissions']]}] as const).map(group=><label key={group.label}><span>{group.label}</span><select value={group.items.some((item:readonly [string,string])=>item[0]===activeTab)?activeTab:''} onChange={e=>{if(e.target.value)setActiveTab(e.target.value as typeof activeTab)}}><option value="">Choose section</option>{group.items.map(([id,label])=><option key={id} value={id}>{label}</option>)}</select></label>)}
       </nav>
@@ -1803,78 +1805,18 @@ export const AdminDashboard: React.FC = () => {
       {/* TAB: RBAC Team Management */}
       {activeTab === 'rbac' && <AccessManager/>}
 
-      {/* Admin Password Settings Modal */}
-      {showSettingsModal && (
-        <div className="fixed inset-0 bg-slate-950/70 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-          <div className="bg-white rounded-3xl p-6 max-w-md w-full space-y-5 border border-slate-200 shadow-2xl">
-            <div className="flex items-center justify-between border-b border-slate-100 pb-3">
-              <div className="flex items-center gap-2">
-                <div className="w-8 h-8 bg-slate-900 text-amber-400 rounded-xl flex items-center justify-center font-bold">
-                  <Lock className="w-4 h-4" />
-                </div>
-                <h3 className="font-extrabold text-base font-sans text-slate-900"><LocaleText value={"Admin Password Settings"}/></h3>
-              </div>
-              <button
-                onClick={() => setShowSettingsModal(false)}
-                className="w-8 h-8 rounded-full bg-slate-100 text-slate-500 hover:bg-slate-200 flex items-center justify-center font-bold"
-              >
-                ✕
-              </button>
-            </div>
+      {showSettingsModal && <div className="fixed inset-0 bg-slate-950/60 z-50 flex items-center justify-center p-4" onClick={()=>{if(!passwordBusy)setShowSettingsModal(false)}}>
+        <section role="dialog" aria-modal="true" aria-labelledby="account-settings-title" className="bg-white rounded-2xl p-5 w-full max-w-md max-h-[90dvh] overflow-auto space-y-4" onClick={e=>e.stopPropagation()}>
+          <div className="flex justify-between items-center gap-3"><h2 id="account-settings-title" className="text-xl font-bold text-blue-900">Account settings</h2><button aria-label="Close account settings" className="border rounded-lg p-2" disabled={passwordBusy} onClick={()=>{setShowSettingsModal(false);setNewPasswordInput('');setConfirmNewPassword('');setSettingsNotice(null)}}>Close</button></div>
+          <div className="rounded-xl bg-blue-50 p-3"><span className="text-sm">Signed in as administrator</span><strong className="block break-all">{storedAdminEmail}</strong></div>
+          <form className="space-y-3" onSubmit={async e=>{e.preventDefault();setSettingsNotice(null);if(newPasswordInput!==confirmNewPassword){setSettingsNotice('Passwords do not match.');return}setPasswordBusy(true);try{if(!await changeAdminPassword(newPasswordInput)){setSettingsNotice('Password change failed. Please try again.');return}setNewPasswordInput('');setConfirmNewPassword('');setSettingsNotice('Password updated successfully.');}finally{setPasswordBusy(false)}}}>
+            <h3 className="font-bold">Change password</h3><label className="block">New password<input type="password" required minLength={12} maxLength={128} autoComplete="new-password" value={newPasswordInput} onChange={e=>setNewPasswordInput(e.target.value)} className="block w-full border rounded-xl p-3 mt-1" /></label><p className="text-sm text-slate-600">Use at least 12 characters.</p>
+            <label className="block">Confirm new password<input type="password" required minLength={12} maxLength={128} autoComplete="new-password" value={confirmNewPassword} onChange={e=>setConfirmNewPassword(e.target.value)} className="block w-full border rounded-xl p-3 mt-1" /></label>
+            {settingsNotice&&<p role="status" className="rounded-lg bg-blue-50 p-3">{settingsNotice}</p>}
+            <button disabled={passwordBusy} className="bg-blue-800 text-white rounded-xl p-3 w-full font-bold" type="submit">{passwordBusy?'Saving…':'Update password'}</button>
+          </form>
+        </section></div>}
 
-            <div className="space-y-4 text-xs">
-              <div>
-                <label className="font-bold text-slate-700 block mb-1"><LocaleText value={"Master Admin Email"}/></label>
-                <input
-                  type="text"
-                  readOnly
-                  value={storedAdminEmail}
-                  className="w-full bg-slate-100 border border-slate-200 rounded-xl p-3 font-semibold text-slate-600 cursor-not-allowed"
-                />
-                <span className="text-[10px] text-slate-400 mt-1 block"><LocaleText value={"Managed internally inside SpoteraDeals application system."}/></span>
-              </div>
-
-              <div>
-                <label className="font-bold text-slate-700 block mb-1"><LocaleText value={"Set New Master Password"}/></label>
-                <input
-                  type="password"
-                  placeholder="Enter new master password (min 12 chars)"
-                  value={newPasswordInput}
-                  onChange={(e) => setNewPasswordInput(e.target.value)}
-                  className="w-full bg-slate-50 border border-slate-200 rounded-xl p-3 font-mono font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500"
-                />
-              </div>
-
-              {settingsNotice && (
-                <div className="p-3 bg-emerald-50 border border-emerald-200 rounded-xl text-emerald-800 font-bold text-center">
-                  {settingsNotice}
-                </div>
-              )}
-
-              <div className="pt-2 flex justify-end gap-2">
-                <button
-                  onClick={() => setShowSettingsModal(false)}
-                  className="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl font-bold"
-                ><LocaleText value={"Close"}/></button>
-                <button
-                  onClick={async () => {
-                    if (!newPasswordInput.trim() || newPasswordInput.length < 12) {
-                      setSettingsNotice('Password must be at least 12 characters long.');
-                      showToast.warning('Password must be at least 12 characters long.');
-                      return;
-                    }
-                    if(!await changeAdminPassword(newPasswordInput)){setSettingsNotice('Password change failed. Please try again.');return;}
-                    setSettingsNotice('Master Admin password updated successfully!');
-                    showToast.success('Master Admin password updated successfully!');
-                    setNewPasswordInput('');
-                  }}
-                  className="px-5 py-2 bg-slate-900 hover:bg-black text-amber-300 font-extrabold rounded-xl shadow-md transition-all"
-                ><LocaleText value={"Update Password"}/></button>
-              </div>
-            </div>
-          </div>
-        </div>
-      )}
     </div>
   );
 };

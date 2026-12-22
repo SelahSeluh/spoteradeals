@@ -88,7 +88,7 @@ export default async function handler(req:Request,res:ServerResponse){
       }
       if(req.method!=='POST')return send(405,{message:'Invalid request method.'});
       if(path==='/api/family/requests'){
-        const input=await body(req,4096);return send(201,{success:true,...await transact(state=>createFamilyRequest(state,account,input))});
+        const input=await body(req,4096);const venues=input.targetVenueId?(await readPublished()).data.businesses||[]:[];return send(201,{success:true,...await transact(state=>createFamilyRequest(state,account,input,Date.now(),venues))});
       }
       if(path==='/api/family/requests/quote'){
         if(account.role!=='PARTNER')return send(403,{message:'Business sign-in required.'});
@@ -142,7 +142,7 @@ export default async function handler(req:Request,res:ServerResponse){
       if(!actor)return send(401,{message:'Sign in first.'});const input=await body(req);const booking=await transact(state=>redeem(state,actor,input.code));return send(200,{success:true,type:'booking',title:booking.dealTitle,customerName:booking.userName,code:booking.bookingCode,message:'Voucher redeemed successfully.',booking});
     }
     if(path==='/api/partner/overview'){
-      if(!account||account.role!=='PARTNER')return send(403,{message:'Business sign-in required.'});const state=(await readCommerce()).data;const {data}=await readPublished();return send(200,{success:true,business:data.businesses?.find((b:any)=>b.id===account.businessId),bookings:visibleBookings(state,account),deals:data.deals?.filter((d:any)=>d.businessId===account.businessId)||[]});
+      if(!account||account.role!=='PARTNER')return send(403,{message:'Business sign-in required.'});const state=(await readCommerce()).data;const {data}=await readPublished();const business=data.businesses?.find((b:any)=>b.id===account.businessId&&b.status==='approved');if(!business)return send(403,{message:'Approved business access required.'});return send(200,{success:true,business,bookings:visibleBookings(state,account),deals:data.deals?.filter((d:any)=>d.businessId===account.businessId)||[]});
     }
     if(path==='/api/auth/forgot-password'&&req.method==='POST'){
       const input=await body(req);

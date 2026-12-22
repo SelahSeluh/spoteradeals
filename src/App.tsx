@@ -147,7 +147,7 @@ const MainAppContent: React.FC<{onReady?:()=>void;onFailure?:()=>void}> = ({onRe
       <div className="fn-admin-shell spotera-admin-app spotera-mesh-canvas min-h-screen w-full max-w-full overflow-x-hidden flex flex-col font-sans text-slate-900">
         <ErrorBoundary>
           <React.Suspense fallback={<MainViewSkeleton activeView="admin" />}>
-            <AdminDashboard />
+            {activeView==='partners'?<PartnerDashboard preview/>:<AdminDashboard />}
           </React.Suspense>
         </ErrorBoundary>
         {scanner}
@@ -156,6 +156,9 @@ const MainAppContent: React.FC<{onReady?:()=>void;onFailure?:()=>void}> = ({onRe
     );
   }
 
+  if(user.role==='PARTNER'&&isPartnerAuthenticated&&activeView!=='home'&&activeView!=='deal-detail'){
+    return <div className="spotera-admin-shell min-h-screen"><ErrorBoundary><React.Suspense fallback={<MainViewSkeleton activeView="partners"/>}><PartnerDashboard/></React.Suspense></ErrorBoundary>{scanner}<ToastContainer/></div>;
+  }
   // 3. MAIN CUSTOMER & GUEST APPLICATION: Always mounted & rendered smoothly
   return (
     <div className="min-h-screen w-full max-w-full overflow-x-hidden flex flex-col font-sans selection:bg-blue-600 selection:text-white transition-colors duration-300 relative spotera-mesh-canvas text-slate-900">
@@ -163,6 +166,7 @@ const MainAppContent: React.FC<{onReady?:()=>void;onFailure?:()=>void}> = ({onRe
       <OfflineAlertBanner />
 
       {user.role === 'ADMIN' && <div className="spotera-preview-banner"><strong>Homepage preview</strong><button onClick={()=>setActiveView('admin')}>Back to admin</button><button onClick={logout}>Sign out</button></div>}
+      {user.role==='PARTNER'&&<div className="spotera-preview-banner"><strong>Customer homepage</strong><button onClick={()=>setActiveView('partners')}>Back to business portal</button><button onClick={logout}>Sign out</button></div>}
       {/* Top Navbar */}
       <Navbar />
 

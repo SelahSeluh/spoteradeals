@@ -19,8 +19,8 @@ test('intro HTML paints without React, app stylesheets or remote fonts',()=>{
  const prepaint=doc.querySelector('#spotera-prepaint')?.textContent||'';assert.ok(prepaint);
  assert.ok(read('vercel.json').includes("sha256-"+createHash("sha256").update(prepaint).digest("base64")));
  assert.equal(doc.querySelectorAll('script[src]:not([defer]):not([async]):not([type="module"])').length,0);
- assert.equal(doc.querySelector('meta[name="theme-color"]')?.getAttribute('content'),'#bce8ff');
- assert.equal(JSON.parse(read('public/manifest.json')).background_color,'#bce8ff');
+ assert.equal(doc.querySelector('meta[name="theme-color"]')?.getAttribute('content'),'#ffffff');
+ assert.equal(JSON.parse(read('public/manifest.json')).background_color,'#ffffff');
  dom.window.close();
 });
 test('initial entry loads heavy application asynchronously and offers recovery',()=>{

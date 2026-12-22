@@ -79,3 +79,12 @@ test('new public API rejects invalid inputs, forged origin, anonymous inbox and 
  assert.equal((await request('/api/family/requests/quote','POST',{requestId:'fake'})).status,401);
  assert.equal((await request('/api/family/requests/finish','POST',{requestId:'fake'})).status,401);
 });
+test('a specific business request appears only in the selected approved venue inbox and customer receives the quote',()=>{
+ const s=state();const r=createFamilyRequest(s,customer,{...payload,targetVenueId:venueB.id},now,[venue,venueB]);
+ assert.equal(viewFamilyRequests(s,vendor,venue,now).requests.length,0);
+ assert.equal(viewFamilyRequests(s,competitor,venueB,now).requests[0].id,r.id);
+ assert.throws(()=>submitFamilyQuote(s,vendor,venue,{requestId:r.id,price:200,includes:'Play and meals'},now),CommerceError);
+ const q=submitFamilyQuote(s,competitor,venueB,{requestId:r.id,price:250,includes:'Play and meals'},now);
+ assert.equal(viewFamilyRequests(s,customer,undefined,now).requests[0].quotes[0].id,q.id);
+ assert.throws(()=>createFamilyRequest(s,customer,{...payload,targetVenueId:'unknown'},now,[venue,venueB]),CommerceError);
+});
