@@ -57,6 +57,8 @@ const MainAppContent: React.FC<{onReady?:()=>void;onFailure?:()=>void}> = ({onRe
     isLoggedIn,
     hasEnteredApp,
     activeView,
+    setActiveView,
+    logout,
     isAppInitializing,
     isViewLoading,
     isQrScannerOpen,
@@ -140,7 +142,7 @@ const MainAppContent: React.FC<{onReady?:()=>void;onFailure?:()=>void}> = ({onRe
   }
 
   // 2. SECURE ADMIN APPLICATION: If signed in as Admin, strictly render the Admin Dashboard
-  if (user && user.role === 'ADMIN') {
+  if (user && user.role === 'ADMIN' && activeView !== 'home') {
     return (
       <div className="fn-admin-shell spotera-admin-app spotera-mesh-canvas min-h-screen w-full max-w-full overflow-x-hidden flex flex-col font-sans text-slate-900">
         <ErrorBoundary>
@@ -160,6 +162,7 @@ const MainAppContent: React.FC<{onReady?:()=>void;onFailure?:()=>void}> = ({onRe
       {/* Offline Alert Sticky Banner */}
       <OfflineAlertBanner />
 
+      {user.role === 'ADMIN' && <div className="spotera-preview-banner"><strong>Homepage preview</strong><button onClick={()=>setActiveView('admin')}>Back to admin</button><button onClick={logout}>Sign out</button></div>}
       {/* Top Navbar */}
       <Navbar />
 
