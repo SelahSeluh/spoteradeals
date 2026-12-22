@@ -12,7 +12,7 @@ test('backup IDs reject path traversal and unexpected object names',()=>{assert.
 
 import {salesRange} from '../src/components/admin/SalesTrend';
 test('custom dates and times use Dubai boundary and exclude later sales',()=>{
- const b=(paidAt:string,totalPrice:number)=>({paidAt,paymentStatus:'paid',status:'confirmed',totalPrice,createdAt:paidAt} as Booking);
+ const b=(paidAt:string,totalPrice:number)=>({paidAt,paymentStatus:'paid',status:'confirmed',totalPrice,createdAt:paidAt} as unknown as Booking);
  const r=salesRange([b('2026-12-22T05:00:00Z',50),b('2026-12-22T06:30:00Z',100),b('2026-12-22T07:00:00Z',200)],'2026-12-22','2026-12-22','10:00','10:59');
  assert.equal(r?.total,100);assert.equal(r?.bookingCount,1);assert.equal(r?.prior,50);
  assert.equal(salesRange([],'2026-12-22','2026-12-21'),null);assert.equal(salesRange([],'2026-02-30','2026-03-01'),null);
