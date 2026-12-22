@@ -3,6 +3,17 @@ import {literalUi} from './literalUi';
 import type {Language} from '../types';
 // English source followed by Arabic, Russian, French, Urdu, Afrikaans, Chinese.
 export const customerRows = [
+ ["Top offers","أفضل العروض","Лучшие предложения","Meilleures offres","بہترین آفرز","Topaanbiedinge","精选优惠"],
+ ["Available offers","العروض المتاحة","Доступные предложения","Offres disponibles","دستیاب آفرز","Beskikbare aanbiedinge","可用优惠"],
+ ["No current offers. Check back soon.","لا توجد عروض حالياً. تفضل بزيارتنا قريباً.","Сейчас предложений нет. Загляните позже.","Aucune offre actuellement. Revenez bientôt.","ابھی کوئی آفر نہیں۔ جلد دوبارہ دیکھیں۔","Geen huidige aanbiedinge nie. Kyk gou weer.","暂无优惠，请稍后再来。"],
+ ["Single Child All-Day Pass","تذكرة طفل واحد ليوم كامل","Билет на весь день для одного ребёнка","Pass journée entière pour un enfant","ایک بچے کا پورے دن کا پاس","Heeldagpas vir een kind","单名儿童全天通票"],
+ ["1 Child entry + 50 KidZos","دخول طفل واحد + 50 كيدزوس","Вход для одного ребёнка + 50 KidZos","Entrée pour un enfant + 50 KidZos","ایک بچے کا داخلہ + 50 KidZos","Toegang vir een kind + 50 KidZos","一名儿童入场 + 50 KidZos"],
+ ["Full Day","يوم كامل","Весь день","Journée entière","پورا دن","Heeldag","全天"],
+ ["All day entry to KidZania Dubai","دخول كيدزانيا دبي طوال اليوم","Вход в KidZania Dubai на весь день","Entrée toute la journée à KidZania Dubai","KidZania Dubai میں پورے دن کا داخلہ","Heeldagtoegang tot KidZania Dubai","KidZania Dubai 全天入场"],
+ ["50 KidZos bonus play currency","50 كيدزوس إضافية للعب","50 бонусных игровых KidZos","50 KidZos de monnaie de jeu bonus","50 اضافی KidZos کھیل کی کرنسی","50 bonus KidZos-speelgeld","额外 50 KidZos 游戏货币"],
+ ["Access to 80+ roleplay occupations","إمكانية تجربة أكثر من 80 مهنة تفاعلية","Доступ к более чем 80 ролевым профессиям","Accès à plus de 80 métiers à jouer","80 سے زائد پیشوں کی کردار نگاری تک رسائی","Toegang tot meer as 80 rolspelberoepe","体验 80 多种角色扮演职业"],
+ ["An interactive mini-city combining play with learning! Over 80 role-play activities for kids where they can become firemen, doctors, chefs, pilots, and radio hosts.","مدينة مصغرة تفاعلية تجمع بين اللعب والتعلم! أكثر من 80 نشاطاً لتقمص الأدوار، حيث يمكن للأطفال أن يصبحوا رجال إطفاء وأطباء وطهاة وطيارين ومذيعين.","Интерактивный мини-город, объединяющий игру и обучение. Более 80 ролевых занятий для детей: пожарные, врачи, повара, пилоты и радиоведущие.","Une mini-ville interactive mêlant jeu et apprentissage. Plus de 80 activités de rôle pour les enfants : pompiers, médecins, chefs, pilotes et animateurs radio.","کھیل اور سیکھنے کو ملانے والا چھوٹا تعاملی شہر۔ بچوں کے لیے 80 سے زیادہ کردار، جیسے فائر فائٹر، ڈاکٹر، شیف، پائلٹ اور ریڈیو میزبان۔","’n Interaktiewe ministad wat speel en leer kombineer. Meer as 80 rolspelaktiwiteite vir kinders, soos brandbestryders, dokters, sjefs, vlieëniers en radioaanbieders.","一座结合游戏与学习的互动迷你城市。儿童可参与 80 多种角色扮演活动，如消防员、医生、厨师、飞行员和电台主持人。"],
+
   ["Business (optional)","المنشأة (اختياري)","Заведение (необязательно)","Établissement (facultatif)","کاروبار (اختیاری)","Besigheid (opsioneel)","商家（可选）"],
   ["All matching businesses","جميع المنشآت المطابقة","Все подходящие заведения","Tous les établissements correspondants","تمام مماثل کاروبار","Alle passende besighede","所有匹配商家"],
   [
