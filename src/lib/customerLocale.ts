@@ -6,7 +6,6 @@ export const customerRows = [
  ["Top offers","أفضل العروض","Лучшие предложения","Meilleures offres","بہترین آفرز","Topaanbiedinge","精选优惠"],
  ["Available offers","العروض المتاحة","Доступные предложения","Offres disponibles","دستیاب آفرز","Beskikbare aanbiedinge","可用优惠"],
  ["No current offers. Check back soon.","لا توجد عروض حالياً. تفضل بزيارتنا قريباً.","Сейчас предложений нет. Загляните позже.","Aucune offre actuellement. Revenez bientôt.","ابھی کوئی آفر نہیں۔ جلد دوبارہ دیکھیں۔","Geen huidige aanbiedinge nie. Kyk gou weer.","暂无优惠，请稍后再来。"],
- ["Illustrative category photo","صورة توضيحية للفئة","Иллюстративное фото категории","Photo illustrative de la catégorie","زمرے کی نمائندہ تصویر","Illustratiewe kategoriefoto","类别示意照片"],
  ["Single Child All-Day Pass","تذكرة طفل واحد ليوم كامل","Билет на весь день для одного ребёнка","Pass journée entière pour un enfant","ایک بچے کا پورے دن کا پاس","Heeldagpas vir een kind","单名儿童全天通票"],
  ["1 Child entry + 50 KidZos","دخول طفل واحد + 50 كيدزوس","Вход для одного ребёнка + 50 KidZos","Entrée pour un enfant + 50 KidZos","ایک بچے کا داخلہ + 50 KidZos","Toegang vir een kind + 50 KidZos","一名儿童入场 + 50 KidZos"],
  ["Full Day","يوم كامل","Весь день","Journée entière","پورا دن","Heeldag","全天"],
