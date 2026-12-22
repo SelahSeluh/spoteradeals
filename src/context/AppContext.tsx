@@ -1131,9 +1131,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const createBooking = async (deal:Deal,date:string,timeSlot:string,childrenCount:number,packageName:string,totalPrice:number):Promise<Booking> => {
     const copy=paymentCopy(language);
     if(!window.confirm(copy.policy+'\n\n'+copy.confirm))throw new Error('Checkout cancelled. No payment was taken.');
-    const amountMinor=Math.round(deal.discountPrice*(deal.priceMode==='guest'?childrenCount:1)*100);
+    const amountMinor=Math.round(totalPrice * 100);
     const usePoints=(user.refundPoints||0)>=amountMinor&&window.confirm(copy.points);
-    const data=await apiAction('/api/bookings',{dealId:deal.id,date,timeSlot,childrenCount,usePoints,refundPolicyVersion:REFUND_POLICY_VERSION});
+    const data=await apiAction('/api/bookings',{dealId:deal.id,date,timeSlot,childrenCount,usePoints,expectedAmountMinor:amountMinor,refundPolicyVersion:REFUND_POLICY_VERSION});
     if(data.checkoutUrl){const url=new URL(data.checkoutUrl);if(url.origin!=='https://checkout.stripe.com')throw new Error('Invalid checkout address.');window.location.assign(url.href);return data.booking;}
     if(data.booking?.status!=='confirmed'||!['paid','paid_points'].includes(data.booking.paymentStatus))throw new Error('Payment has not been confirmed.');
     setBookings(prev=>[data.booking,...prev.filter(b=>b.id!==data.booking.id)]);await refreshBookings();return data.booking;

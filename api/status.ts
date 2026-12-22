@@ -117,6 +117,7 @@ export default async function handler(req:Request,res:ServerResponse){
     }
     if(path==='/api/bookings'&&req.method==='POST'){
       if(!account)return send(401,{message:'Sign in as a customer to book.'});const input=await body(req);
+      if(!Number.isSafeInteger(input.expectedAmountMinor))return send(400,{message:'Refresh the offer to see the current total before checkout.'});
       if(!input.usePoints&&!paymentsConfigured())return send(503,{message:'Online payments are not enabled yet. Booking without payment is disabled. Please try again once checkout is available.'});
       const {data}=await readPublished();const deal=data.deals?.find((d:any)=>d.id===input.dealId);
       if(input.usePoints){const booking=await transact(state=>{const b=reserve(state,account,deal,input);return payWithPoints(state,b.id,account)});return send(200,{success:true,booking})}
