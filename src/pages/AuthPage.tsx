@@ -168,9 +168,32 @@ export const AuthPage: React.FC = () => {
     showToast.info(customerText('Welcome! Browsing UAE family deals as a Guest.',language));
   };
 
-  return <div className="fn-auth pp-auth">
+  return <div className="fn-auth pp-auth"><style>{`
+      .pp-auth .fn-auth-main{width:min(100%,480px);margin-inline:auto}
+      .pp-auth .fn-auth-card{background:#fffdfa;border:1px solid #dbe7ec;border-radius:32px;overflow:hidden;padding:0 26px 24px;box-shadow:0 16px 48px rgba(25,65,110,.08)}
+      .pp-auth .sd-auth-ocean-header{height:216px;position:relative;overflow:hidden;margin:0 -26px 18px;background:#eaf5f9;border-radius:30px 30px 0 0;text-align:center}
+      .pp-auth .sd-auth-ocean-wave{position:absolute;left:-12%;width:124%;height:120px;border-radius:50%;transform:rotate(-1deg)}
+      .pp-auth .sd-auth-wave-back{bottom:-21px;background:#c5e7f3}
+      .pp-auth .sd-auth-wave-mid{bottom:-40px;background:#93cce8}
+      .pp-auth .sd-auth-wave-front{bottom:-72px;background:#e2f3f8}
+      .pp-auth .sd-auth-ocean-content{position:relative;z-index:1;padding:33px 12px 0}
+      .pp-auth .sd-auth-ocean-wordmark{display:flex;align-items:center;justify-content:center;gap:9px;color:#17478e;font-size:25px;letter-spacing:-.045em;line-height:1.1}
+      .pp-auth .sd-auth-ocean-wordmark img{object-fit:contain}
+      .pp-auth .sd-auth-ocean-wordmark span{color:#f57521}
+      .pp-auth .sd-auth-ocean-headline{color:#17478e;font-size:19px;font-weight:800;margin:17px 0 4px}
+      .pp-auth .sd-auth-ocean-subtitle{color:#356d9f;font-size:14px;margin:0}
+      .pp-auth .fn-auth-card>h1{text-align:center;color:#17478e;font-size:clamp(24px,5vw,30px);letter-spacing:-.03em;margin:6px 0 23px}
+      .pp-auth .fn-auth-card label{color:#17478e}
+      .pp-auth .fn-auth-card input:not([type="checkbox"]){border-radius:14px;border:1px solid #d5e5ec;background:#fff}
+      .pp-auth .fn-auth-card .fn-primary{background:#f57521;color:#fff;border-radius:15px;box-shadow:none}
+      .pp-auth .fn-auth-card .fn-primary:hover{background:#e96813}
+      .pp-auth .fn-auth-card .fn-guest{color:#1768af}
+      .pp-auth .fn-auth-card .pp-apple{border-radius:14px}
+      @media(max-width:520px){.pp-auth .fn-auth-card{padding:0 20px 20px;border-radius:27px}.pp-auth .sd-auth-ocean-header{margin:0 -20px 18px;height:190px}.pp-auth .sd-auth-ocean-content{padding-top:25px}.pp-auth .sd-auth-ocean-headline{font-size:18px}}
+      @media(prefers-reduced-motion:reduce){.pp-auth .sd-auth-ocean-wave{transform:none}}
+    `}</style>
     <div className="fn-auth-main"><div className="fn-auth-toolbar"><button onClick={handleGuest}>← {d('guest')}</button><LanguagePicker/></div>
-      <section className="fn-auth-card"><div className="sd-auth-brand" style={{display:'flex',flexDirection:'column',alignItems:'center',justifyContent:'center',gap:8,padding:'24px 12px 20px',margin:'-4px -4px 18px',background:'#f0f8fc',borderRadius:26,textAlign:'center'}}><div style={{display:'flex',alignItems:'center',justifyContent:'center',gap:10}}><img src="/spotera-mark.svg" alt="Spotera Deals" width={48} height={48} style={{width:48,height:48,objectFit:'contain'}}/><div style={{fontSize:'clamp(22px,5vw,28px)',fontWeight:800,letterSpacing:'-.045em',lineHeight:1.15,color:'#17478e'}}>Spotera <span style={{color:'#f57521'}}>Deals</span></div></div><p style={{fontSize:14,fontWeight:700,color:'#17478e',margin:0}}>Discover. Save. Enjoy.</p></div><h1>{resetToken?d('choosePassword'):resetMode?d('forgot'):activeTab==='login'?'Welcome to Spotera Deals':d('createAccount')}</h1><p className="sr-only">{d('discovery')}</p>
+      <section className="fn-auth-card"><div className="sd-auth-ocean-header"><div className="sd-auth-ocean-wave sd-auth-wave-back"/><div className="sd-auth-ocean-wave sd-auth-wave-mid"/><div className="sd-auth-ocean-wave sd-auth-wave-front"/><div className="sd-auth-ocean-content"><div className="sd-auth-ocean-wordmark"><img src="/spotera-mark.svg" alt="" width={30} height={30}/><strong>Spotera <span>Deals</span></strong></div><p className="sd-auth-ocean-headline">{language==='ar'?'أشياء جميلة بانتظارك': 'Good things are out there.'}</p><p className="sd-auth-ocean-subtitle">{language==='ar'?'اكتشفها معنا': 'Find them together.'}</p></div></div><h1>{resetToken?d('choosePassword'):resetMode?d('forgot'):activeTab==='login'?(language==='ar'?'مرحباً بعودتك':'Welcome back'):d('createAccount')}</h1><p className="sr-only">{d('discovery')}</p>
       {targetDeal&&<p className="fn-notice">{targetDeal.title}</p>}{authModalReason&&<p className="fn-notice">{customerText(authModalReason,language)}</p>}{errorMsg&&<p role="alert" className="fn-error">{customerText(errorMsg,language)}</p>}
       
       {(resetMode||resetToken)?<form onSubmit={handlePasswordRecovery}>
