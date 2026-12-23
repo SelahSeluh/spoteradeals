@@ -23,10 +23,12 @@ export const OpeningAnimation:React.FC<OpeningAnimationProps>=({previewConfig,on
 .spotera-launch .spotera-deal-intro-line{position:absolute;bottom:clamp(82px,17cqh,145px);left:50%;transform:translateX(-50%);z-index:3;width:min(92%,660px);text-align:center;color:#15459c;background:#fffdf2ed;border:1px solid #dce8ee;border-radius:16px;padding:12px 16px;font:700 clamp(10px,2.5cqw,14px)/1.6 system-ui,sans-serif;letter-spacing:.05em}
 .spotera-launch .spotera-deal-intro-line b{color:#f67519;margin:0 .25em}
 .spotera-launch .story-track{display:none!important}
+@keyframes spoteraSoftAppear{from{opacity:0}to{opacity:1}}
+.spotera-launch .story-content{animation:spoteraSoftAppear .45s ease-out both!important}
+@media(prefers-reduced-motion:reduce){.spotera-launch .story-content{animation:none!important}}
 `}</style><section className="spotera-launch" style={{...(embedded?{position:'absolute',zIndex:1}:{}),'--story-duration':duration+'s'} as React.CSSProperties} aria-label="SpoteraDeals introduction">
  <div className="story-backdrop" aria-hidden="true"><picture><source media="(min-width: 1200px) and (min-resolution: 1.5dppx), (min-width: 1921px)" srcSet="/find-your-next/map-4k.webp"/><img src={skyline} alt="" fetchPriority="high" width={1920} height={1080}/></picture></div>
- <div className="story-content"><div className="story-brand" dir="ltr"><img className="story-logo" src={logo} onError={e=>{e.currentTarget.src='/spotera-mark.svg'}} alt="" width={142} height={142}/><h1>Spotera<span>Deals</span></h1></div><div className="story-copy"><p>Discover more. Enjoy together.</p></div></div>
-   <div className="spotera-deal-intro-line" aria-label="Dining, attractions, staycations and experiences">DINING <b>·</b> EXPERIENCES <b>·</b> STAYCATIONS <b>·</b> FAMILY DAYS OUT</div>
+ <div className="story-content"><div className="story-brand" dir="ltr"><img className="story-logo" src={logo} onError={e=>{e.currentTarget.src='/spotera-mark.svg'}} alt="" width={142} height={142}/><h1>Spotera<span>Deals</span></h1></div><div className="story-copy"><p>More fun. More together.</p></div></div>
    <div className="story-controls"><div className="story-track" aria-hidden="true"><i/></div><button type="button" onClick={()=>close.current()}>{d('skip')}</button></div>
  </section></>
 };
