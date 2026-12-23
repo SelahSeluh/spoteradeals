@@ -671,7 +671,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     if (explicitPublicUrl && ['home','explore','family','requests','deal-detail','about','faq','contact','privacy','terms','categories','search'].includes(locationView)) return locationView;
     if (initialAuthUser) return locationView || 'home';
     if (safeSessionStorage.getItem('paper_guest_entered') === 'true') return locationView;
-    return 'auth';
+    return 'home';
   });
 
   const [sessionToken, setSessionToken] = useState<string | null>(() => {
@@ -828,7 +828,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     setIsLoggedIn(false);
     setIsAdminAuthenticated(false);setIsPartnerAuthenticated(false);
     setHasEnteredApp(false);
-    setStartupPhase('auth');
+    setStartupPhase('app');
     setSessionToken(null);
     safeStorage.removeItem('spotera_session_token');
     safeStorage.removeItem('spotera_user');
@@ -836,7 +836,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     safeSessionStorage.removeItem('spotera_welcome_modal_seen');
     safeSessionStorage.removeItem('spotera_auth_chosen');
     safeSessionStorage.removeItem('paper_guest_entered');
-    setActiveViewState('auth');
+    setActiveViewState('home');
   };
 
   const setupAdminAccount = async (_email: string, _pass: string) => {
