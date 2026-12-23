@@ -196,6 +196,35 @@ export const AuthPage: React.FC = () => {
     .pp-auth .fn-auth-card .pp-apple{border-radius:14px}
     .pp-auth .fn-auth-caption{text-align:center;color:#507b7c;margin-top:17px}
     @media(max-width:520px){.pp-auth{padding:10px 12px 30px}.pp-auth .fn-auth-card{padding:0 20px 22px;border-radius:26px}.pp-auth .sd-auth-ocean-header{margin:0 -20px 19px;height:215px}.pp-auth .sd-auth-ocean-content{padding-top:27px}.pp-auth .sd-auth-ocean-headline{font-size:20px}}
+
+    /* Compact mobile-first auth sheet: retain all functional controls while removing decorative height. */
+    .pp-auth{padding:8px 12px 20px}
+    .pp-auth .fn-auth-main{width:min(100%,390px)}
+    .pp-auth .fn-auth-toolbar{margin-bottom:7px}
+    .pp-auth .fn-auth-card{border-radius:21px;padding:0 18px 14px;box-shadow:0 4px 0 #d5e7de,0 12px 28px #315b6518}
+    .pp-auth .sd-auth-ocean-header{height:103px;margin:0 -18px 9px}
+    .pp-auth .sd-auth-ocean-content{padding:16px 8px 0}
+    .pp-auth .sd-auth-ocean-wordmark{font-size:20px;gap:7px}
+    .pp-auth .sd-auth-ocean-wordmark img{width:35px;height:35px;padding:3px;border-radius:11px;box-shadow:0 3px 0 #8bbdb4}
+    .pp-auth .sd-auth-ocean-headline{font-size:13px;margin:7px 0 0}
+    .pp-auth .sd-auth-ocean-subtitle{display:none}
+    .pp-auth .sd-auth-ocean-wave{height:54px}
+    .pp-auth .sd-auth-wave-back{bottom:-39px}
+    .pp-auth .sd-auth-wave-mid{bottom:-45px}
+    .pp-auth .sd-auth-wave-front{bottom:-51px}
+    .pp-auth .fn-auth-card>h1{font-size:20px;margin:3px 0 9px}
+    .pp-auth .fn-auth-card form{margin-block:0}
+    .pp-auth .fn-auth-card label{font-size:12px;margin-bottom:5px}
+    .pp-auth .fn-auth-card input:not([type="checkbox"]){min-height:39px;border-radius:11px;padding-block:7px;font-size:14px}
+    .pp-auth .fn-auth-card .fn-primary{min-height:40px;border-radius:11px;box-shadow:0 2px 0 #0b557b}
+    .pp-auth .fn-auth-card .fn-auth-alternatives{margin-top:7px}
+    .pp-auth .fn-auth-card .fn-outline,.pp-auth .fn-auth-card .fn-guest,.pp-auth .fn-auth-card .pp-apple{min-height:38px;border-radius:11px}
+    .pp-auth .fn-auth-card .pp-auth-methods{margin-top:7px}
+    .pp-auth .fn-auth-card .pp-provider-note{font-size:10px}
+    .pp-auth .fn-auth-card .pp-guest-caption,.pp-auth .fn-auth-caption{display:none}
+    .pp-auth .fn-auth-card .fn-auth-legal{margin-top:6px}
+    @media(max-width:520px){.pp-auth{padding:6px 10px 14px}.pp-auth .fn-auth-card{padding:0 16px 12px;border-radius:20px}.pp-auth .sd-auth-ocean-header{height:100px;margin:0 -16px 9px}.pp-auth .sd-auth-ocean-content{padding-top:14px}.pp-auth .sd-auth-ocean-headline{font-size:13px}}
+    @media(max-height:760px){.pp-auth .sd-auth-ocean-header{height:78px}.pp-auth .sd-auth-ocean-content{padding-top:9px}.pp-auth .sd-auth-ocean-headline{margin-top:3px}.pp-auth .fn-auth-card>h1{margin-bottom:6px}}
     @media(prefers-reduced-motion:reduce){.pp-auth .sd-auth-ocean-wave{transform:none}}
   `}</style>
     <div className="fn-auth-main"><div className="fn-auth-toolbar"><button onClick={handleGuest}>← {d('guest')}</button><LanguagePicker/></div>
