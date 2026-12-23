@@ -21,5 +21,5 @@ export function launchDestination<T extends string>(requested:T,role:string|unde
  const publicViews=['home','explore','family','requests','deal-detail','about','faq','contact','privacy','terms','categories','search'];
  if(explicit&&publicViews.includes(requested))return requested;
  if(guest&&requested!=='partners')return requested;
- return 'auth';
+ return 'home';
 }
