@@ -90,6 +90,13 @@
 
 #spotera-early-intro [data-story-lang]{display:none}
 html[lang="en"] #spotera-early-intro [data-story-lang="en"],html[lang="ar"] #spotera-early-intro [data-story-lang="ar"],html[lang="fr"] #spotera-early-intro [data-story-lang="fr"],html[lang="ru"] #spotera-early-intro [data-story-lang="ru"],html[lang="zh"] #spotera-early-intro [data-story-lang="zh"],html[lang="ur"] #spotera-early-intro [data-story-lang="ur"],html[lang="af"] #spotera-early-intro [data-story-lang="af"]{display:inline}
+      /* Final photographic intro overrides legacy illustrated layout. */
+      .spotera-launch.spotera-launch{background:#0b3453!important;color:white!important}
+      .spotera-launch .story-backdrop{inset:0!important}
+      .spotera-launch .story-backdrop img{object-position:center center!important}
+      .spotera-launch .story-backdrop:after{background:linear-gradient(180deg,#05233b55,#05233b99)!important}
+      .spotera-launch.spotera-launch .story-brand h1,.spotera-launch.spotera-launch .story-copy p{color:white!important;text-shadow:0 2px 12px #001c36b0}
+      .spotera-launch .story-track i{animation:none!important;transform:scaleX(1)!important}
     </style>
   </head>
   <body>
