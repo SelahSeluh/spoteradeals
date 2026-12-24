@@ -169,7 +169,7 @@ export const AuthPage: React.FC = () => {
     showToast.info(customerText('Welcome! Browsing UAE family deals as a Guest.',language));
   };
 
-  return <div className="fn-auth pp-auth"><style>{
+  return <div className="fn-auth pp-auth"><style>{`
 .pp-auth{min-height:100svh;width:100%;background:#f8f5ed;display:flex;justify-content:center;align-items:flex-start;padding:0 16px 30px;color:#252b34}
 .pp-auth .fn-auth-main{width:min(100%,500px);margin:auto;position:relative;background:#faf7f0;box-shadow:0 12px 55px #20374d12;overflow:hidden}
 .pp-auth .fn-auth-toolbar{position:absolute;right:14px;top:12px;z-index:3}.pp-auth .fn-auth-toolbar>button{display:none}
@@ -211,7 +211,7 @@ export const AuthPage: React.FC = () => {
 @media(min-width:650px){.pp-auth{padding:30px 16px}.pp-auth .fn-auth-main{border-radius:26px}.pp-auth .sd-auth-hero{height:295px}}
 @media(max-height:750px) and (max-width:650px){.pp-auth .sd-auth-hero{height:195px}.pp-auth .sd-auth-brand{top:10px}.pp-auth .sd-auth-form{padding-top:10px}.pp-auth .sd-auth-heading{margin:10px 0}.pp-auth .sd-auth-fields{gap:8px}}
 @media(prefers-reduced-motion:reduce){.pp-auth *{scroll-behavior:auto}}
-}</style>
+`}</style>
     <main className="fn-auth-main">
       <div className="fn-auth-toolbar"><LanguagePicker/></div>
       <header className="sd-auth-hero">
