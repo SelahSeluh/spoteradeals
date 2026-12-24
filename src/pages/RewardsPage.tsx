@@ -1,6 +1,6 @@
 import React from 'react';
 import {customerText,localizedNumber} from '../lib/customerLocale';
-import {Wallet, Gift, ReceiptText, Sparkles, ArrowRight, Star, Coins} from 'lucide-react';
+import {Wallet, Gift, ReceiptText, ArrowRight, Star, Coins} from 'lucide-react';
 import {useApp} from '../context/AppContext';
 import {PageTitle,useDesignText} from '../components/DesignPrimitives';
 import {PaymentPolicy} from '../components/PaymentPolicy';
@@ -27,7 +27,7 @@ export function RewardsPage(){
     </div>
     <div className="paper-points-actions"><button onClick={()=>setActiveView('explore')}><Star size={17}/> {tr("Explore rewards")} <ArrowRight size={16}/></button><button onClick={()=>setActiveView('bookings')}><Wallet size={17}/> {tr("My passes")}</button></div>
     <section className="paper-points-credit"><div className="paper-points-credit-icon"><Wallet size={21}/></div><div><h2>{tr("Available booking credit")}</h2><p>{tr("Credit issued as in-app points for eligible cancellations")}</p></div><strong>{num(credit)} {tr('points')}</strong></section>
-    <section className="paper-points-activity"><h2><ReceiptText size={20}/> {tr("Points activity")}</h2>{history.length?<ul>{history.map(b=><li key={b.id}><span>{b.dealTitle}</span><strong>+{num(b.pointsCredited||0)} {tr('points')}</strong></li>)}</ul>:<div className="paper-points-empty"><Sparkles size={26}/><p>{tr("Your points activity will appear here after qualifying bookings.")}</p></div>}</section>
+    <section className="paper-points-activity"><h2><ReceiptText size={20}/> {tr("Points activity")}</h2>{history.length?<ul>{history.map(b=><li key={b.id}><span>{b.dealTitle}</span><strong>+{num(b.pointsCredited||0)} {tr('points')}</strong></li>)}</ul>:<div className="paper-points-empty"><Coins size={26} strokeWidth={1.8}/><p>{tr("Your points activity will appear here after qualifying bookings.")}</p></div>}</section>
     <PaymentPolicy language={language}/>
   </section>;
 }
