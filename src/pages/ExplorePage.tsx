@@ -5,7 +5,7 @@ import {offerSearchText} from '../utils/i18nHelper';
 import {translateLiteral} from '../components/LocaleText';
 import {useDesignText} from '../components/DesignPrimitives';
 import React, { useState, useMemo } from 'react';
-import { Search, SlidersHorizontal, Heart, CheckCircle2, Map, LayoutGrid } from 'lucide-react';
+import { Search, SlidersHorizontal, Heart, CheckCircle2, Map, LayoutGrid, Calculator, ArrowRight } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { PageHeader } from '../components/PageHeader';
 import { DealCard } from '../components/DealCard';
@@ -143,7 +143,7 @@ export const ExplorePage: React.FC<ExplorePageProps> = ({ onClaimCoupon, onBookN
 
   return (
     <div className="paper-explore min-h-screen bg-[#F5F7FA] pb-28">
-      <div className="pp-explore-title"><h1>{language==='en'?(discoveryPath==='/dubai'?<>Explore Dubai<br/>Deals & Experiences</>:discoveryPath==='/abu-dhabi'?<>Explore Abu Dhabi<br/>Deals & Experiences</>:discoveryPath==='/dining'?<>Discover<br/>Dining Offers</>:<>Explore<br/>Amazing Experiences</>):d('explore')}</h1><span aria-hidden="true">☀</span></div><p className="pp-discovery-description">{language==='en'?landing.description:d('discovery')}</p><div className="fn-explore-search"><label className="fn-search"><Search size={18}/><input aria-label={d('search')} placeholder={d('search')} value={query} onChange={e=>setQuery(e.target.value)}/></label></div>
+      <div className="pp-explore-title"><h1>{language==='en'?(discoveryPath==='/dubai'?<>Explore Dubai<br/>Deals & Experiences</>:discoveryPath==='/abu-dhabi'?<>Explore Abu Dhabi<br/>Deals & Experiences</>:discoveryPath==='/dining'?<>Discover<br/>Dining Offers</>:<>Explore<br/>Amazing Experiences</>):d('explore')}</h1><span aria-hidden="true">☀</span></div><button type="button" onClick={()=>setActiveView('requests')} className="mx-4 mt-2 mb-3 w-[calc(100%-2rem)] rounded-xl border border-blue-100 bg-blue-50 px-4 py-3 flex items-center gap-3 text-blue-900 text-left"><Calculator size={20}/><span className="flex-1 text-sm font-bold">{translateLiteral('Find deals within your budget',language)}</span><ArrowRight size={17}/></button><p className="pp-discovery-description">{language==='en'?landing.description:d('discovery')}</p><div className="fn-explore-search"><label className="fn-search"><Search size={18}/><input aria-label={d('search')} placeholder={d('search')} value={query} onChange={e=>setQuery(e.target.value)}/></label></div>
       <div className="pp-city-chips" aria-label={translateLiteral("Filter by city",language)}>{['All','Dubai','Abu Dhabi','Sharjah'].map(city=><button key={city} aria-pressed={selectedCity===city} onClick={()=>setSelectedCity(city as any)}>{city==='All'?t('filterAll'):translateLiteral(city,language)}</button>)}<label><span>{translateLiteral('More',language)}</span><select aria-label={translateLiteral('Choose city',language)} value={selectedCity} onChange={e=>setSelectedCity(e.target.value as any)}>{['All','Dubai','Abu Dhabi','Sharjah','Ajman','Ras Al Khaimah','Fujairah','Umm Al Quwain'].map(city=><option key={city} value={city}>{city==='All'?d('allCities'):translateLiteral(city,language)}</option>)}</select></label></div>
       {/* Header */}
       <PageHeader
