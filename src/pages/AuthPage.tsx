@@ -51,7 +51,6 @@ export const AuthPage: React.FC = () => {
 
   const [activeTab, setActiveTab] = useState<'register' | 'login'>('login');
   const [showEmailForm,setShowEmailForm]=useState(()=>Boolean(new URLSearchParams(window.location.search).get('reset_token')));
-  const [showEmailForm, setShowEmailForm] = useState(false);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [fullName, setFullName] = useState('');
@@ -199,44 +198,36 @@ export const AuthPage: React.FC = () => {
     .pp-auth .fn-auth-caption{text-align:center;color:#507b7c;margin-top:17px}
     @media(max-width:520px){.pp-auth{padding:10px 12px 30px}.pp-auth .fn-auth-card{padding:0 20px 22px;border-radius:26px}.pp-auth .sd-auth-ocean-header{margin:0 -20px 19px;height:215px}.pp-auth .sd-auth-ocean-content{padding-top:27px}.pp-auth .sd-auth-ocean-headline{font-size:20px}}
 
-    /* Compact mobile-first auth sheet: retain all functional controls while removing decorative height. */
-    .pp-auth{padding:8px 12px 20px}
-    .pp-auth .fn-auth-main{width:min(100%,390px)}
-    .pp-auth .fn-auth-toolbar{margin-bottom:7px}
-    .pp-auth .fn-auth-card{border-radius:21px;padding:0 18px 14px;box-shadow:0 4px 0 #d5e7de,0 12px 28px #315b6518}
-    .pp-auth .sd-auth-ocean-header{height:103px;margin:0 -18px 9px}
-    .pp-auth .sd-auth-ocean-content{padding:16px 8px 0}
-    .pp-auth .sd-auth-ocean-wordmark{font-size:20px;gap:7px}
-    .pp-auth .sd-auth-ocean-wordmark img{width:35px;height:35px;padding:3px;border-radius:11px;box-shadow:0 3px 0 #8bbdb4}
-    .pp-auth .sd-auth-ocean-headline{font-size:13px;margin:7px 0 0}
-    .pp-auth .sd-auth-ocean-subtitle{display:none}
-    .pp-auth .sd-auth-ocean-wave{height:54px}
-    .pp-auth .sd-auth-wave-back{bottom:-39px}
-    .pp-auth .sd-auth-wave-mid{bottom:-45px}
-    .pp-auth .sd-auth-wave-front{bottom:-51px}
-    .pp-auth .fn-auth-card>h1{font-size:20px;margin:3px 0 9px}
-    .pp-auth .fn-auth-card form{margin-block:0}
-    .pp-auth .fn-auth-card label{font-size:12px;margin-bottom:5px}
-    .pp-auth .fn-auth-card input:not([type="checkbox"]){min-height:39px;border-radius:11px;padding-block:7px;font-size:14px}
-    .pp-auth .fn-auth-card .fn-primary{min-height:40px;border-radius:11px;box-shadow:0 2px 0 #0b557b}
-    .pp-auth .fn-auth-card .fn-auth-alternatives{margin-top:7px}
-    .pp-auth .fn-auth-card .fn-outline,.pp-auth .fn-auth-card .fn-guest,.pp-auth .fn-auth-card .pp-apple{min-height:38px;border-radius:11px}
-    .pp-auth .fn-auth-card .pp-auth-methods{margin-top:7px}
-    .pp-auth .fn-auth-card .pp-provider-note{font-size:10px}
-    .pp-auth .fn-auth-card .pp-guest-caption,.pp-auth .fn-auth-caption{display:none}
-    .pp-auth .fn-auth-card .fn-auth-legal{margin-top:6px}
-    @media(max-width:520px){.pp-auth{padding:6px 10px 14px}.pp-auth .fn-auth-card{padding:0 16px 12px;border-radius:20px}.pp-auth .sd-auth-ocean-header{height:100px;margin:0 -16px 9px}.pp-auth .sd-auth-ocean-content{padding-top:14px}.pp-auth .sd-auth-ocean-headline{font-size:13px}}
-    @media(max-height:760px){.pp-auth .sd-auth-ocean-header{height:78px}.pp-auth .sd-auth-ocean-content{padding-top:9px}.pp-auth .sd-auth-ocean-headline{margin-top:3px}.pp-auth .fn-auth-card>h1{margin-bottom:6px}}
-    .pp-auth .sd-auth-choices{display:grid;gap:10px;margin:4px 0 15px}.pp-auth .sd-auth-choices button{width:100%;display:flex;align-items:center;justify-content:center;gap:8px;min-height:43px;border-radius:13px;font-weight:750}.pp-auth .sd-auth-choices .fn-outline{border:1.5px solid #a9cec7;background:#fff;color:#17527a}.pp-auth .sd-auth-choices .fn-guest{background:#e9f4ed;color:#17527a;border:1px solid #c9e4d7}
-    .pp-auth .sd-simple-actions{display:grid;gap:9px;margin:12px 0 10px}.pp-auth .sd-simple-actions button{width:100%;min-height:43px;display:flex;align-items:center;justify-content:center;gap:8px;font-size:14px;font-weight:750}.pp-auth .sd-simple-actions .fn-guest{background:#e7f4ee;border:1px solid #c9e4d9}.pp-auth .sd-simple-actions .fn-outline{background:#fffefa;border:1.5px solid #96b8b6;color:#17527a}.pp-auth .sd-simple-actions .fn-outline:hover{background:#eff8f5}
+
+    /* Paper Picnic: comfortable, responsive authentication for every screen. */
+    .pp-auth{display:flex;align-items:center;justify-content:center;padding:clamp(18px,4vw,52px) 16px;overflow-x:hidden;overflow-y:auto}
+    .pp-auth .fn-auth-main{width:min(100%,540px)}
+    .pp-auth .fn-auth-toolbar{margin-bottom:16px}
+    .pp-auth .fn-auth-card{padding:0 clamp(20px,4vw,34px) 28px;border-radius:28px;box-shadow:0 8px 0 #d5e7de,0 24px 55px #315b6520}
+    .pp-auth .sd-auth-ocean-header{height:185px;margin:0 calc(-1 * clamp(20px,4vw,34px)) 22px;background:radial-gradient(circle at 15% 18%,#ffcc91 0 25px,transparent 26px),radial-gradient(circle at 86% 22%,#a9dfc6 0 38px,transparent 39px),linear-gradient(145deg,#fce8c8,#d8f0e5 58%,#e2f2f9)}
+    .pp-auth .sd-auth-ocean-content{padding:30px 12px 0}
+    .pp-auth .sd-auth-ocean-headline{font-size:20px;margin-top:15px}
+    .pp-auth .fn-auth-card>h1{font-size:clamp(24px,4vw,30px);margin:8px 0 18px}
+    .pp-auth .sd-auth-choices{display:grid;gap:12px;margin:6px 0 18px}
+    .pp-auth .sd-auth-choices button{width:100%;min-height:52px;border-radius:15px;display:flex;align-items:center;justify-content:center;gap:10px;font-size:15px;font-weight:800}
+    .pp-auth .sd-auth-choices .fn-outline{border:1.5px solid #a9cec7;background:#fffefa;color:#17527a}
+    .pp-auth .sd-auth-choices .fn-guest{border:1.5px solid #c9e4d7;background:#e9f4ed;color:#17527a}
+    .pp-auth .fn-auth-card input:not([type="checkbox"]){min-height:49px;font-size:16px}
+    .pp-auth .fn-auth-card .fn-primary{min-height:50px;font-size:15px}
+    .pp-auth .pp-auth-methods{display:grid;gap:10px;margin-top:15px}
+    .pp-auth .pp-auth-methods button{min-height:46px}
+    .pp-auth .pp-provider-note{font-size:12px;text-align:center;color:#597d7b}
+    .pp-auth .fn-auth-legal{margin-top:16px;text-align:center}
+    @media(min-width:900px){.pp-auth .fn-auth-main{width:min(100%,580px)}.pp-auth .sd-auth-ocean-header{height:205px}}
+    @media(max-width:520px){.pp-auth{align-items:flex-start;padding:18px 14px 32px}.pp-auth .fn-auth-main{width:100%;max-width:440px}.pp-auth .fn-auth-card{padding:0 20px 22px;border-radius:24px}.pp-auth .sd-auth-ocean-header{height:150px;margin:0 -20px 18px}.pp-auth .sd-auth-ocean-content{padding:23px 8px 0}.pp-auth .sd-auth-ocean-wordmark{font-size:23px}.pp-auth .sd-auth-ocean-wordmark img{width:44px;height:44px}.pp-auth .sd-auth-ocean-headline{font-size:17px;margin-top:12px}.pp-auth .fn-auth-card>h1{margin:5px 0 14px}.pp-auth .sd-auth-choices button{min-height:50px}.pp-auth .fn-auth-toolbar{margin-bottom:12px}}
+    @media(max-height:620px) and (orientation:landscape){.pp-auth{align-items:flex-start}.pp-auth .sd-auth-ocean-header{height:110px}.pp-auth .sd-auth-ocean-content{padding-top:10px}.pp-auth .sd-auth-ocean-headline{margin-top:4px}}
     @media(prefers-reduced-motion:reduce){.pp-auth .sd-auth-ocean-wave{transform:none}}
   `}</style>
     <div className="fn-auth-main"><div className="fn-auth-toolbar"><button onClick={handleGuest}>← {d('guest')}</button><LanguagePicker/></div>
-      <section className="fn-auth-card"><div className="sd-auth-ocean-header"><div className="sd-auth-ocean-wave sd-auth-wave-back"/><div className="sd-auth-ocean-wave sd-auth-wave-mid"/><div className="sd-auth-ocean-wave sd-auth-wave-front"/><div className="sd-auth-ocean-content"><div className="sd-auth-ocean-wordmark"><img src="/spotera-mark.svg" alt="" width={30} height={30}/><strong>Spotera <span>Deals</span></strong></div><p className="sd-auth-ocean-headline">{language==='ar'?'أشياء جميلة بانتظارك': 'Good things are out there.'}</p><p className="sd-auth-ocean-subtitle">{language==='ar'?'اكتشفها معنا': 'Find them together.'}</p></div></div><h1>{resetToken?d('choosePassword'):resetMode?d('forgot'):!showEmailForm?(language==='ar'?'مرحباً بك في سبوتيرا':'Welcome to Spotera'):!showEmailForm?(language==='ar'?'مرحباً بك في سبوتيرا':'Welcome to Spotera'):activeTab==='login'?(language==='ar'?'مرحباً بعودتك':'Welcome back'):d('createAccount')}</h1><p className="sr-only">{d('discovery')}</p>
+      <section className="fn-auth-card"><div className="sd-auth-ocean-header"><div className="sd-auth-ocean-wave sd-auth-wave-back"/><div className="sd-auth-ocean-wave sd-auth-wave-mid"/><div className="sd-auth-ocean-wave sd-auth-wave-front"/><div className="sd-auth-ocean-content"><div className="sd-auth-ocean-wordmark"><img src="/spotera-mark.svg" alt="" width={30} height={30}/><strong>Spotera <span>Deals</span></strong></div><p className="sd-auth-ocean-headline">{language==='ar'?'أشياء جميلة بانتظارك': 'Good things are out there.'}</p><p className="sd-auth-ocean-subtitle">{language==='ar'?'اكتشفها معنا': 'Find them together.'}</p></div></div><h1>{resetToken?d('choosePassword'):resetMode?d('forgot'):!showEmailForm?(language==='ar'?'مرحباً بك في سبوتيرا':'Welcome to Spotera'):activeTab==='login'?(language==='ar'?'مرحباً بعودتك':'Welcome back'):d('createAccount')}</h1><p className="sr-only">{d('discovery')}</p>
       {targetDeal&&<p className="fn-notice">{targetDeal.title}</p>}{authModalReason&&<p className="fn-notice">{customerText(authModalReason,language)}</p>}{errorMsg&&<p role="alert" className="fn-error">{customerText(errorMsg,language)}</p>}
       
-      {!resetMode&&!resetToken&&!showEmailForm&&<div className="sd-auth-choices"><button className="fn-primary" type="button" onClick={()=>{setActiveTab('login');setShowEmailForm(true);setErrorMsg(null)}}>{d('login')}</button><button className="fn-outline" type="button" onClick={()=>{setActiveTab('register');setShowEmailForm(true);setErrorMsg(null)}}>{d('register')}</button><button className="fn-guest" type="button" onClick={handleGuest}><Compass size={17}/>{language==='en'?'Explore as guest':d('guest')}</button></div>}
-      {!showEmailForm&&!resetMode&&!resetToken&&<div className="sd-simple-actions"><button className="fn-primary" type="button" onClick={()=>{setActiveTab('login');setShowEmailForm(true)}}>{d('login')}</button><button className="fn-outline" type="button" onClick={()=>{setActiveTab('register');setShowEmailForm(true)}}>{d('register')}</button><button className="fn-guest" type="button" onClick={handleGuest}><Compass size={17}/>{language==='en'?'Continue as guest':d('guest')}</button></div>}
+      {!resetMode&&!resetToken&&!showEmailForm&&<div className="sd-auth-choices"><button className="fn-primary" type="button" onClick={()=>{setActiveTab('login');setShowEmailForm(true);setErrorMsg(null)}}>{d('login')}</button><button className="fn-outline" type="button" onClick={()=>{setActiveTab('register');setShowEmailForm(true);setErrorMsg(null)}}>{d('register')}</button><button className="fn-guest" type="button" onClick={handleGuest}><Compass size={18}/>{language==='en'?'Continue as guest':d('guest')}</button></div>}
       {(resetMode||resetToken)?<form onSubmit={handlePasswordRecovery}>
         {!resetToken?<label>{d('email')}<input type="email" required autoComplete="email" value={email} onChange={e=>setEmail(e.target.value)}/></label>:<label>{d('newPassword')}<input type="password" required minLength={12} maxLength={128} autoComplete="new-password" value={resetPassword} onChange={e=>setResetPassword(e.target.value)}/></label>}
         <button className="fn-primary" disabled={isSubmitting}>{isSubmitting?d('wait'):resetToken?d('reset'):d('resetLink')}</button><button type="button" className="fn-text-button" onClick={()=>{setResetMode(false);setResetToken('');setErrorMsg(null)}}>{d('back')}</button>
