@@ -211,12 +211,20 @@ export const AuthPage: React.FC = () => {
 @media(min-width:650px){.pp-auth{padding:30px 16px}.pp-auth .fn-auth-main{border-radius:26px}.pp-auth .sd-auth-hero{height:295px}}
 @media(max-height:750px) and (max-width:650px){.pp-auth .sd-auth-hero{height:195px}.pp-auth .sd-auth-brand{top:10px}.pp-auth .sd-auth-form{padding-top:10px}.pp-auth .sd-auth-heading{margin:10px 0}.pp-auth .sd-auth-fields{gap:8px}}
 @media(prefers-reduced-motion:reduce){.pp-auth *{scroll-behavior:auto}}
+
+/* Use the actual selected reference artwork, not a CSS recreation. */
+.pp-auth .sd-auth-hero{height:auto!important;aspect-ratio:477/510;background:#f9f6ed!important;overflow:hidden}
+.pp-auth .sd-auth-original-art{display:block;width:100%;height:100%;object-fit:fill}
+.pp-auth .sd-auth-form{padding-top:12px}
+.pp-auth .sd-auth-heading{margin:12px 0 14px}
+.pp-auth .sd-auth-fields{gap:10px}
+@media(max-width:650px){.pp-auth{padding:0!important}.pp-auth .fn-auth-main{width:100%;box-shadow:none}.pp-auth .sd-auth-hero{height:auto!important;aspect-ratio:477/510}.pp-auth .sd-auth-form{padding:12px 16px 20px}}
+@media(max-height:760px) and (max-width:650px){.pp-auth .sd-auth-hero{height:auto!important;aspect-ratio:477/510}.pp-auth .sd-auth-heading{margin:10px 0}.pp-auth .sd-auth-form{padding-top:10px}}
 `}</style>
     <main className="fn-auth-main">
       <div className="fn-auth-toolbar"><LanguagePicker/></div>
-      <header className="sd-auth-hero">
-        <div className="sd-auth-brand"><img src="/spotera-mark.svg" alt="Spotera Deals logo"/><strong>Spotera<span>Deals</span></strong><p>More fun. More together.</p></div>
-        <div className="sd-auth-scene" aria-hidden="true"><div className="sd-auth-skyline"/><div className="sd-auth-sea"/><div className="sd-auth-sail"/><div className="sd-auth-shore"/><div className="sd-auth-road"/><div className="sd-auth-wheel"/></div>
+      <header className="sd-auth-hero" aria-label="Spotera Deals — More fun. More together.">
+        <img className="sd-auth-original-art" src="/spotera-auth-reference.webp" alt="Spotera Deals Dubai coastal artwork with original brand logo and More fun. More together. tagline" decoding="async" fetchPriority="high"/>
       </header>
       <section className="sd-auth-form">
         {!resetMode&&!resetToken&&<div className="sd-auth-tabs" role="tablist" aria-label="Authentication"><button type="button" role="tab" aria-selected={activeTab==='login'} onClick={()=>{setActiveTab('login');setErrorMsg(null)}}>Sign In</button><button type="button" role="tab" aria-selected={activeTab==='register'} onClick={()=>{setActiveTab('register');setErrorMsg(null)}}>Sign Up</button></div>}
