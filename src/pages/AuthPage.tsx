@@ -229,11 +229,32 @@ export const AuthPage: React.FC = () => {
 .pp-auth .sd-auth-tabs button,.pp-auth .sd-auth-submit,.pp-auth .sd-auth-providers button{touch-action:manipulation}
 @media(min-width:768px){.pp-auth{min-height:100svh;align-items:center;padding:32px 24px!important}.pp-auth .fn-auth-main{border-radius:24px;box-shadow:0 18px 65px #20374d18}.pp-auth .sd-auth-form{padding:16px 25px 24px}}
 @media(max-width:767px){.pp-auth .fn-auth-main{max-width:477px}.pp-auth .sd-auth-hero{aspect-ratio:477/510}.pp-auth .sd-auth-form{padding-left:clamp(14px,4vw,22px);padding-right:clamp(14px,4vw,22px)}}
+
+/* Crisp, original 4K intro asset with vector branding; no upscaled screenshot text. */
+.pp-auth .fn-auth-main{overflow:visible;border-radius:22px}
+.pp-auth .sd-auth-hero{position:relative!important;aspect-ratio:477/410!important;height:auto!important;min-height:0;overflow:hidden!important;border-radius:22px 22px 16px 16px;background:#e8f5fb!important;isolation:isolate}
+.pp-auth .sd-auth-crisp-picture{position:absolute;inset:0;display:block}
+.pp-auth .sd-auth-crisp-backdrop{display:block;width:100%;height:100%;object-fit:cover;object-position:center 60%;image-rendering:auto}
+.pp-auth .sd-auth-hero:after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(180deg,#e9f7ff 0%,#e9f7fff2 24%,#e9f7ff44 49%,transparent 72%,#fff8ed3b 100%);z-index:1}
+.pp-auth .sd-auth-crisp-brand{position:absolute;z-index:2;top:clamp(18px,5%,30px);left:12px;right:12px;display:flex;flex-direction:column;align-items:center;text-align:center}
+.pp-auth .sd-auth-crisp-brand img{width:clamp(40px,11vw,54px);height:clamp(40px,11vw,54px);object-fit:contain;margin-bottom:7px;filter:drop-shadow(0 2px 3px #ffffffa8)}
+.pp-auth .sd-auth-crisp-brand strong{font-size:clamp(26px,7.3vw,38px);line-height:1.05;font-weight:850;letter-spacing:-1.4px;color:#15458e;text-shadow:0 1px 2px #fff9}
+.pp-auth .sd-auth-crisp-brand strong span{color:#f47a14}
+.pp-auth .sd-auth-crisp-brand p{font-size:clamp(13px,3.5vw,17px);font-weight:750;color:#164778;margin:8px 0 0;text-shadow:0 1px 2px #fff}
+.pp-auth .fn-auth-toolbar{position:relative!important;top:auto!important;right:auto!important;z-index:5!important;display:flex;justify-content:flex-end;align-items:center;padding:10px 16px 0;min-height:42px}
+.pp-auth .fn-auth-toolbar>button{display:initial!important}
+.pp-auth .fn-auth-toolbar .fn-language{display:inline-flex!important;align-items:center;justify-content:center;gap:6px;max-width:100%;color:#23436c!important;background:#fff!important;border:1px solid #d8e2e8!important;border-radius:16px;padding:6px 10px;box-shadow:0 2px 6px #183b5310}
+.pp-auth .fn-auth-toolbar .fn-language select{display:block!important;position:static!important;visibility:visible!important;opacity:1!important;max-width:155px;min-width:78px;width:auto!important;color:#23436c!important;background:transparent!important;font-size:13px!important;font-weight:650;border:0!important;appearance:auto!important;line-height:1.4!important}
+.pp-auth .fn-auth-toolbar .fn-language svg{flex-shrink:0}
+.pp-auth .sd-auth-form{padding-top:8px!important}
+@media(max-width:767px){.pp-auth .fn-auth-main{border-radius:0}.pp-auth .sd-auth-hero{border-radius:0 0 17px 17px!important;aspect-ratio:477/390!important}.pp-auth .fn-auth-toolbar{padding:8px 16px 0}.pp-auth .sd-auth-form{padding-top:8px!important}}
+@media(min-width:768px){.pp-auth .fn-auth-main{overflow:visible;border-radius:22px}.pp-auth .sd-auth-hero{border-radius:22px 22px 16px 16px!important}}
 `}</style>
     <main className="fn-auth-main">
       <div className="fn-auth-toolbar"><LanguagePicker/></div>
       <header className="sd-auth-hero" aria-label="Spotera Deals — More fun. More together.">
-        <img className="sd-auth-original-art" src="/spotera-auth-hd.webp" alt="Spotera Deals Dubai coastal artwork with original brand logo and More fun. More together. tagline" decoding="async" fetchPriority="high"/>
+        <picture className="sd-auth-crisp-picture"><source media="(min-width:768px) and (min-resolution:1.5dppx)" srcSet="/find-your-next/map-4k.webp"/><img className="sd-auth-crisp-backdrop" src="/find-your-next/map-1920.webp" alt="Dubai and UAE illustrated coastline" decoding="async" fetchPriority="high"/></picture>
+        <div className="sd-auth-crisp-brand"><img src="/spotera-mark.svg" alt="" width="48" height="48"/><strong>Spotera<span>Deals</span></strong><p>More fun. More together.</p></div>
       </header>
       <section className="sd-auth-form">
         {!resetMode&&!resetToken&&<div className="sd-auth-tabs" role="tablist" aria-label="Authentication"><button type="button" role="tab" aria-selected={activeTab==='login'} onClick={()=>{setActiveTab('login');setErrorMsg(null)}}>Sign In</button><button type="button" role="tab" aria-selected={activeTab==='register'} onClick={()=>{setActiveTab('register');setErrorMsg(null)}}>Sign Up</button></div>}
