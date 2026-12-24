@@ -220,11 +220,20 @@ export const AuthPage: React.FC = () => {
 .pp-auth .sd-auth-fields{gap:10px}
 @media(max-width:650px){.pp-auth{padding:0!important}.pp-auth .fn-auth-main{width:100%;box-shadow:none}.pp-auth .sd-auth-hero{height:auto!important;aspect-ratio:477/510}.pp-auth .sd-auth-form{padding:12px 16px 20px}}
 @media(max-height:760px) and (max-width:650px){.pp-auth .sd-auth-hero{height:auto!important;aspect-ratio:477/510}.pp-auth .sd-auth-heading{margin:10px 0}.pp-auth .sd-auth-form{padding-top:10px}}
+
+/* Keep artwork at native 2x density and forms readable on all screens. */
+.pp-auth .fn-auth-main{width:min(100%,477px)}
+.pp-auth .sd-auth-original-art{image-rendering:auto;object-fit:contain}
+.pp-auth .sd-auth-hero{width:100%;max-height:none}
+.pp-auth .sd-auth-fields input:not([type=checkbox]){font-size:16px}
+.pp-auth .sd-auth-tabs button,.pp-auth .sd-auth-submit,.pp-auth .sd-auth-providers button{touch-action:manipulation}
+@media(min-width:768px){.pp-auth{min-height:100svh;align-items:center;padding:32px 24px!important}.pp-auth .fn-auth-main{border-radius:24px;box-shadow:0 18px 65px #20374d18}.pp-auth .sd-auth-form{padding:16px 25px 24px}}
+@media(max-width:767px){.pp-auth .fn-auth-main{max-width:477px}.pp-auth .sd-auth-hero{aspect-ratio:477/510}.pp-auth .sd-auth-form{padding-left:clamp(14px,4vw,22px);padding-right:clamp(14px,4vw,22px)}}
 `}</style>
     <main className="fn-auth-main">
       <div className="fn-auth-toolbar"><LanguagePicker/></div>
       <header className="sd-auth-hero" aria-label="Spotera Deals — More fun. More together.">
-        <img className="sd-auth-original-art" src="/spotera-auth-reference.webp" alt="Spotera Deals Dubai coastal artwork with original brand logo and More fun. More together. tagline" decoding="async" fetchPriority="high"/>
+        <img className="sd-auth-original-art" src="/spotera-auth-hd.webp" alt="Spotera Deals Dubai coastal artwork with original brand logo and More fun. More together. tagline" decoding="async" fetchPriority="high"/>
       </header>
       <section className="sd-auth-form">
         {!resetMode&&!resetToken&&<div className="sd-auth-tabs" role="tablist" aria-label="Authentication"><button type="button" role="tab" aria-selected={activeTab==='login'} onClick={()=>{setActiveTab('login');setErrorMsg(null)}}>Sign In</button><button type="button" role="tab" aria-selected={activeTab==='register'} onClick={()=>{setActiveTab('register');setErrorMsg(null)}}>Sign Up</button></div>}
