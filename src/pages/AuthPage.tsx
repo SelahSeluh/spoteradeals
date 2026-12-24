@@ -250,40 +250,28 @@ export const AuthPage: React.FC = () => {
 @media(max-width:767px){.pp-auth .fn-auth-main{border-radius:0}.pp-auth .sd-auth-hero{border-radius:0 0 17px 17px!important;aspect-ratio:477/390!important}.pp-auth .fn-auth-toolbar{padding:8px 16px 0}.pp-auth .sd-auth-form{padding-top:8px!important}}
 @media(min-width:768px){.pp-auth .fn-auth-main{overflow:visible;border-radius:22px}.pp-auth .sd-auth-hero{border-radius:22px 22px 16px 16px!important}}
 
-/* Device-specific authentication layouts: compact native-style phone, full-width tablet/desktop. */
-.pp-auth.pp-auth{box-sizing:border-box;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;width:100%;min-height:100svh;overflow-x:hidden;padding:0!important;background:#faf7f0}
-.pp-auth *{box-sizing:border-box}
-.pp-auth .fn-auth-main{display:flex;flex-direction:column;width:100%;max-width:520px;flex:0 0 auto;margin:0 auto;overflow:hidden;background:#faf7f0;border-radius:0;box-shadow:none}
-.pp-auth .sd-auth-hero{height:clamp(145px,23svh,210px)!important;min-height:145px;aspect-ratio:auto!important;border-radius:0 0 20px 20px!important;flex-shrink:0}
-.pp-auth .sd-auth-crisp-brand{top:12px}
-.pp-auth .sd-auth-crisp-brand img{width:34px;height:34px;margin-bottom:3px}
-.pp-auth .sd-auth-crisp-brand strong{font-size:clamp(23px,6vw,30px);letter-spacing:-1px}
+/* Restore the selected original auth design. Apply only modest mobile sizing adjustments. */
+.pp-auth .sd-auth-language{display:flex;align-items:center;justify-content:flex-end;gap:8px;margin:0 0 9px;font-size:11px;font-weight:650;color:#5c6470}
+.pp-auth .sd-auth-language .fn-auth-toolbar{position:static!important;display:block!important;min-height:0!important;padding:0!important;z-index:auto!important}
+.pp-auth .sd-auth-language .fn-language{display:inline-flex!important;align-items:center;gap:6px;padding:5px 9px!important;background:#fff!important;border:1px solid #dce3e8!important;border-radius:12px!important;box-shadow:none!important}
+.pp-auth .sd-auth-language .fn-language select{display:block!important;visibility:visible!important;opacity:1!important;position:static!important;min-width:80px;max-width:140px;width:auto!important;appearance:auto!important;background:transparent!important;color:#1c426c!important;border:0!important;font-size:12px!important}
+@media(max-width:767px){
+.pp-auth.pp-auth{padding:0!important;min-height:100svh;overflow-x:hidden}
+.pp-auth .fn-auth-main{width:100%;max-width:477px;margin:0 auto;box-shadow:none;border-radius:0}
+.pp-auth .sd-auth-hero{height:clamp(185px,29svh,270px)!important;aspect-ratio:auto!important;border-radius:0 0 17px 17px!important}
+.pp-auth .sd-auth-crisp-brand{top:13px}
+.pp-auth .sd-auth-crisp-brand img{width:37px;height:37px;margin-bottom:3px}
+.pp-auth .sd-auth-crisp-brand strong{font-size:clamp(25px,6.8vw,31px)}
 .pp-auth .sd-auth-crisp-brand p{font-size:12px;margin-top:4px}
-.pp-auth .sd-auth-form{padding:10px 18px max(18px,env(safe-area-inset-bottom))!important;min-width:0}
-.pp-auth .sd-auth-utility{display:flex;justify-content:flex-end;align-items:center;gap:8px;min-height:32px;margin:0 0 9px}
-.pp-auth .sd-auth-utility-caption{font-size:11px;font-weight:600;color:#76736e}
-.pp-auth .fn-auth-toolbar{position:static!important;min-height:0;padding:0!important;display:block;flex:none}
-.pp-auth .fn-auth-toolbar .fn-language{height:31px;padding:3px 9px!important;border-radius:11px!important;box-shadow:none!important;background:#fffdf9!important}
-.pp-auth .fn-auth-toolbar .fn-language select{font-size:12px!important;min-width:70px!important;max-width:125px!important}
-.pp-auth .sd-auth-tabs{border-radius:16px;padding:3px}
-.pp-auth .sd-auth-tabs button{padding:8px 4px;border-radius:13px;font-size:13px}
-.pp-auth .sd-auth-heading{margin:10px 0 12px}
-.pp-auth .sd-auth-heading h1{font-size:17px}
-.pp-auth .sd-auth-heading p{font-size:12px;line-height:1.4}
-.pp-auth .sd-auth-fields{gap:8px}
-.pp-auth .sd-auth-fields input:not([type=checkbox]){height:42px;font-size:16px;border-radius:11px}
-.pp-auth .sd-auth-forgot{margin:0 0 1px;padding:2px}
-.pp-auth .sd-auth-submit{min-height:42px;margin-top:3px;border-radius:13px}
-.pp-auth .sd-auth-divider{margin:10px 0}
-.pp-auth .sd-auth-providers{gap:7px}
-.pp-auth .sd-auth-providers>button,.pp-auth .sd-auth-providers>div button{height:40px;border-radius:13px}
-.pp-auth .sd-auth-guest{margin:10px auto 0}
-.pp-auth .sd-auth-legal{margin-top:10px;line-height:1.5}
-@media(max-width:380px){.pp-auth .sd-auth-form{padding-left:13px!important;padding-right:13px!important}.pp-auth .sd-auth-hero{height:clamp(132px,21svh,170px)!important;min-height:132px}.pp-auth .sd-auth-crisp-brand img{width:29px;height:29px}.pp-auth .sd-auth-crisp-brand strong{font-size:23px}.pp-auth .sd-auth-crisp-brand p{font-size:11px}.pp-auth .sd-auth-utility{margin-bottom:6px}}
-@media(max-height:700px) and (max-width:767px){.pp-auth .sd-auth-hero{height:130px!important;min-height:130px}.pp-auth .sd-auth-form{padding-top:7px!important}.pp-auth .sd-auth-heading{margin:8px 0}.pp-auth .sd-auth-utility{margin-bottom:5px}}
-@media(min-width:768px){.pp-auth.pp-auth{justify-content:center;padding:32px!important;background:linear-gradient(135deg,#e9f6fb,#fff7eb)}.pp-auth .fn-auth-main{max-width:720px;border-radius:24px;box-shadow:0 20px 70px #17416b20}.pp-auth .sd-auth-hero{height:270px!important;border-radius:24px 24px 20px 20px!important}.pp-auth .sd-auth-crisp-brand{top:25px}.pp-auth .sd-auth-crisp-brand img{width:48px;height:48px}.pp-auth .sd-auth-crisp-brand strong{font-size:35px}.pp-auth .sd-auth-crisp-brand p{font-size:15px}.pp-auth .sd-auth-form{padding:18px 36px 28px!important}.pp-auth .sd-auth-heading{margin:15px 0}.pp-auth .sd-auth-heading h1{font-size:21px}.pp-auth .sd-auth-utility{margin-bottom:12px}.pp-auth .sd-auth-fields{gap:12px}.pp-auth .sd-auth-fields input:not([type=checkbox]){height:46px}.pp-auth .sd-auth-submit{height:46px}.pp-auth .sd-auth-providers>button,.pp-auth .sd-auth-providers>div button{height:44px}}
-@media(min-width:1100px){.pp-auth .fn-auth-main{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:auto;max-width:1060px;min-height:630px;align-items:stretch;border-radius:28px}.pp-auth .sd-auth-hero{grid-column:1;grid-row:1;height:100%!important;min-height:630px;border-radius:28px 0 0 28px!important}.pp-auth .sd-auth-crisp-backdrop{object-position:center}.pp-auth .sd-auth-crisp-brand{top:75px}.pp-auth .sd-auth-form{grid-column:2;grid-row:1;align-self:center;padding:24px 42px!important}.pp-auth .sd-auth-utility{margin-bottom:20px}.pp-auth .sd-auth-heading{margin:18px 0}.pp-auth .sd-auth-legal{margin-top:20px}}
-@media(prefers-reduced-motion:reduce){.pp-auth *, .pp-auth *:before,.pp-auth *:after{animation-duration:0.01ms!important;transition-duration:0.01ms!important}}
+.pp-auth .sd-auth-form{padding:12px 18px max(18px,env(safe-area-inset-bottom))!important}
+.pp-auth .sd-auth-language{margin-bottom:8px}
+.pp-auth .sd-auth-heading{margin:11px 0 12px}
+.pp-auth .sd-auth-fields{gap:9px}
+.pp-auth .sd-auth-divider{margin:11px 0}
+.pp-auth .sd-auth-guest{margin-top:10px}
+}
+@media(max-width:380px){.pp-auth .sd-auth-hero{height:clamp(168px,26svh,220px)!important}.pp-auth .sd-auth-form{padding-left:14px!important;padding-right:14px!important}}
+@media(min-width:768px){.pp-auth .fn-auth-main{width:min(100%,520px);border-radius:24px;overflow:hidden}.pp-auth .sd-auth-hero{height:295px!important;aspect-ratio:auto!important;border-radius:24px 24px 16px 16px!important}.pp-auth .sd-auth-form{padding:15px 27px 25px!important}}
 `}</style>
     <main className="fn-auth-main">
       <header className="sd-auth-hero" aria-label="Spotera Deals — More fun. More together.">
@@ -291,7 +279,7 @@ export const AuthPage: React.FC = () => {
         <div className="sd-auth-crisp-brand"><img src="/spotera-mark.svg" alt="" width="48" height="48"/><strong>Spotera<span>Deals</span></strong><p>More fun. More together.</p></div>
       </header>
       <section className="sd-auth-form">
-        <div className="sd-auth-utility"><span className="sd-auth-utility-caption">Choose language</span><div className="fn-auth-toolbar"><LanguagePicker/></div></div>
+        <div className="sd-auth-language"><span>Language</span><div className="fn-auth-toolbar"><LanguagePicker/></div></div>
         {!resetMode&&!resetToken&&<div className="sd-auth-tabs" role="tablist" aria-label="Authentication"><button type="button" role="tab" aria-selected={activeTab==='login'} onClick={()=>{setActiveTab('login');setErrorMsg(null)}}>Sign In</button><button type="button" role="tab" aria-selected={activeTab==='register'} onClick={()=>{setActiveTab('register');setErrorMsg(null)}}>Sign Up</button></div>}
         <div className="sd-auth-heading"><h1>{resetToken?'Choose a new password':resetMode?'Reset your password':activeTab==='login'?'Welcome to Spotera Deals':'Join Spotera Deals'}</h1><p>{resetMode?'Enter your email to recover your account':activeTab==='login'?'Sign in to discover Dubai & UAE experiences':'Discover more experiences together'}</p></div>
         {targetDeal&&<p className="fn-notice">{targetDeal.title}</p>}{authModalReason&&<p className="fn-notice">{customerText(authModalReason,language)}</p>}{errorMsg&&<p role="alert" className="fn-error">{customerText(errorMsg,language)}</p>}
@@ -307,6 +295,6 @@ export const AuthPage: React.FC = () => {
         {!resetMode&&!resetToken&&<><div className="sd-auth-divider">or</div><div className="sd-auth-providers"><GoogleSignInButton label="Continue with Google" disabled onSuccess={handleGoogleSuccess} onError={handleGoogleError}/><button type="button" disabled title="Apple sign-in is not configured" onClick={handleAppleAuth}><svg aria-hidden="true" width="18" height="19" viewBox="0 0 24 24" fill="currentColor"><path d="M17.05 20.28c-.98.95-2.05.8-3.08.35-1.09-.46-2.09-.48-3.24 0-1.44.62-2.2.44-3.06-.35C2.79 15.25 3.51 7.59 9.05 7.31c1.35.07 2.3.76 3.1.82 1.2-.24 2.35-.95 3.63-.86 1.53.12 2.68.73 3.44 1.83-3.15 1.89-2.4 6.04.49 7.2-.58 1.52-1.33 3.03-2.67 3.99ZM12.03 7.25c-.15-2.25 1.68-4.1 3.79-4.28.29 2.6-2.36 4.55-3.79 4.28Z"/></svg>Continue with Apple</button></div><button className="sd-auth-guest" type="button" onClick={handleGuest}>Continue as Guest →</button></>}
         <div className="sd-auth-legal">By continuing, you agree to our <button type="button" onClick={()=>setActiveView('terms')}>Terms of Service</button> & <button type="button" onClick={()=>setActiveView('privacy')}>Privacy Policy</button>.</div>
       </section>
-    </main>
+    </main><PublicIntro/>
   </div>;
 };
