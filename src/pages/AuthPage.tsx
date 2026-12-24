@@ -272,16 +272,25 @@ export const AuthPage: React.FC = () => {
 }
 @media(max-width:380px){.pp-auth .sd-auth-hero{height:clamp(168px,26svh,220px)!important}.pp-auth .sd-auth-form{padding-left:14px!important;padding-right:14px!important}}
 @media(min-width:768px){.pp-auth .fn-auth-main{width:min(100%,520px);border-radius:24px;overflow:hidden}.pp-auth .sd-auth-hero{height:295px!important;aspect-ratio:auto!important;border-radius:24px 24px 16px 16px!important}.pp-auth .sd-auth-form{padding:15px 27px 25px!important}}
+
+/* Clean, focused sign-in: preserve original illustration and language control. */
+.pp-auth .sd-auth-crisp-brand{top:clamp(12px,3%,24px)}
+.pp-auth .sd-auth-crisp-brand strong{font-size:clamp(24px,6.5vw,34px)}
+.pp-auth .sd-auth-heading{margin:10px 0 12px}
+.pp-auth .sd-auth-guest{width:100%;min-height:40px;margin:10px auto 0;border:1px solid #d8d4cd;border-radius:13px;background:#fffdf9;color:#24517c;font-weight:700}
+.pp-auth .sd-auth-legal{margin-top:10px;font-size:10px;line-height:1.5}
+@media(max-width:767px){.pp-auth .sd-auth-hero{height:clamp(170px,25svh,225px)!important}.pp-auth .sd-auth-form{padding-top:9px!important;padding-bottom:max(14px,env(safe-area-inset-bottom))!important}.pp-auth .sd-auth-language{margin-bottom:7px}.pp-auth .sd-auth-heading{margin:8px 0 10px}.pp-auth .sd-auth-fields{gap:8px}.pp-auth .sd-auth-guest{margin-top:9px}}
+@media(max-height:700px) and (max-width:767px){.pp-auth .sd-auth-hero{height:155px!important}.pp-auth .sd-auth-crisp-brand img{width:32px;height:32px}}
 `}</style>
     <main className="fn-auth-main">
-      <header className="sd-auth-hero" aria-label="Spotera Deals — More fun. More together.">
+      <header className="sd-auth-hero" aria-label="Spotera Deals">
         <picture className="sd-auth-crisp-picture"><source media="(min-width:768px) and (min-resolution:1.5dppx)" srcSet="/find-your-next/map-4k.webp"/><img className="sd-auth-crisp-backdrop" src="/find-your-next/map-1920.webp" alt="Dubai and UAE illustrated coastline" decoding="async" fetchPriority="high"/></picture>
-        <div className="sd-auth-crisp-brand"><img src="/spotera-mark.svg" alt="" width="48" height="48"/><strong>Spotera<span>Deals</span></strong><p>More fun. More together.</p></div>
+        <div className="sd-auth-crisp-brand"><img src="/spotera-mark.svg" alt="" width="48" height="48"/><strong>Spotera<span>Deals</span></strong></div>
       </header>
       <section className="sd-auth-form">
         <div className="sd-auth-language"><span>Language</span><div className="fn-auth-toolbar"><LanguagePicker/></div></div>
         {!resetMode&&!resetToken&&<div className="sd-auth-tabs" role="tablist" aria-label="Authentication"><button type="button" role="tab" aria-selected={activeTab==='login'} onClick={()=>{setActiveTab('login');setErrorMsg(null)}}>Sign In</button><button type="button" role="tab" aria-selected={activeTab==='register'} onClick={()=>{setActiveTab('register');setErrorMsg(null)}}>Sign Up</button></div>}
-        <div className="sd-auth-heading"><h1>{resetToken?'Choose a new password':resetMode?'Reset your password':activeTab==='login'?'Welcome to Spotera Deals':'Join Spotera Deals'}</h1><p>{resetMode?'Enter your email to recover your account':activeTab==='login'?'Sign in to discover Dubai & UAE experiences':'Discover more experiences together'}</p></div>
+        <div className="sd-auth-heading"><h1>{resetToken?'Choose a new password':resetMode?'Reset your password':activeTab==='login'?'Welcome back':'Create your account'}</h1><p>{resetMode?'Enter your email to recover your account':activeTab==='login'?'Sign in to continue':'Join to explore UAE experiences'}</p></div>
         {targetDeal&&<p className="fn-notice">{targetDeal.title}</p>}{authModalReason&&<p className="fn-notice">{customerText(authModalReason,language)}</p>}{errorMsg&&<p role="alert" className="fn-error">{customerText(errorMsg,language)}</p>}
         {(resetMode||resetToken)?<form className="sd-auth-recovery sd-auth-fields" onSubmit={handlePasswordRecovery}>{!resetToken?<label>Email address<input type="email" required autoComplete="email" value={email} onChange={e=>setEmail(e.target.value)}/></label>:<label>New password<input type="password" required minLength={12} maxLength={128} autoComplete="new-password" value={resetPassword} onChange={e=>setResetPassword(e.target.value)}/></label>}<button className="sd-auth-submit" disabled={isSubmitting}>{isSubmitting?'Please wait…':resetToken?'Reset password':'Send reset link'}</button><button type="button" className="sd-auth-back" onClick={()=>{setResetMode(false);setResetToken('');setErrorMsg(null)}}>Back to sign in</button></form>:
         <form onSubmit={handleSubmit} className="sd-auth-fields">
@@ -292,9 +301,9 @@ export const AuthPage: React.FC = () => {
           {activeTab==='login'&&<button type="button" className="sd-auth-forgot" onClick={()=>{setResetMode(true);setErrorMsg(null)}}>Forgot password?</button>}
           <button className="sd-auth-submit" type="submit" disabled={isSubmitting}>{isSubmitting?'Please wait…':'Continue'}</button>
         </form>}
-        {!resetMode&&!resetToken&&<><div className="sd-auth-divider">or</div><div className="sd-auth-providers"><GoogleSignInButton label="Continue with Google" disabled onSuccess={handleGoogleSuccess} onError={handleGoogleError}/><button type="button" disabled title="Apple sign-in is not configured" onClick={handleAppleAuth}><svg aria-hidden="true" width="18" height="19" viewBox="0 0 24 24" fill="currentColor"><path d="M17.05 20.28c-.98.95-2.05.8-3.08.35-1.09-.46-2.09-.48-3.24 0-1.44.62-2.2.44-3.06-.35C2.79 15.25 3.51 7.59 9.05 7.31c1.35.07 2.3.76 3.1.82 1.2-.24 2.35-.95 3.63-.86 1.53.12 2.68.73 3.44 1.83-3.15 1.89-2.4 6.04.49 7.2-.58 1.52-1.33 3.03-2.67 3.99ZM12.03 7.25c-.15-2.25 1.68-4.1 3.79-4.28.29 2.6-2.36 4.55-3.79 4.28Z"/></svg>Continue with Apple</button></div><button className="sd-auth-guest" type="button" onClick={handleGuest}>Continue as Guest →</button></>}
+        {!resetMode&&!resetToken&&<button className="sd-auth-guest" type="button" onClick={handleGuest}>Continue as Guest →</button>}
         <div className="sd-auth-legal">By continuing, you agree to our <button type="button" onClick={()=>setActiveView('terms')}>Terms of Service</button> & <button type="button" onClick={()=>setActiveView('privacy')}>Privacy Policy</button>.</div>
       </section>
-    </main><PublicIntro/>
+    </main>
   </div>;
 };
