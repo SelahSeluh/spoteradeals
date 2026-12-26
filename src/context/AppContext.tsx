@@ -1180,8 +1180,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       id: `deal_${Date.now()}`,
       title: `${existing.title} (Copy)`,
       reviewCount: 0,
-      rating: 5.0,
-      isPublished: true,
+      rating: 0,
+      merchantConfirmed: false,
+      isPublished: false,
     };
     setDeals((prev) => {
       const updated = [duplicated, ...prev];

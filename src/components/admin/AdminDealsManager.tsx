@@ -140,6 +140,7 @@ export const AdminDealsManager: React.FC = () => {
       isFeatured: !!deal.isFeatured,
       isTrending: !!deal.isTrending,
       isPublished: deal.isPublished !== false,
+      merchantConfirmed: false,
     });
     setIsAddingNew(false);
   };
