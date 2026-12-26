@@ -131,7 +131,7 @@ const MainAppContent: React.FC<{onReady?:()=>void;onFailure?:()=>void}> = ({onRe
   }
 
   // 1. AUTHENTICATION VIEW: Render full Auth Page when activeView is explicitly 'auth'
-  if (activeView === 'auth') {
+  if (activeView === 'auth' || (activeView === 'admin' && !isAdminAuthenticated)) {
     return (
       <div id="spotera-auth-screen" className="min-h-screen w-full spotera-mesh-canvas flex flex-col justify-center items-center select-none relative">
         <AuthPage />

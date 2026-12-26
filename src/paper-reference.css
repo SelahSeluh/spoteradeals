@@ -204,3 +204,9 @@ nav[data-testid=tab-bar].spotera-responsive-tabs{display:none!important}
 .spotera-family-actions button{display:inline-flex;align-items:center;justify-content:center;flex:1 1 130px;gap:6px;min-height:44px;border:1px solid #dce4ed;border-radius:7px;padding:8px 10px;font-size:13px;font-weight:700;background:white;color:#15459c}
 .spotera-family-actions button:last-child{background:#123c82;border-color:#123c82;color:white}
 .spotera-family-panel button:disabled,.spotera-family-panel select:disabled{opacity:.55;cursor:not-allowed}
+
+/* On very narrow phones, use two balanced rows so real category names stay legible. */
+@media(max-width:359px){
+ .fn-home .fn-category-grid{grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:12px 6px!important}
+ .fn-home .fn-category-grid button{font-size:11px!important;overflow-wrap:normal;word-break:normal;min-width:0}
+}

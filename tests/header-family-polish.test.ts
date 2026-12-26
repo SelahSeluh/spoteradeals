@@ -38,3 +38,12 @@ test('admin and business workspace support compact and wide screens',()=>{
  assert.match(css,/spotera-partner-tabs\{grid-template-columns:repeat\(3,minmax\(0,1fr\)\)/);
  assert.match(css,/spotera-admin-app \.fn-admin-layout :is\(input,select,textarea\),\.paper-partner :is\(input,select,textarea\)\{min-width:0;max-width:100%/);
 });
+
+test('small phones preserve whole category labels and provide access to merchant onboarding from profile',()=>{
+ const css=read('src/paper-reference.css'),profile=read('src/pages/ProfilePage.tsx'),nav=read('src/components/Navbar.tsx'),app=read('src/App.tsx'),partner=read('src/pages/PartnerDashboard.tsx');
+ assert.match(css,/fn-home \.fn-category-grid\{grid-template-columns:repeat\(3,minmax\(0,1fr\)\)/);
+ assert.match(profile,/label:d\('partner'\),icon:Store,to:'partners'/);
+ assert.match(nav,/hasPageBack=\['deal-detail','settings','faq','contact'\]/);
+ assert.match(app,/activeView === 'admin' && !isAdminAuthenticated/);
+ assert.match(partner,/const Layout=accessible\?'main':'section'/);
+});

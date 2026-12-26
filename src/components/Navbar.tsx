@@ -18,10 +18,11 @@ export const Navbar:React.FC=()=>{
     {id:'profile',label:d('profile'),views:['profile','settings','membership']},
   ] as const;
   const isPrimary=links.some(link=>link.id===activeView);
+  const hasPageBack=['deal-detail','settings','faq','contact'].includes(activeView);
   return <header className="paper-nav spotera-clean-header">
     <div className="paper-nav-inner">
       <div className="spotera-brand-group">
-        {!isPrimary&&activeView!=='deals'&&<button type="button" aria-label={d('back')} className="fn-icon spotera-back-button" onClick={goBack}><ArrowLeft size={20}/></button>}
+        {!isPrimary&&!hasPageBack&&activeView!=='deals'&&<button type="button" aria-label={d('back')} className="fn-icon spotera-back-button" onClick={goBack}><ArrowLeft size={20}/></button>}
         <button type="button" className="spotera-brand-home" aria-label={`SpoteraDeals · ${d('home')}`} onClick={()=>setActiveView('home')}><span dir="ltr"><PaperWordmark/></span></button>
       </div>
       <nav className="spotera-desktop-nav" aria-label={translateLiteral('Main navigation',language)}>
