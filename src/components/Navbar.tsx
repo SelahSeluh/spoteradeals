@@ -1,10 +1,39 @@
 import {translateLiteral} from './LocaleText';
-import {LocaleText} from './LocaleText';
-import React,{useState} from 'react';
-import {Menu,Heart,User,MapPin,X,ArrowLeft} from 'lucide-react';
+import React from 'react';
+import {MapPin,ArrowLeft} from 'lucide-react';
 import {useApp} from '../context/AppContext';
 import {LanguagePicker,useDesignText} from './DesignPrimitives';
+
 export const PaperWordmark=()=> <span className="paper-wordmark"><span className="wordmark-name">Spotera<span>Deals</span><i aria-hidden="true">☀</i></span></span>;
-export const Navbar:React.FC=()=>{const {activeView,setActiveView,selectedCity,setSelectedCity,isLoggedIn,user,goBack,language}=useApp();const d=useDesignText();const [open,setOpen]=useState(false);const links=[['home',d('home')],['explore',d('explore')],['requests',translateLiteral('Plan',language)],['bookings',d('passes')],['rewards',d('wallet')],['profile',d('profile')]] as const;
- return <header className="paper-nav"><div className="paper-nav-inner"><button aria-label={activeView==='home'?translateLiteral('Open menu',language):d('back')} className="fn-icon fn-menu-toggle" onClick={()=>activeView==='home'?setOpen(!open):goBack()}>{activeView==='home'?<Menu size={20}/>:<ArrowLeft size={20}/>}</button><button aria-label={`SpoteraDeals · ${d("home")}`} onClick={()=>setActiveView('home')}><PaperWordmark/></button><nav aria-label={translateLiteral("Main navigation",language)}>{links.map(([id,label])=><button aria-current={activeView===id?'page':undefined} className={activeView===id?'selected':''} key={id} onClick={()=>setActiveView(id)}>{label}</button>)}</nav><div className="paper-nav-actions"><LanguagePicker/><label className="fn-city"><MapPin size={14}/><select aria-label={translateLiteral('Choose city',language)} value={selectedCity} onChange={e=>setSelectedCity(e.target.value as any)}>{['All','Dubai','Abu Dhabi','Sharjah','Ajman','Ras Al Khaimah','Fujairah','Umm Al Quwain'].map(c=><option key={c} value={c}>{c==='All'?d('allCities'):translateLiteral(c,language)}</option>)}</select></label><button aria-label={d('saved')} className="fn-icon fn-saved" onClick={()=>setActiveView('wishlist')}><Heart size={20}/></button><button className="fn-account" aria-label={isLoggedIn?d('profile'):d('login')} onClick={()=>setActiveView(isLoggedIn?'profile':'auth')}><User size={18}/><span>{isLoggedIn?d('profile'):d('login')}</span></button></div></div>{open&&<div className="paper-menu"><div className="paper-menu-language"><LanguagePicker/></div><button aria-label={translateLiteral('Close menu',language)} onClick={()=>setOpen(false)}><X size={20}/></button>{links.map(([id,label])=><button key={id} onClick={()=>{setActiveView(id);setOpen(false)}}>{label}</button>)}{user?.role==='ADMIN'&&<button onClick={()=>setActiveView('admin')}>{d('admin')}</button>}</div>}</header>
+
+export const Navbar:React.FC=()=>{
+  const {activeView,setActiveView,selectedCity,setSelectedCity,goBack,language}=useApp();
+  const d=useDesignText();
+  const links=[
+    {id:'home',label:d('home'),views:['home','deals']},
+    {id:'explore',label:d('explore'),views:['explore','categories','search']},
+    {id:'requests',label:translateLiteral('Plan',language),views:['requests']},
+    {id:'bookings',label:d('passes'),views:['bookings','family']},
+    {id:'rewards',label:d('wallet'),views:['rewards']},
+    {id:'profile',label:d('profile'),views:['profile','settings','membership']},
+  ] as const;
+  const isPrimary=links.some(link=>link.id===activeView);
+  return <header className="paper-nav spotera-clean-header">
+    <div className="paper-nav-inner">
+      <div className="spotera-brand-group">
+        {!isPrimary&&activeView!=='deals'&&<button type="button" aria-label={d('back')} className="fn-icon spotera-back-button" onClick={goBack}><ArrowLeft size={20}/></button>}
+        <button type="button" className="spotera-brand-home" aria-label={`SpoteraDeals · ${d('home')}`} onClick={()=>setActiveView('home')}><PaperWordmark/></button>
+      </div>
+      <nav className="spotera-desktop-nav" aria-label={translateLiteral('Main navigation',language)}>
+        {links.map(({id,label,views})=>{
+          const current=(views as readonly string[]).includes(activeView);
+          return <button type="button" aria-current={current?'page':undefined} className={current?'selected':''} key={id} onClick={()=>setActiveView(id)}>{label}</button>
+        })}
+      </nav>
+      <div className="paper-nav-actions">
+        <LanguagePicker/>
+        <label className="fn-city"><MapPin size={14}/><select aria-label={translateLiteral('Choose city',language)} value={selectedCity} onChange={e=>setSelectedCity(e.target.value as typeof selectedCity)}>{['All','Dubai','Abu Dhabi','Sharjah','Ajman','Ras Al Khaimah','Fujairah','Umm Al Quwain'].map(c=><option key={c} value={c}>{c==='All'?d('allCities'):translateLiteral(c,language)}</option>)}</select></label>
+      </div>
+    </div>
+  </header>
 };
