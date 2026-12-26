@@ -83,6 +83,22 @@ export const DealDetailPage: React.FC<DealDetailPageProps> = ({ onClaimCoupon, o
   const slots=bookingTimeSlots(deal||{});
   useEffect(()=>{setBookingTime(slots[0]||'');setHasExpiredLive(false);setActiveImgIndex(0)},[deal?.id,JSON.stringify(slots)]);
   useEffect(() => setGuestsCount(1), [deal?.id]);
+  const [availability,setAvailability]=useState<{key:string;slots:{slot:string;remaining:number|null}[]}|null>(null);
+  const [availabilityError,setAvailabilityError]=useState('');
+  const availabilityKey=(deal?.id||'')+':'+bookingDate;
+  const capacityTracked=deal?.bookingSlotCapacity!=null;
+  useEffect(()=>{
+    if(!deal?.id||!bookingDate||!capacityTracked)return;
+    const ctrl=new AbortController();setAvailabilityError('');
+    fetch('/api/deals/availability?'+new URLSearchParams({dealId:deal.id,date:bookingDate}),{signal:ctrl.signal,cache:'no-store'}).then(async r=>{const data=await r.json();if(!r.ok||!data.success)throw new Error('Unable to check availability.');if(!ctrl.signal.aborted)setAvailability({key:availabilityKey,slots:data.slots})}).catch(()=>{if(!ctrl.signal.aborted)setAvailabilityError(availabilityKey)});
+    return()=>ctrl.abort();
+  },[availabilityKey,capacityTracked,JSON.stringify(slots)]);
+  const currentAvailability=availability?.key===availabilityKey?availability.slots:null;
+  const quantityNeeded=deal?.priceMode==='guest'?guestsCount:1;
+  const slotUnavailable=(slot:string)=>Boolean(capacityTracked&&currentAvailability&&(!currentAvailability.some(s=>s.slot===slot)||currentAvailability.some(s=>s.slot===slot&&s.remaining!==null&&s.remaining<quantityNeeded)));
+  const availabilityBlocked=Boolean(deal&&!validBookingSchedule(deal,bookingDate,bookingTime))||capacityTracked&&(!currentAvailability||slotUnavailable(bookingTime));
+  const availabilityMessage=capacityTracked?(availabilityError===availabilityKey?'Could not check availability. Choose another date or refresh.':!currentAvailability?'Checking availability…':slotUnavailable(bookingTime)?'Not enough availability. Choose another time or quantity.':'Availability checked. Final confirmation requires payment.'): 'Capacity is not tracked online. Confirm availability with the venue.';
+
 
   const fallbackImage=expeditionImage(`${deal?.title||''} ${deal?.category||''}`);
   const images=(deal?.images||[]).map(safeImageUrl).filter((url):url is string=>Boolean(url));
@@ -169,7 +185,7 @@ export const DealDetailPage: React.FC<DealDetailPageProps> = ({ onClaimCoupon, o
       return;
     }
 
-    if(!validBookingSchedule(deal,bookingDate,bookingTime)){showToast.error(customerText('Choose a valid date and time.',language));return;}
+    if(availabilityBlocked||!validBookingSchedule(deal,bookingDate,bookingTime)){showToast.error(customerText('Choose a valid date and time.',language));return;}
     bookingInFlight.current=true;
     setIsProcessing(true);
 
@@ -447,8 +463,8 @@ export const DealDetailPage: React.FC<DealDetailPageProps> = ({ onClaimCoupon, o
                     onChange={(e) => setBookingTime(e.target.value)}
                     className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-slate-800 font-semibold focus:outline-none focus:border-[#1060E2]"
                   >
-                    {slots.map(slot=><option key={slot} value={slot}>{translateLiteral(slot,language)}</option>)}
-                  </select>
+                    {slots.map(slot=><option key={slot} value={slot} disabled={slotUnavailable(slot)}>{translateLiteral(slot,language)}</option>)}
+                  </select><p role="status" className="text-xs text-slate-600 mt-2"><LocaleText value={availabilityMessage}/></p>
                 </div>
 
                 <div>
@@ -470,8 +486,8 @@ export const DealDetailPage: React.FC<DealDetailPageProps> = ({ onClaimCoupon, o
                       <button
                         type="button"
                         aria-label={`+ ${customerText('Quantity', language)}`}
-                        disabled={guestsCount >= 6}
-                        onClick={() => setGuestsCount((c) => Math.min(6, c + 1))}
+                        disabled={guestsCount >= 50}
+                        onClick={() => setGuestsCount((c) => Math.min(50, c + 1))}
                         className="w-11 h-11 rounded-full bg-slate-100 flex items-center justify-center disabled:opacity-40 cursor-pointer"
                       >
                         <Plus className="w-3.5 h-3.5" />
@@ -502,7 +518,7 @@ export const DealDetailPage: React.FC<DealDetailPageProps> = ({ onClaimCoupon, o
                     handleConfirmBooking();
                   });
                 }}
-                disabled={isProcessing || isDealExpired || isDealUpcoming || isUnavailable}
+                disabled={isProcessing || isDealExpired || isDealUpcoming || isUnavailable || availabilityBlocked}
                 className={`w-full py-4 rounded-2xl font-bold text-sm shadow-md transition-all flex items-center justify-center gap-2 ${
                   isDealExpired
                     ? 'bg-slate-200 text-slate-500 cursor-not-allowed shadow-none'
@@ -548,9 +564,7 @@ export const DealDetailPage: React.FC<DealDetailPageProps> = ({ onClaimCoupon, o
 
           <button
             onClick={() => {
-              requireUserAuth(t('signInToBook') || 'Sign in or register to book your tickets.', () => {
-                setShowBookingModal(true);
-              });
+              setShowBookingModal(true);
             }}
             disabled={isDealExpired || isDealUpcoming || isUnavailable}
             className={`flex-1 max-w-[200px] py-3.5 px-6 rounded-2xl text-sm font-bold text-center transition-transform active:scale-95 shadow-md ${
@@ -606,8 +620,8 @@ export const DealDetailPage: React.FC<DealDetailPageProps> = ({ onClaimCoupon, o
                   onChange={(e) => setBookingTime(e.target.value)}
                   className="w-full px-3 py-2 rounded-xl border border-slate-200 text-slate-800 font-semibold"
                 >
-                  {slots.map(slot=><option key={slot} value={slot}>{translateLiteral(slot,language)}</option>)}
-                </select>
+                  {slots.map(slot=><option key={slot} value={slot} disabled={slotUnavailable(slot)}>{translateLiteral(slot,language)}</option>)}
+                </select><p role="status" className="text-xs text-slate-600 mt-2"><LocaleText value={availabilityMessage}/></p>
               </div>
 
               <div>
@@ -629,8 +643,8 @@ export const DealDetailPage: React.FC<DealDetailPageProps> = ({ onClaimCoupon, o
                     <button
                       type="button"
                       aria-label={`+ ${customerText('Quantity', language)}`}
-                      disabled={guestsCount >= 6}
-                      onClick={() => setGuestsCount((c) => Math.min(6, c + 1))}
+                      disabled={guestsCount >= 50}
+                      onClick={() => setGuestsCount((c) => Math.min(50, c + 1))}
                       className="w-11 h-11 rounded-full bg-slate-100 flex items-center justify-center disabled:opacity-40"
                     >
                       <Plus className="w-3 h-3" />
@@ -653,7 +667,7 @@ export const DealDetailPage: React.FC<DealDetailPageProps> = ({ onClaimCoupon, o
                   handleConfirmBooking();
                 });
               }}
-              disabled={isProcessing || isDealExpired || isDealUpcoming || isUnavailable}
+              disabled={isProcessing || isDealExpired || isDealUpcoming || isUnavailable || availabilityBlocked}
               className="w-full py-3.5 rounded-2xl bg-[#1060E2] text-white font-bold text-sm shadow-md shadow-[#1060E2]/25 hover:bg-[#0C4EBD] transition-all cursor-pointer flex items-center justify-center gap-2 disabled:opacity-75"
             >
               {isProcessing ? paymentCopy(language).processing : paymentCopy(language).pay}
@@ -665,4 +679,5 @@ export const DealDetailPage: React.FC<DealDetailPageProps> = ({ onClaimCoupon, o
     </div>
   );
 };
+
 
