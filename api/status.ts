@@ -1,3 +1,5 @@
+import {parseMerchantApplication,submitMerchantApplication} from '../src/server/merchantApplications.js';
+import {parseMerchantSchedule} from '../src/utils/merchantSchedule.js';
 import {restoreOriginalIntro} from '../src/utils/introConfig.js';
 import {partnerTickets,openTicket,replyTicket} from '../src/server/partnerSupport.js';
 import {createSnapshot,listSnapshots,restoreContent,validSnapshotId} from '../src/server/recovery.js';
@@ -11,9 +13,9 @@ import {get,put} from '@vercel/blob';
 import {createHash,randomBytes} from 'node:crypto';
 import {randomUUID} from 'node:crypto';
 import {hashPassword,verifyPassword} from '../src/server/security.js';
-import {CMS_SCOPES,adminPasswordHash,consumeLoginAttempt,issueAdminSession,verifyAdminSession,readContent,writeContent,readPublished,writeContents,safeContent} from '../src/server/cms.js';
+import {CMS_SCOPES,adminPasswordHash,consumeLoginAttempt,issueAdminSession,verifyAdminSession,readContent,writeContent,readPublished,writeContents,safeContent,updateMerchantSchedule} from '../src/server/cms.js';
 
-import {readCommerce,transact,publicAccount,accountCookie,verifyAccountCookie,reserve,redeem,cancel,visibleBookings,CommerceError,payWithPoints} from '../src/server/commerce.js';
+import {readCommerce,transact,publicAccount,accountCookie,verifyAccountCookie,reserve,redeem,cancel,visibleBookings,CommerceError,payWithPoints,publicSlotAvailability,emptyCommerce} from '../src/server/commerce.js';
 import {paymentsConfigured,stripeClient,startCheckout,settleCheckout,checkoutOrigin} from '../src/server/payments.js';
 
 // Stripe signature verification requires the exact request bytes, not parsed JSON.
@@ -76,6 +78,20 @@ export default async function handler(req:Request,res:ServerResponse){
       const now=Date.now();for(const [k,v] of budgetLimits)if(v.until<now)budgetLimits.delete(k);const ip=String(req.headers['x-vercel-forwarded-for']||req.socket?.remoteAddress||'unknown').split(',')[0].trim();if(budgetLimits.size>=5000&&!budgetLimits.has(ip))return send(429,{message:'Please try again later.'});const used=budgetLimits.get(ip)||{count:0,until:now+60000};budgetLimits.set(ip,used);if(++used.count>15)return send(429,{message:'Please wait one minute before searching again.'});
       const plan=parsePlan(await body(req,4096));if(!plan)return send(400,{message:'Choose a city, group size, activity and total AED budget.'});
       const {data}=await readPublished();return send(200,{success:true,matches:budgetMatches(plan,data.deals)});
+    }
+    if(path==='/api/partner/apply'&&req.method==='POST'){
+      const application=parseMerchantApplication(await body(req,8192));if(!application)return send(400,{message:'Enter valid business contact details and accept contact permission.'});
+      if(!configured)return send(503,{message:'Partner applications are temporarily unavailable.'});
+      const ip=String(req.headers['x-vercel-forwarded-for']||req.socket?.remoteAddress||'unknown').split(',')[0].trim();
+      if(!await consumeLoginAttempt('merchant-apply:'+ip))return send(429,{message:'Please wait 15 minutes before submitting again.'});
+      await transact(state=>submitMerchantApplication(state,application));return send(201,{success:true});
+    }
+    if(path==='/api/deals/availability'&&req.method==='GET'){
+      const dealId=url.searchParams.get('dealId')||'',date=url.searchParams.get('date')||'';
+      if(dealId.length>160||date.length!==10)return send(400,{message:'Choose an offer and date.'});
+      const {data}=await readPublished();const deal=data.deals?.find((d:any)=>d.id===dealId);
+      const state=deal?.bookingSlotCapacity!=null?(await readCommerce()).data:emptyCommerce();
+      return send(200,{success:true,slots:publicSlotAvailability(state,deal,date),tracked:deal.bookingSlotCapacity!=null});
     }
     const owner=await session(req);
     const accountToken=req.headers.cookie?.split(';').map(c=>c.trim()).find(c=>c.startsWith('spotera_account='))?.slice(16);
@@ -142,6 +158,13 @@ export default async function handler(req:Request,res:ServerResponse){
     }
     if(path==='/api/vouchers/redeem'&&req.method==='POST'){
       if(!actor)return send(401,{message:'Sign in first.'});const input=await body(req);const booking=await transact(state=>redeem(state,actor,input.code));return send(200,{success:true,type:'booking',title:booking.dealTitle,customerName:booking.userName,code:booking.bookingCode,message:'Voucher redeemed successfully.',booking});
+    }
+    if(path==='/api/partner/schedule'&&req.method==='POST'){
+      if(!account||account.role!=='PARTNER'||!account.businessId)return send(403,{message:'Approved business sign-in required.'});
+      const input=await body(req,8192),schedule=parseMerchantSchedule(input);
+      if(!schedule||typeof input.dealId!=='string'||input.dealId.length>160)return send(400,{message:'Enter valid booking days, time slots and capacity.'});
+      if(!await updateMerchantSchedule(account.businessId,input.dealId,schedule))return send(404,{message:'Published offer not found for your business.'});
+      return send(200,{success:true});
     }
     if(path==='/api/partner/support'){
       if(!account||account.role!=='PARTNER')return send(403,{message:'Business sign-in required.'});
@@ -240,6 +263,10 @@ export default async function handler(req:Request,res:ServerResponse){
         const input=await body(req,4096);if(!validSnapshotId(input.backupId)||input.confirm!=='RESTORE CONTENT')return send(400,{message:'Confirm content rollback.'});
         await restoreContent(input.backupId);return send(200,{success:true,message:'Website content restored. Live transactions and accounts have not changed.'});
       }
+      if(path==='/api/admin/merchant-applications'){
+        if(req.method==='GET')return send(200,{success:true,applications:((await readCommerce()).data.merchantApplications||[]).slice(0,200)});
+        if(req.method==='POST'){const input=await body(req,4096);await transact(state=>{const application=state.merchantApplications?.find(a=>a.id===input.id);if(!application)throw new CommerceError(404,'Application not found.');application.status='reviewed';return true});return send(200,{success:true});}
+      }
       if(path==='/api/admin/security-check'&&req.method==='GET'){
         const {data}=await readCommerce();await readPublished();
         return send(200,{success:true,checks:[
@@ -305,3 +332,4 @@ export default async function handler(req:Request,res:ServerResponse){
     return send(503,{success:false,error:'Account services are not configured yet. Please continue as a guest.'});
   }catch(error){if(error instanceof Error&&error.message==='TOO_LARGE')return send(413,{success:false,message:'Request too large.'});if(error instanceof SyntaxError)return send(400,{success:false,message:'Invalid JSON.'});if(error instanceof CommerceError)return send(error.status,{success:false,message:error.message});console.error('CMS request failed',error instanceof Error?error.name:'unknown');return send(error instanceof Error&&error.message==='TOO_LARGE'?413:503,{success:false,error:'SERVICE_UNAVAILABLE',message:'Could not complete the request. Please try again.'})}
 }
+

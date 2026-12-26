@@ -27,14 +27,14 @@ try{const saved=localStorage.getItem('spotera_lang') as Language;if(['en','ar','
 document.documentElement.lang=language;document.documentElement.dir=language==='ar'||language==='ur'?'rtl':'ltr';
 const skip=document.getElementById('spotera-early-skip') as HTMLButtonElement|null;
 if(earlyIntro)earlyIntro.dir=language==='ar'||language==='ur'?'rtl':'ltr';
-const gate=createStartupGate(()=>{if(introVisible){try{sessionStorage.setItem('spotera_intro_seen','true')}catch{}}if(root)root.inert=false;staticLoader?.remove();if(earlyIntro&&introVisible&&!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches){earlyIntro.inert=true;earlyIntro.style.pointerEvents='none';earlyIntro.style.transition='opacity 160ms ease-out';earlyIntro.style.opacity='0';window.setTimeout(()=>{earlyIntro.remove();document.documentElement.removeAttribute('data-spotera-launch');},180);}else{earlyIntro?.remove();document.documentElement.removeAttribute('data-spotera-launch');}document.querySelector('meta[name="theme-color"]')?.setAttribute('content','#ffffff');},introVisible);
+const gate=createStartupGate(()=>{if(introVisible){try{sessionStorage.setItem('spotera_intro_seen','true')}catch{}}if(root)root.inert=false;staticLoader?.remove();if(earlyIntro&&introVisible&&!document.documentElement.hasAttribute('data-spotera-skip')&&!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches){earlyIntro.inert=true;earlyIntro.style.pointerEvents='none';earlyIntro.style.transition='opacity 160ms ease-out';earlyIntro.style.opacity='0';window.setTimeout(()=>{earlyIntro.remove();document.documentElement.removeAttribute('data-spotera-launch');},180);}else{earlyIntro?.remove();document.documentElement.removeAttribute('data-spotera-launch');}document.querySelector('meta[name="theme-color"]')?.setAttribute('content','#ffffff');},introVisible);
 // Keep the first paint photographic. Published CMS video/slideshow settings must not
 // replace the approved static skyline during startup.
 let introTimer=0;
 if(introVisible){
   const reduced=window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
   const introStarted=performance.getEntriesByName('spotera-intro-start')[0]?.startTime??performance.now();
-  introTimer=window.setTimeout(()=>gate.minimumElapsed(),reduced?0:Math.max(0,1200-(performance.now()-introStarted)));
+  introTimer=window.setTimeout(()=>gate.minimumElapsed(),reduced?0:Math.max(0,2200-(performance.now()-introStarted)));
 }
 skip?.addEventListener('click',()=>{
   clearTimeout(introTimer);
@@ -77,5 +77,6 @@ void appModule.then(({ mountApp }) => {
 }).catch(() => { window.clearTimeout(watchdog); showRetry(); });
 
 export {};
+
 
 

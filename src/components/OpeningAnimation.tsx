@@ -10,7 +10,7 @@ export const OpeningAnimation:React.FC<OpeningAnimationProps>=({previewConfig,on
  const close=useRef(dismissOpeningAnimation);close.current=previewConfig&&onPreviewClose?onPreviewClose:dismissOpeningAnimation;
  const reduced=typeof window!=='undefined'&&window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
  const custom=Boolean(previewConfig&&!originalIntro(config));
- const duration=reduced?0:custom?Math.max(1,Math.min(10,Number(config.durationSeconds)||2.8)):1.2;
+ const duration=reduced?0:custom?Math.max(1,Math.min(10,Number(config.durationSeconds)||2.8)):2.2;
  const [slide,setSlide]=useState(0);
  const slides=custom&&config.backgroundType==='slideshow'?config.slideshowImages.map(safeMediaUrl).filter(Boolean):[];
  const video=custom&&config.backgroundType==='video'?safeMediaUrl(config.videoUrl):undefined;
@@ -39,5 +39,6 @@ export const OpeningAnimation:React.FC<OpeningAnimationProps>=({previewConfig,on
    <div className="story-controls"><div className="story-track" aria-hidden="true"><i/></div><button type="button" onClick={()=>close.current()}>{d('skip')}</button></div>
  </section></>
 };
+
 
 

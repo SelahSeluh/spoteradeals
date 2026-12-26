@@ -2,12 +2,12 @@ import type {FamilyRequest,FamilyQuote} from './familyRequests.js';
 import {get,put,BlobPreconditionFailedError} from '@vercel/blob';
 import {randomBytes,randomUUID,createHmac,timingSafeEqual} from 'node:crypto';
 import {readStoredJson} from './storedJson.js';
-import {validBookingSchedule} from '../utils/bookingSchedule.js';
+import {bookingTimeSlots,validBookingSchedule} from '../utils/bookingSchedule.js';
 import {isOfferAvailable} from '../utils/offerAvailability.js';
 import type {Booking,FamilyProfile} from '../types.js';
 export type StoredBooking=Booking & {businessId?:string;amountMinor:number;currency:string;refundPolicyVersion:string;refundPolicyAcceptedAt:string;checkoutSessionId?:string};
 export type Account={id:string;email:string;name:string;role:'CUSTOMER'|'PARTNER';businessId?:string;hash:string;phone?:string;disabled?:boolean;refundPoints?:number;familyProfile?:FamilyProfile};
-export type Commerce={partnerTickets?:import("./partnerSupport.js").PartnerTicket[];users:Account[];bookings:any[];auditLogs:any[];pointsLedger?:any[];familyRequests?:FamilyRequest[];familyQuotes?:FamilyQuote[]};
+export type Commerce={merchantApplications?:import("./merchantApplications.js").MerchantApplication[];partnerTickets?:import("./partnerSupport.js").PartnerTicket[];users:Account[];bookings:any[];auditLogs:any[];pointsLedger?:any[];familyRequests?:FamilyRequest[];familyQuotes?:FamilyQuote[]};
 export const emptyCommerce=():Commerce=>({users:[],bookings:[],auditLogs:[]});
 export function publicAccount(account:Account,includeFamily=false){const {hash,familyProfile,...safe}=account;return {...safe,...(includeFamily?{familyProfile:familyProfile||null}:{}),membership:'Free'}}
 export async function readCommerce(){const current=await readStoredJson<Commerce>('operations/state.json',emptyCommerce);if(!Array.isArray(current.data.users)||!Array.isArray(current.data.bookings)||!Array.isArray(current.data.auditLogs))throw new Error('INVALID_COMMERCE_DATA');return current}
@@ -17,6 +17,19 @@ export class CommerceError extends Error{constructor(public status:number,messag
 export function accountCookie(account:Account,now=Date.now()){if(!process.env.ADMIN_SESSION_SECRET||!account.hash)throw new Error('SESSION_NOT_CONFIGURED');const payload=Buffer.from(JSON.stringify({id:account.id,exp:now+28800000})).toString('base64url');return `${payload}.${createHmac('sha256',`${process.env.ADMIN_SESSION_SECRET}:${account.hash}`).update(payload).digest('base64url')}`}
 export function verifyAccountCookie(token:string,users:Account[],now=Date.now()){try{if(!process.env.ADMIN_SESSION_SECRET||token.length>2048)return null;const [payload,sig,...extra]=token.split('.');if(extra.length||!sig)return null;const data=JSON.parse(Buffer.from(payload,'base64url').toString());const account=users.find(u=>u.id===data.id&&!u.disabled);if(!account||typeof data.exp!=='number'||!Number.isFinite(data.exp)||data.exp<=now||data.exp>now+28800000)return null;const expected=accountCookie(account,data.exp-28800000).split('.')[1];const a=Buffer.from(sig),b=Buffer.from(expected);return a.length===b.length&&timingSafeEqual(a,b)?account:null}catch{return null}}
 export function visibleBookings(state:Commerce,actor:{id:string;role:string;businessId?:string}){return state.bookings.filter(b=>actor.role==='ADMIN'||actor.role==='PARTNER'&&!!actor.businessId&&b.businessId===actor.businessId||actor.role==='CUSTOMER'&&b.userId===actor.id).map(b=>({...b,status:b.status==='confirmed'&&!['paid','paid_points'].includes(b.paymentStatus)?'pending_payment':b.status,...(!['paid','paid_points'].includes(b.paymentStatus)||b.status!=='confirmed'?{bookingCode:'',qrCodeData:''}:{})}))}
+export function remainingForSlot(state:Commerce,deal:any,date:string,slot:string):number|null{
+ const capacity=deal.bookingSlotCapacity;
+ if(capacity==null)return null;
+ if(!Number.isSafeInteger(capacity)||capacity<1||capacity>10000)throw new CommerceError(409,'Offer capacity configuration is invalid.');
+ const occupied=state.bookings.filter(b=>b.dealId===deal.id&&b.date===date&&b.timeSlot===slot&&['pending_payment','confirmed','redeemed','completed'].includes(b.status)).reduce((n,b)=>n+(deal.priceMode==='guest'?Math.max(1,Number(b.childrenCount)||1):1),0);
+ return Math.max(0,capacity-occupied);
+}
+export function publicSlotAvailability(state:Commerce,deal:any,date:string,now=Date.now()){
+ const today=new Date(now+4*3600000).toISOString().slice(0,10);
+ if(!deal||!isOfferAvailable(deal,now))throw new CommerceError(404,'Offer unavailable.');
+ if(typeof date!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(date)||!Number.isFinite(Date.parse(date))||new Date(date).toISOString().slice(0,10)!==date||date<today||date<(deal.startDate||'').slice(0,10)||date>deal.expiryDate?.slice(0,10))throw new CommerceError(400,'Choose a valid date.');
+ return bookingTimeSlots(deal).filter(slot=>validBookingSchedule(deal,date,slot)).map(slot=>({slot,remaining:remainingForSlot(state,deal,date,slot)}));
+}
 export function reserve(state:Commerce,actor:Account,deal:any,input:any,now=Date.now()){
  if(actor.role!=='CUSTOMER')throw new CommerceError(403,'Only customers can reserve an offer.');
  const today=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Dubai',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date(now));
@@ -29,12 +42,8 @@ export function reserve(state:Commerce,actor:Account,deal:any,input:any,now=Date
  if(!Number.isFinite(deal.discountPrice)||deal.discountPrice<0)throw new CommerceError(409,'Offer price unavailable.');
  if(input.refundPolicyVersion!=='points-v1')throw new CommerceError(400,'Please accept the points-credit cancellation policy before checkout.');
  // Check inventory inside the same optimistic transaction that creates the reservation.
- const capacity=deal.bookingSlotCapacity;
- if(capacity!=null){
-   if(!Number.isSafeInteger(capacity)||capacity<1||capacity>10000)throw new CommerceError(409,'Offer capacity configuration is invalid.');
-   const occupied=state.bookings.filter(b=>b.dealId===deal.id&&b.date===input.date&&b.timeSlot===input.timeSlot&&['pending_payment','confirmed','redeemed','completed'].includes(b.status)).reduce((n,b)=>n+(deal.priceMode==='guest'?Math.max(1,Number(b.childrenCount)||1):1),0);
-   if(occupied+(deal.priceMode==='guest'?guests:1)>capacity)throw new CommerceError(409,'Not enough availability for this date and time. Choose another slot or quantity.');
- }
+ const remaining=remainingForSlot(state,deal,input.date,input.timeSlot);
+ if(remaining!==null&&(deal.priceMode==='guest'?guests:1)>remaining)throw new CommerceError(409,'Not enough availability for this date and time. Choose another slot or quantity.');
  const id=randomUUID();
  const amountMinor=Math.round(deal.discountPrice*(deal.priceMode==='guest'?guests:1)*100);
  if(!Number.isSafeInteger(amountMinor)||amountMinor<200||amountMinor>10000000)throw new CommerceError(409,'This offer is not available for online payment.');
@@ -82,4 +91,5 @@ export function payWithPoints(state:Commerce,id:string,actor:Account,now=Date.no
  b.status='confirmed';b.paymentStatus='paid_points';b.paidAt=new Date(now).toISOString();b.bookingCode=`SP-${randomBytes(18).toString('base64url')}`;b.qrCodeData=b.bookingCode;return b;
 }
 export function cancel(state:Commerce,actor:{id:string;role:string},id:unknown){const booking=state.bookings.find(b=>b.id===id);if(!booking||actor.role!=='ADMIN'&&(actor.role!=='CUSTOMER'||booking.userId!==actor.id))throw new CommerceError(403,'You cannot cancel this booking.');if(booking.status==='cancelled')return booking;if(!['confirmed','pending_payment'].includes(booking.status))throw new CommerceError(409,'Used bookings cannot be cancelled.');booking.status='cancelled';if(['paid','paid_points'].includes(booking.paymentStatus))creditRefundPoints(state,booking);booking.bookingCode='';booking.qrCodeData='';state.auditLogs.unshift({id:randomUUID(),action:'BOOKING_CANCELLED',actorId:actor.id,bookingId:id,at:new Date().toISOString()});return booking}
+
 

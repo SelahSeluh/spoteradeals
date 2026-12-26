@@ -76,3 +76,22 @@ export function completeBusinessProfiles(businesses:any[]=[],deals:any[]=[]){
  const profiles=Array.isArray(businesses)?[...businesses]:[];for(const deal of (Array.isArray(deals)?deals:[])){if(!deal.businessId||profiles.some(b=>b.id===deal.businessId))continue;profiles.push({id:deal.businessId,name:deal.businessName,category:deal.category,city:deal.city,district:deal.district,address:deal.location||deal.district||deal.city,coordinates:{lat:0,lng:0},description:`Explore the latest offers at ${deal.businessName}.`,images:deal.images?.length?deal.images:deal.imageUrl?[deal.imageUrl]:[],videoUrl:deal.videoUrl||'',openingHours:deal.openingHours||'Contact the venue for opening hours',phone:'',email:'',rating:0,reviewCount:0,status:'approved',verified:false,isFeatured:false})}return profiles;
 }
 
+
+
+// Only the assigned approved venue may edit schedule fields, not price, approval or ownership.
+export function applyMerchantSchedule(data:Record<string,any>,businessId:string,dealId:string,schedule:import('../utils/merchantSchedule.js').MerchantSchedule){
+ if(!businessId||!data.businesses?.some((b:any)=>b.id===businessId&&b.status==='approved'))return null;
+ const deal=data.deals?.find((d:any)=>d.id===dealId&&d.businessId===businessId&&d.isPublished!==false);
+ if(!deal)return null;
+ return data.deals.map((d:any)=>d.id===dealId?{...d,...schedule}:d);
+}
+export async function updateMerchantSchedule(businessId:string,dealId:string,schedule:import('../utils/merchantSchedule.js').MerchantSchedule){
+ for(let attempt=0;attempt<4;attempt++){
+  const current=await readPublished();
+  const deals=applyMerchantSchedule(current.data,businessId,dealId,schedule);
+  if(!deals)return false;
+  try{await put('cms/published.json',JSON.stringify({...current.data,deals}),{access:'private',allowOverwrite:!!current.etag,addRandomSuffix:false,contentType:'application/json',cacheControlMaxAge:0,...(current.etag?{ifMatch:current.etag}:{})});return true}
+  catch(error){if(attempt===3||(!(error instanceof BlobPreconditionFailedError)&&current.etag))throw error}
+ }
+ return false;
+}
