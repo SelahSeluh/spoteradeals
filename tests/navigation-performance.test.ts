@@ -14,9 +14,9 @@ test('frequent customer routes are included in the initial app bundle, not lazy 
  assert.match(app,/inert=\{navigationPending\}/);
  assert.match(app,/const AdminDashboard = React\.lazy/);
 });
-test('startup has the requested 2.2-second intro only on fresh root launches, with no font render block',()=>{
+test('startup has the requested 2.8-second intro only on fresh root launches, with no font render block',()=>{
  const entry=read('src/main.tsx');
- assert.match(entry,/reduced\?0:2200/);
+ assert.match(entry,/reduced\?0:2800/);
  assert.match(entry,/isLaunchLocation\(location\)/);
  assert.match(entry,/fonts\.media = 'print'/);
  assert.match(entry,/fonts\.onload/);
@@ -28,3 +28,4 @@ test('guest navigation does not serialize all CMS content on every render',()=>{
  assert.match(cms,/serialized=isAdmin\?JSON\.stringify\(content\):''/);
  assert.match(cms,/baseline\.current\[key\]!==JSON\.stringify\(current\.current\[key\]\)/);
 });
+

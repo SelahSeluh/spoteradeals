@@ -8,7 +8,7 @@ import {PublicIntro} from '../src/components/PublicIntro';
 import {publicPathForView,publicSeoPages,initialDiscoveryFilters,discoveryPathForFilters} from '../src/lib/publicSeo';
 function RouteProbe(){const {activeView,isLoggedIn}=useApp();return <span data-view={activeView} data-authenticated={String(isLoggedIn)}/>}
 test('explicit public pages open for guests while account pages retain the sign-in gate',()=>{
- for(const [path,view] of [['/','auth'],['/explore','explore'],['/dubai','explore'],['/abu-dhabi','explore'],['/dining','explore'],['/about','about'],['/faq','faq'],['/contact','contact'],['/deal/example','deal-detail'],['/bookings','auth'],['/settings','auth'],['/rewards','auth'],['/partners','auth']]){
+ for(const [path,view] of [['/','home'],['/explore','explore'],['/dubai','explore'],['/abu-dhabi','explore'],['/dining','explore'],['/about','about'],['/faq','faq'],['/contact','contact'],['/deal/example','deal-detail'],['/bookings','auth'],['/settings','auth'],['/rewards','auth'],['/partners','partners'],['/auth','auth']]){
   const dom=new JSDOM('',{url:`https://spoteradeals.com${path}`});Object.assign(globalThis,{window:dom.window,document:dom.window.document});
   try{const html=renderToStaticMarkup(<AppProvider><RouteProbe/></AppProvider>);assert.match(html,new RegExp(`data-view="${view}"`));assert.match(html,/data-authenticated="false"/)}finally{dom.window.close()}
  }
@@ -44,3 +44,4 @@ test('initial HTML intro ownership prevents React from playing a second introduc
  function Probe(){const {startupPhase,showOpeningAnimation}=useApp();return <p>{startupPhase}|{String(showOpeningAnimation)}</p>}
  try{assert.match(renderToStaticMarkup(<AppProvider><Probe/></AppProvider>),/app\|false/)}finally{dom.window.close()}
 });
+

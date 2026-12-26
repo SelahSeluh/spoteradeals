@@ -30,7 +30,8 @@ const gate=createStartupGate(()=>{if(introVisible){try{sessionStorage.setItem('s
 // replace the approved static skyline during startup.
 let introTimer=0,skipped=false;
 if(introVisible){
-  introTimer=window.setTimeout(()=>gate.minimumElapsed(),2800);
+  const reduced=window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+  introTimer=window.setTimeout(()=>gate.minimumElapsed(),reduced?0:2800);
 }
 skip?.addEventListener('click',()=>{
   skipped=true;clearTimeout(introTimer);
@@ -73,3 +74,4 @@ void appModule.then(({ mountApp }) => {
 }).catch(() => { window.clearTimeout(watchdog); showRetry(); });
 
 export {};
+

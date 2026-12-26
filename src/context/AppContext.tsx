@@ -666,12 +666,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const [activeView, setActiveViewState] = useState<ViewMode>(() => {
     const locationView = parseViewFromLocation();
     if (locationView === 'admin') return 'admin';
-    // Explicit public URLs must be accessible without an account; private actions still require auth.
-    const explicitPublicUrl = Boolean(window.location.hash || window.location.pathname !== '/');
-    if (explicitPublicUrl && ['home','explore','family','requests','deal-detail','about','faq','contact','privacy','terms','categories','search'].includes(locationView)) return locationView;
-    if (initialAuthUser) return locationView || 'home';
-    if (safeSessionStorage.getItem('paper_guest_entered') === 'true') return locationView;
-    return 'home';
+    // Fresh visitors browse the homepage immediately; public business and sign-in links remain direct.
+    const explicit=!isLaunchLocation(window.location);
+    return launchDestination(locationView,initialAuthUser?.role,explicit,safeSessionStorage.getItem('paper_guest_entered')==='true',new URLSearchParams(window.location.search).has('reset_token'));
   });
 
   const [sessionToken, setSessionToken] = useState<string | null>(() => {
@@ -962,7 +959,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   useEffect(() => {
     const handleLocationChange = () => {
       const matched = parseViewFromLocation();
-      const publicLocation = ['home','explore','family','requests','deal-detail','about','faq','contact','privacy','terms','categories','search'].includes(matched) && Boolean(window.location.hash || window.location.pathname !== '/');
+      const publicLocation = ['home','explore','family','requests','deal-detail','about','faq','contact','privacy','terms','categories','search','partners','auth'].includes(matched) && Boolean(window.location.hash || window.location.pathname !== '/');
       if (publicLocation || matched === 'admin' || safeStorage.getItem('spotera_session_token') || safeSessionStorage.getItem('paper_guest_entered') === 'true') {
         setActiveViewState(matched);
       }
@@ -1977,3 +1974,4 @@ export const useApp = () => {
   }
   return context;
 };
+
