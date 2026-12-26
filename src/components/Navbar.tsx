@@ -22,7 +22,7 @@ export const Navbar:React.FC=()=>{
     <div className="paper-nav-inner">
       <div className="spotera-brand-group">
         {!isPrimary&&activeView!=='deals'&&<button type="button" aria-label={d('back')} className="fn-icon spotera-back-button" onClick={goBack}><ArrowLeft size={20}/></button>}
-        <button type="button" className="spotera-brand-home" aria-label={`SpoteraDeals · ${d('home')}`} onClick={()=>setActiveView('home')}><PaperWordmark/></button>
+        <button type="button" className="spotera-brand-home" aria-label={`SpoteraDeals · ${d('home')}`} onClick={()=>setActiveView('home')}><span dir="ltr"><PaperWordmark/></span></button>
       </div>
       <nav className="spotera-desktop-nav" aria-label={translateLiteral('Main navigation',language)}>
         {links.map(({id,label,views})=>{
@@ -31,8 +31,8 @@ export const Navbar:React.FC=()=>{
         })}
       </nav>
       <div className="paper-nav-actions">
-        <LanguagePicker/>
-        <label className="fn-city"><MapPin size={14}/><select aria-label={translateLiteral('Choose city',language)} value={selectedCity} onChange={e=>setSelectedCity(e.target.value as typeof selectedCity)}>{['All','Dubai','Abu Dhabi','Sharjah','Ajman','Ras Al Khaimah','Fujairah','Umm Al Quwain'].map(c=><option key={c} value={c}>{c==='All'?d('allCities'):translateLiteral(c,language)}</option>)}</select></label>
+        <LanguagePicker compact/>
+        <label className="fn-city spotera-compact-select spotera-compact-city"><MapPin size={14} aria-hidden="true"/><span className="spotera-select-caption" aria-hidden="true">{selectedCity==='All'?d('allCities'):translateLiteral(selectedCity,language)}</span><select aria-label={translateLiteral('Choose city',language)} value={selectedCity} onChange={e=>setSelectedCity(e.target.value as typeof selectedCity)}>{['All','Dubai','Abu Dhabi','Sharjah','Ajman','Ras Al Khaimah','Fujairah','Umm Al Quwain'].map(c=><option key={c} value={c}>{c==='All'?d('allCities'):translateLiteral(c,language)}</option>)}</select></label>
       </div>
     </div>
   </header>
