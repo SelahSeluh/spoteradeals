@@ -169,6 +169,7 @@ export const AdminDealsManager: React.FC = () => {
     }
 
     const schedule={bookingTimeSlots:formData.bookingTimeSlots?.map(s=>s.trim()).filter(Boolean)};
+    if (formData.bookingSlotCapacity!=null&&(!Number.isInteger(formData.bookingSlotCapacity)||formData.bookingSlotCapacity<1||formData.bookingSlotCapacity>10000)){showToast('Capacity must be a whole number from 1 to 10000.','error');return;}
     if (schedule.bookingTimeSlots?.some(s=>s.length>80)||formData.bookingWeekdays?.length===0){showToast('Choose valid time slots and at least one open day.','error');return;}
     if (editingDeal) {
       editDeal({
@@ -577,7 +578,7 @@ export const AdminDealsManager: React.FC = () => {
                 </label>
                 <label className="block text-xs font-bold"><LocaleText value={"Published time slots (one per line)"}/><textarea className="w-full border rounded-lg p-2 mt-1" rows={3} value={(formData.bookingTimeSlots||[]).join('\n')} onChange={e=>setFormData({...formData,bookingTimeSlots:e.target.value.split('\n')})}/>
                 </label>
-                <p className="text-xs text-slate-500"><LocaleText value={"Leave slots blank for an opening-hours pass. A specific entry time is only shown when you publish it here. Confirm any reservation requirement with the venue."}/></p>
+                <label className="block text-xs font-bold"><LocaleText value="Capacity per date and slot (optional)"/><input type="number" min={1} max={10000} step={1} className="w-full border rounded-lg p-2 mt-1" value={formData.bookingSlotCapacity??''} onChange={e=>setFormData({...formData,bookingSlotCapacity:e.target.value===''?null:Number(e.target.value)})}/></label><p className="text-xs text-slate-500"><LocaleText value="Enter only venue-confirmed inventory. Counts individual tickets for per-guest offers, or bookings for fixed packages. Blank means inventory is not tracked."/></p><p className="text-xs text-slate-500"><LocaleText value={"Leave slots blank for an opening-hours pass. A specific entry time is only shown when you publish it here. Confirm any reservation requirement with the venue."}/></p>
                 <div className="flex flex-wrap gap-3">{['Sun','Mon','Tue','Wed','Thu','Fri','Sat'].map((day,index)=><label key={day} className="text-xs flex gap-1"><input type="checkbox" checked={formData.bookingWeekdays===undefined||formData.bookingWeekdays.includes(index)} onChange={e=>{const days=formData.bookingWeekdays??[0,1,2,3,4,5,6];setFormData({...formData,bookingWeekdays:e.target.checked?[...days,index]:days.filter(d=>d!==index)})}}/>{day}</label>)}</div>
                 <label className="block text-xs font-bold"><LocaleText value={"Offer expiry date (UAE)"}/><input type="date" required className="w-full border rounded-lg p-2 mt-1" value={formData.expiryDate?.slice(0,10)||''} onChange={e=>setFormData({...formData,expiryDate:e.target.value})}/>
                 </label>
@@ -640,3 +641,4 @@ export const AdminDealsManager: React.FC = () => {
     </div>
   );
 };
+

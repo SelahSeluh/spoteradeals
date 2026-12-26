@@ -1,7 +1,7 @@
 import {test} from 'node:test';import assert from 'node:assert/strict';import {readFileSync} from 'node:fs';import {JSDOM} from 'jsdom';import {isLaunchLocation} from '../src/utils/launchLocation';
 import {readLaunchSession,launchDestination} from '../src/utils/launchSession';
 test('fresh launches choose the verified account destination, not a cached profile',()=>{
- assert.equal(launchDestination('home',undefined,false,false,false),'auth');
+ assert.equal(launchDestination('home',undefined,false,false,false),'home');
  assert.equal(launchDestination('home','customer',false,false,false),'home');
  assert.equal(launchDestination('auth','customer',true,false,false),'home');
  assert.equal(launchDestination('home','ADMIN',false,false,false),'admin');
@@ -9,6 +9,9 @@ test('fresh launches choose the verified account destination, not a cached profi
  assert.equal(launchDestination('explore',undefined,true,false,false),'explore');
  assert.equal(launchDestination('auth','customer',true,false,true),'auth');
  assert.equal(launchDestination('home',undefined,false,true,false),'home');
+ assert.equal(launchDestination('partners',undefined,true,false,false),'partners');
+ assert.equal(launchDestination('auth',undefined,true,false,false),'auth');
+ assert.equal(launchDestination('settings',undefined,true,false,false),'auth');
 });
 test('server cookie is authoritative; anonymous, revoked and unreachable sessions are distinct',async()=>{
  const user={id:'test-user',email:'test@example.com',role:'CUSTOMER'};
@@ -26,7 +29,7 @@ test('prepaint and application agree on marketing links, app destinations, and s
   dom.window.localStorage.setItem('spotera_lang','ar');if(disabled)dom.window.localStorage.setItem('spotera_intro_config','{"enabled":false}');dom.window.eval(script);
   assert.equal(dom.window.document.documentElement.hasAttribute('data-spotera-launch'),expected);
   assert.equal(isLaunchLocation(dom.window.location),expected);
-  if(expected)assert.equal(launchDestination('home',undefined,!isLaunchLocation(dom.window.location),false,false),'auth');
+  if(expected)assert.equal(launchDestination('home',undefined,!isLaunchLocation(dom.window.location),false,false),'home');
   assert.equal(dom.window.document.documentElement.lang,'ar');assert.equal(dom.window.document.documentElement.dir,'rtl');dom.window.close();
  }
 });
@@ -34,3 +37,4 @@ test('root readiness waits for verified session and keeps the destination inert 
  const app=readFileSync('src/App.tsx','utf8'),boot=readFileSync('src/bootstrap.tsx','utf8'),entry=readFileSync('src/main.tsx','utf8');
  assert.match(app,/sessionRestore==='ready'\)onReady/);assert.doesNotMatch(boot,/StartupCommit/);assert.match(entry,/root.inert=true/);
 });
+

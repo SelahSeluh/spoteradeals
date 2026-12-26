@@ -21,13 +21,20 @@ export function reserve(state:Commerce,actor:Account,deal:any,input:any,now=Date
  if(actor.role!=='CUSTOMER')throw new CommerceError(403,'Only customers can reserve an offer.');
  const today=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Dubai',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date(now));
  if(!deal||!isOfferAvailable(deal,now))throw new CommerceError(409,'This offer is unavailable.');
- if(typeof input.date!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(input.date)||Number.isNaN(Date.parse(input.date))||new Date(input.date).toISOString().slice(0,10)!==input.date||input.date<today||input.date>deal.expiryDate?.slice(0,10))throw new CommerceError(400,'Choose an available booking date.');
+ if(typeof input.date!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(input.date)||Number.isNaN(Date.parse(input.date))||new Date(input.date).toISOString().slice(0,10)!==input.date||input.date<today||input.date<(deal.startDate||'').slice(0,10)||input.date>deal.expiryDate?.slice(0,10))throw new CommerceError(400,'Choose an available booking date.');
  const guests=Number(input.childrenCount);if(!Number.isInteger(guests)||guests<1||guests>50)throw new CommerceError(400,'Choose between 1 and 50 guests.');
  if(typeof input.timeSlot!=='string'||!input.timeSlot.trim()||input.timeSlot.length>80)throw new CommerceError(400,'Choose a booking time.');
  if(!validBookingSchedule(deal,input.date,input.timeSlot))throw new CommerceError(400,'Choose a published venue time and valid day.');
  if(!deal.businessId)throw new CommerceError(409,'This offer has no assigned venue. Please contact support.');
  if(!Number.isFinite(deal.discountPrice)||deal.discountPrice<0)throw new CommerceError(409,'Offer price unavailable.');
  if(input.refundPolicyVersion!=='points-v1')throw new CommerceError(400,'Please accept the points-credit cancellation policy before checkout.');
+ // Check inventory inside the same optimistic transaction that creates the reservation.
+ const capacity=deal.bookingSlotCapacity;
+ if(capacity!=null){
+   if(!Number.isSafeInteger(capacity)||capacity<1||capacity>10000)throw new CommerceError(409,'Offer capacity configuration is invalid.');
+   const occupied=state.bookings.filter(b=>b.dealId===deal.id&&b.date===input.date&&b.timeSlot===input.timeSlot&&['pending_payment','confirmed','redeemed','completed'].includes(b.status)).reduce((n,b)=>n+(deal.priceMode==='guest'?Math.max(1,Number(b.childrenCount)||1):1),0);
+   if(occupied+(deal.priceMode==='guest'?guests:1)>capacity)throw new CommerceError(409,'Not enough availability for this date and time. Choose another slot or quantity.');
+ }
  const id=randomUUID();
  const amountMinor=Math.round(deal.discountPrice*(deal.priceMode==='guest'?guests:1)*100);
  if(!Number.isSafeInteger(amountMinor)||amountMinor<200||amountMinor>10000000)throw new CommerceError(409,'This offer is not available for online payment.');
@@ -37,6 +44,7 @@ export function reserve(state:Commerce,actor:Account,deal:any,input:any,now=Date
 }
 export function redeem(state:Commerce,actor:{id:string;role:string;businessId?:string},code:unknown,now=Date.now()){
  if(!['ADMIN','PARTNER'].includes(actor.role))throw new CommerceError(403,'Only an admin or the assigned business can redeem.');
+ if(typeof code!=='string'||!code.trim()||code.length>256)throw new CommerceError(400,'Invalid voucher: it cannot be redeemed.');
  const booking=state.bookings.find(b=>b.bookingCode===code);if(!booking||actor.role==='PARTNER'&&(!actor.businessId||booking.businessId!==actor.businessId))throw new CommerceError(404,'Voucher not found for your business.');
  if(booking.status!=='confirmed')throw new CommerceError(409,`Voucher is ${booking.status}. It cannot be redeemed.`);
  if(!['paid','paid_points'].includes(booking.paymentStatus))throw new CommerceError(409,'Payment has not been verified. This voucher cannot be redeemed.');
@@ -74,3 +82,4 @@ export function payWithPoints(state:Commerce,id:string,actor:Account,now=Date.no
  b.status='confirmed';b.paymentStatus='paid_points';b.paidAt=new Date(now).toISOString();b.bookingCode=`SP-${randomBytes(18).toString('base64url')}`;b.qrCodeData=b.bookingCode;return b;
 }
 export function cancel(state:Commerce,actor:{id:string;role:string},id:unknown){const booking=state.bookings.find(b=>b.id===id);if(!booking||actor.role!=='ADMIN'&&(actor.role!=='CUSTOMER'||booking.userId!==actor.id))throw new CommerceError(403,'You cannot cancel this booking.');if(booking.status==='cancelled')return booking;if(!['confirmed','pending_payment'].includes(booking.status))throw new CommerceError(409,'Used bookings cannot be cancelled.');booking.status='cancelled';if(['paid','paid_points'].includes(booking.paymentStatus))creditRefundPoints(state,booking);booking.bookingCode='';booking.qrCodeData='';state.auditLogs.unshift({id:randomUUID(),action:'BOOKING_CANCELLED',actorId:actor.id,bookingId:id,at:new Date().toISOString()});return booking}
+

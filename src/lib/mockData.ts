@@ -322,6 +322,7 @@ export const initialDeals: Deal[] = [
   },
   {
     id: 'deal_kidz_climbing',
+    priceMode: 'guest',
     businessId: 'biz_kidz_climbing',
     businessName: 'KidZ Climbing Academy',
     title: 'KidZ Climbing — Al Quoz',
@@ -426,6 +427,7 @@ export const initialDeals: Deal[] = [
   },
   {
     id: 'deal_ski_dubai_1',
+    priceMode: 'guest',
     businessId: 'biz_ski_dubai',
     businessName: 'Ski Dubai Snow Park',
     title: 'Unlimited Snow Park Pass + Hot Chocolate Voucher',
@@ -553,6 +555,7 @@ export const initialDeals: Deal[] = [
   },
   {
     id: 'deal_yas_waterworld_1',
+    priceMode: 'guest',
     businessId: 'biz_yas_waterworld',
     businessName: 'Yas Waterworld Abu Dhabi',
     title: 'Single Day Admission Ticket with Quick Pass Upgrade',
@@ -1109,4 +1112,5 @@ export const initialFindMeServices = [
     tags: ['event', 'party', 'birthday', 'catering', 'decor'],
   },
 ];
+
 

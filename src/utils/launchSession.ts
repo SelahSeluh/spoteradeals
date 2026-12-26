@@ -18,8 +18,10 @@ export function launchDestination<T extends string>(requested:T,role:string|unde
  if(role==='PARTNER')return 'partners';
  if(role)return requested==='auth'?'home':requested;
  if(requested==='admin')return 'admin';
- const publicViews=['home','explore','family','requests','deal-detail','about','faq','contact','privacy','terms','categories','search'];
+ const publicViews=['home','explore','family','requests','deal-detail','about','faq','contact','privacy','terms','categories','search','partners','auth'];
  if(explicit&&publicViews.includes(requested))return requested;
- if(guest&&requested!=='partners')return requested;
+ if(guest)return requested;
+ if(explicit&&requested!=='home')return 'auth';
  return 'home';
 }
+

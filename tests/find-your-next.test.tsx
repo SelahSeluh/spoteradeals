@@ -27,12 +27,12 @@ test('sign-in renders a localized heading, safe password fields and no applicati
  for(const {code} of SUPPORTED_LANGUAGES){
   const dom=new JSDOM('',{url:'http://localhost/#auth'});Object.assign(globalThis,{window:dom.window,document:dom.window.document});dom.window.localStorage.setItem('spotera_lang',code);
   try{const html=renderToStaticMarkup(<ToastProvider><AppProvider><AuthPage/></AppProvider></ToastProvider>);const doc=new JSDOM(html).window.document;
-   assert.equal(doc.querySelector('h1')?.textContent,designText(code,'login'));
+   assert.equal(doc.querySelector('h1')?.textContent,designText(code,'welcomeBack'));
    assert.ok(doc.querySelector('input[type="email"][autocomplete="email"]'));
    assert.ok(doc.querySelector('input[type="password"][autocomplete="current-password"]'));
    assert.equal(doc.querySelector('nav[aria-label="Main navigation"]'),null);
    assert.equal(doc.querySelectorAll('select option').length,7);
-   assert.ok(doc.querySelector('.pp-auth-methods'));assert.ok(doc.querySelector('form:not([hidden])'));
+   assert.ok(doc.querySelector('.sd-auth-guest'));assert.ok(doc.querySelector('[role=tablist]'));assert.ok(doc.querySelector('form:not([hidden])'));
   }finally{dom.window.close()}
  }
 });
@@ -58,3 +58,4 @@ test('merchant copy uses optional Urdu and Afrikaans fields while retaining sour
  const deal={title:'Source offer',title_ur:'اردو پیشکش',title_af:'Afrikaanse aanbod'} as any;
  assert.equal(getLocalizedTitle(deal,'ur'),'اردو پیشکش');assert.equal(getLocalizedTitle(deal,'af'),'Afrikaanse aanbod');assert.equal(getLocalizedTitle(deal,'zh'),'Source offer');
 });
+
