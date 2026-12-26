@@ -9,7 +9,7 @@ test('customer header prioritizes the wordmark and retains accessible language a
  assert.match(nav,/aria-label=\{translateLiteral\('Choose city',language\)\}/);
  assert.match(primitives,/aria-label=\{d\('language'\)\}/);
  assert.match(primitives,/SUPPORTED_LANGUAGES\.map/);
- assert.match(css,/spotera-brand-home \.wordmark-name\{font-size:clamp\(24px,6\.2vw,29px\)/);
+ assert.match(css,/spotera-brand-home \.wordmark-name\{font-size:clamp\(29px,8\.2vw,36px\)/);
  assert.match(css,/spotera-compact-select select\{position:absolute;inset:0;opacity:0;width:100%;height:100%/);
  assert.doesNotMatch(nav,/fn-menu-toggle|setOpen\(/);
 });
@@ -22,4 +22,19 @@ test('family profiles is a normal profile setting, not an empty count badge',()=
  assert.match(family,/aria-expanded/);
  assert.match(family,/fetch\('\/api\/account\/family'/);
  assert.match(family,/JSON\.stringify\(\{children\}\)/);
+});
+
+test('brand text leads the header and city captions stay compact without clipping',()=>{
+ const css=read('src/paper-reference.css');
+ assert.match(css,/spotera-brand-home \.wordmark-name\{font-size:38px!important/);
+ assert.match(css,/spotera-select-caption\{font:650 11px\/1\.25[^}]*white-space:normal[^}]*overflow-wrap:anywhere/);
+ assert.match(css,/spotera-compact-select select\{[^}]*min-height:44px/);
+ assert.match(css,/spotera-clean-header \.paper-nav-inner\{[^}]*flex-wrap:wrap!important/);
+ assert.match(css,/spotera-clean-header \.paper-nav-actions\{flex:0 0 auto;max-width:100%/);
+});
+test('admin and business workspace support compact and wide screens',()=>{
+ const css=read('src/paper-reference.css');
+ assert.match(css,/spotera-workspace-nav,\.spotera-partner-tabs,\.spotera-sales-filters\{grid-template-columns:minmax\(0,1fr\)/);
+ assert.match(css,/spotera-partner-tabs\{grid-template-columns:repeat\(3,minmax\(0,1fr\)\)/);
+ assert.match(css,/spotera-admin-app \.fn-admin-layout :is\(input,select,textarea\),\.paper-partner :is\(input,select,textarea\)\{min-width:0;max-width:100%/);
 });

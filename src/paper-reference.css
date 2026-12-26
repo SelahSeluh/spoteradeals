@@ -141,25 +141,55 @@ nav[data-testid=tab-bar].spotera-responsive-tabs{display:none!important}
  .spotera-clean-header .paper-nav-actions select{max-width:78px}
 }
 
-/* Brand-first header: real native pickers retain touch targets while the captions stay compact. */
-.spotera-clean-header .spotera-brand-home .wordmark-name{font-size:30px!important;white-space:nowrap}
-.spotera-clean-header .paper-nav-actions>.spotera-compact-select{position:relative;isolation:isolate;border:0!important;min-height:44px!important;min-width:44px;max-width:none;justify-content:center;gap:4px!important;padding:0 8px!important;color:#16457f}
+/* Brand-first header: preserve the Kalam wordmark and give the brand visual priority.
+   Native pickers keep their full 44px touch target; only their visible captions are smaller. */
+.spotera-clean-header .spotera-brand-home .wordmark-name{font-size:38px!important;white-space:nowrap;line-height:1.12}
+.spotera-clean-header .spotera-brand-home .wordmark-name i{font-size:.59em}
+.spotera-clean-header .paper-nav-actions{flex:0 0 auto;max-width:100%;align-items:center}
+.spotera-clean-header .paper-nav-actions>.spotera-compact-select{position:relative;isolation:isolate;border:0!important;min-height:44px!important;min-width:44px;max-width:none;justify-content:center;gap:4px!important;padding:0 7px!important;color:#16457f}
 .spotera-clean-header .spotera-compact-select::before{content:"";position:absolute;inset:6px 0;border:1px solid #dce4ed;border-radius:6px;z-index:-1;pointer-events:none}
 .spotera-clean-header .spotera-compact-select select{position:absolute;inset:0;opacity:0;width:100%;height:100%;max-width:none!important;min-height:44px;font-size:16px!important;cursor:pointer}
-.spotera-clean-header .spotera-select-caption{font:650 12px/1.2 system-ui,-apple-system,"Segoe UI",sans-serif;white-space:nowrap;max-width:105px;overflow:hidden;text-overflow:ellipsis;pointer-events:none}
-.spotera-clean-header .spotera-compact-select svg{width:14px;height:14px;pointer-events:none}
+.spotera-clean-header .spotera-select-caption{font:650 11px/1.25 system-ui,-apple-system,"Segoe UI",sans-serif;white-space:normal;max-width:115px;overflow-wrap:anywhere;pointer-events:none}
+.spotera-clean-header .spotera-compact-language .spotera-select-caption{white-space:nowrap}
+.spotera-clean-header .spotera-compact-select svg{width:13px;height:13px;pointer-events:none;flex:none}
 .spotera-clean-header .spotera-compact-select:focus-within::before{outline:2px solid #1455d9;outline-offset:2px}
 [dir=rtl] .spotera-compact-city .spotera-select-caption{font-family:inherit}
+@media(max-width:1279px){
+ .spotera-clean-header .spotera-brand-home .wordmark-name{font-size:34px!important}
+}
 @media(max-width:599px){
- .spotera-clean-header .spotera-brand-home .wordmark-name{font-size:clamp(24px,6.2vw,29px)!important}
- .spotera-clean-header .spotera-brand-home .wordmark-name i{font-size:.65em}
- .spotera-clean-header .paper-nav-actions>.spotera-compact-select{padding:0 6px!important}
- .spotera-clean-header .spotera-compact-city .spotera-select-caption{max-width:76px}
+ .spotera-clean-header .spotera-brand-home .wordmark-name{font-size:clamp(29px,8.2vw,36px)!important}
+ .spotera-clean-header .paper-nav-actions>.spotera-compact-select{padding:0 5px!important}
+ .spotera-clean-header .spotera-compact-city .spotera-select-caption{max-width:83px}
+ .spotera-clean-header .paper-nav-inner{row-gap:2px!important}
 }
 @media(max-width:359px){
- .spotera-clean-header .spotera-brand-home .wordmark-name{font-size:23px!important}
  .spotera-clean-header .paper-nav-actions{gap:4px!important}
- .spotera-clean-header .spotera-compact-city .spotera-select-caption{max-width:54px}
+ .spotera-clean-header .spotera-compact-city .spotera-select-caption{max-width:72px}
+}
+/* Keep controls readable when the selected city is long or a back button is present.
+   The established flex-wrap header naturally moves the picker group rather than clipping it. */
+.spotera-clean-header .spotera-brand-group{min-width:0}
+.spotera-clean-header .spotera-desktop-nav{flex:1 1 420px}
+.spotera-clean-header .spotera-desktop-nav button{overflow-wrap:anywhere}
+
+/* Workspace responsiveness: wrap long labels, keep forms and tables inside the panel,
+   and give dashboard tabs the full width on the smallest phones. */
+.spotera-workspace-header>div,.spotera-workspace-actions,.spotera-workspace-nav,.spotera-sales-head>div,.spotera-sales-filters>*{min-width:0;max-width:100%}
+.spotera-workspace-header h1,.spotera-workspace-actions button,.spotera-partner-tabs button,.spotera-sales-head h2{overflow-wrap:anywhere}
+.spotera-workspace-actions button{white-space:normal;text-align:center}
+.spotera-workspace-nav select,.spotera-sales-head select,.spotera-sales-filters input{min-width:0;max-width:100%}
+.spotera-admin-app .fn-admin-layout,.paper-partner{width:100%;min-width:0;max-width:100%;overflow-wrap:anywhere}
+.spotera-admin-app .fn-admin-layout .overflow-x-auto,.paper-partner .overflow-x-auto{max-width:100%;min-width:0;overscroll-behavior-inline:contain}
+.spotera-admin-app .fn-admin-layout :is(input,select,textarea),.paper-partner :is(input,select,textarea){min-width:0;max-width:100%}
+@media(min-width:768px){.spotera-partner-tabs{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:600px){
+ .spotera-workspace-actions button{flex:1 1 128px}
+ .spotera-workspace-actions .fn-language{flex:1 1 112px;max-width:100%}
+ .spotera-workspace-nav select{min-height:44px}
+}
+@media(max-width:359px){
+ .spotera-workspace-nav,.spotera-partner-tabs,.spotera-sales-filters{grid-template-columns:minmax(0,1fr)}
 }
 /* Family profiles belongs to the same list as saved experiences and account settings. */
 .fn-profile .spotera-family-row{border-bottom:1px solid #edf1f6!important}
