@@ -1,11 +1,11 @@
 import {customerText,localizedNumber} from '../lib/customerLocale';
 import {useDesignText} from './DesignPrimitives';
 import React from 'react';
-import { Home, Compass, Ticket, Heart, User, Users, Gift,Wallet,Calculator } from 'lucide-react';
+import { Home, Compass, Ticket, User, Wallet, Calculator } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 
 export const BottomNav: React.FC = () => {
-  const { activeView, setActiveView, user, isGuest, bookings, language } = useApp();
+  const { activeView, setActiveView, bookings, language } = useApp();
 
   const d=useDesignText();
   // Hide on deal-detail, bookings-confirm, partners and admin
@@ -19,7 +19,6 @@ export const BottomNav: React.FC = () => {
     return null;
   }
 
-  const savedCount = user?.savedDealIds ? user.savedDealIds.length : 0;
   const bookingsCount = bookings?.length || 0;
 
   const tabs = [
@@ -27,7 +26,7 @@ export const BottomNav: React.FC = () => {
       id: 'home',
       label: d('home'),
       icon: Home,
-      isActive: activeView === 'home',
+      isActive: activeView === 'home' || activeView === 'deals',
       onClick: () => {
         setActiveView('home');
       },
@@ -76,7 +75,7 @@ export const BottomNav: React.FC = () => {
     <nav
       aria-label={customerText("Spotera Tab Bar",language)}
       data-testid="tab-bar"
-      className="md:hidden fixed bottom-0 left-0 right-0 z-40 bg-white border-t border-slate-200/80 py-2 px-1 sm:px-3 pb-[max(0.6rem,env(safe-area-inset-bottom,12px))] shadow-[0_-4px_16px_rgba(0,0,0,0.06)] select-none"
+      className="spotera-responsive-tabs fixed bottom-0 left-0 right-0 z-40 bg-white border-t border-slate-200/80 py-2 px-1 sm:px-3 pb-[max(0.6rem,env(safe-area-inset-bottom,12px))] shadow-[0_-4px_16px_rgba(0,0,0,0.06)] select-none"
     >
       <div className="max-w-md mx-auto grid grid-cols-6 items-center">
         {tabs.map((tab) => {
