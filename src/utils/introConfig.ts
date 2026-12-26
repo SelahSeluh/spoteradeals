@@ -6,5 +6,6 @@ export function originalIntro(config:IntroAnimationConfig|null|undefined){
 }
 export function restoreOriginalIntro(config:IntroAnimationConfig|null|undefined):IntroAnimationConfig|null{
  if(!config)return null;
- return legacy(config)?{...config,backgroundType:'video',videoUrl:originalIntroVideo,durationSeconds:2.2,videoLoop:false}:config;
+ return legacy(config)?{...config,backgroundType:'video',videoUrl:originalIntroVideo,durationSeconds:2.6,videoLoop:false}:config;
 }
+

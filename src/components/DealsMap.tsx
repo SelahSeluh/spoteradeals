@@ -438,7 +438,7 @@ export const DealsMap: React.FC<DealsMapProps> = ({
                   className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
                 />
                 <div className="absolute top-1.5 left-1.5 bg-[#FD9302] text-white text-[10px] font-black px-1.5 py-0.5 rounded-md shadow-xs">
-                  -{activeDeal.discountPercent}%
+                  {activeDeal.merchantConfirmed===true?`-${activeDeal.discountPercent}%`:"Preview"}
                 </div>
               </div>
 
@@ -463,10 +463,10 @@ export const DealsMap: React.FC<DealsMapProps> = ({
                     <MapPin className="w-3 h-3 text-[#FD9302]" />
                     {activeDeal.distanceKm !== undefined ? `${activeDeal.distanceKm} km away` : activeDeal.city}
                   </span>
-                  <span className="flex items-center gap-1 font-bold text-slate-800 text-[11px]">
+                  {activeDeal.reviewCount>0&&activeDeal.rating>0&&<span className="flex items-center gap-1 font-bold text-slate-800 text-[11px]">
                     <Star className="w-3 h-3 fill-[#FD9302] text-[#FD9302]" />
-                    {activeDeal.rating || 4.8}
-                  </span>
+                    {activeDeal.rating}
+                  </span>}
                 </div>
 
                 {/* Price Row */}
@@ -539,3 +539,4 @@ export const DealsMap: React.FC<DealsMapProps> = ({
     </div>
   );
 };
+

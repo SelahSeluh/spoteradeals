@@ -326,6 +326,8 @@ export interface Deal {
   bookingWeekdays?: number[];
   /** Optional venue-confirmed inventory per offer, UAE date and published time slot. */
   bookingSlotCapacity?: number | null;
+  /** Owner confirms commercial agreement, price, terms and booking arrangements. */
+  merchantConfirmed?: boolean;
   discountPercent: number;
   images?: string[];
   videoUrl?: string;

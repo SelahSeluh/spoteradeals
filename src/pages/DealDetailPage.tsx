@@ -1,3 +1,4 @@
+import {confirmedOffer} from '../utils/catalogTrust';
 import {customerText,localizedAED,localizedNumber,localizedPhotoLabel,localizedAgeLabel,localizedOpeningHours} from '../lib/customerLocale';
 import {expeditionImage,safeImageUrl} from '../utils/expeditionImages';
 import {publicDealForId} from '../lib/publicSeo';
@@ -44,6 +45,7 @@ interface DealDetailPageProps {
 export const DealDetailPage: React.FC<DealDetailPageProps> = ({ onClaimCoupon, onBookNow }) => {
   const {
     deals,
+    bookings,
     selectedDealId,
     setSelectedDealId,
     setActiveView,
@@ -59,6 +61,9 @@ export const DealDetailPage: React.FC<DealDetailPageProps> = ({ onClaimCoupon, o
   } = useApp();
   const { showToast } = useToast();
 
+  const [ratingMessage,setRatingMessage]=useState('');
+  const [ratingBusy,setRatingBusy]=useState(false);
+  const [rated,setRated]=useState<string[]>([]);
   const [activeImgIndex, setActiveImgIndex] = useState(0);
   const [showBookingModal, setShowBookingModal] = useState(false);
   const [bookingDate, setBookingDate] = useState(() => new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Dubai',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date()));
@@ -78,6 +83,13 @@ export const DealDetailPage: React.FC<DealDetailPageProps> = ({ onClaimCoupon, o
     }
   }, [deal?.id, selectedDealId, setSelectedDealId]);
 
+  const eligibleRating=bookings?.find(b=>b.dealId===deal?.id&&b.userId===user.id&&['redeemed','completed'].includes(b.status)&&['paid','paid_points'].includes(b.paymentStatus||'')&&b.redeemedAt&&!rated.includes(b.id));
+  async function rateBooking(rating:number){
+    if(!eligibleRating||ratingBusy)return;
+    setRatingBusy(true);setRatingMessage('');
+    try{const r=await fetch('/api/reviews',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({bookingId:eligibleRating.id,rating})});const data=await r.json();if(!r.ok||!data.success)throw new Error(data.message||'Could not submit rating.');setRated(old=>[...old,eligibleRating.id]);setRatingMessage('Thank you. Your verified rating has been recorded.')}
+    catch(error){setRatingMessage(error instanceof Error?error.message:'Could not submit rating.')}finally{setRatingBusy(false)}
+  }
   const priceMatches = deal?.packages?.filter(option => option.price === deal?.discountPrice);
   const ticket = priceMatches?.length === 1 ? priceMatches[0] : undefined;
   const slots=bookingTimeSlots(deal||{});
@@ -86,7 +98,8 @@ export const DealDetailPage: React.FC<DealDetailPageProps> = ({ onClaimCoupon, o
   const [availability,setAvailability]=useState<{key:string;slots:{slot:string;remaining:number|null}[]}|null>(null);
   const [availabilityError,setAvailabilityError]=useState('');
   const availabilityKey=(deal?.id||'')+':'+bookingDate;
-  const capacityTracked=deal?.bookingSlotCapacity!=null;
+  const venueConfirmed=confirmedOffer(deal);
+  const capacityTracked=venueConfirmed&&deal?.bookingSlotCapacity!=null;
   useEffect(()=>{
     if(!deal?.id||!bookingDate||!capacityTracked)return;
     const ctrl=new AbortController();setAvailabilityError('');
@@ -96,8 +109,8 @@ export const DealDetailPage: React.FC<DealDetailPageProps> = ({ onClaimCoupon, o
   const currentAvailability=availability?.key===availabilityKey?availability.slots:null;
   const quantityNeeded=deal?.priceMode==='guest'?guestsCount:1;
   const slotUnavailable=(slot:string)=>Boolean(capacityTracked&&currentAvailability&&(!currentAvailability.some(s=>s.slot===slot)||currentAvailability.some(s=>s.slot===slot&&s.remaining!==null&&s.remaining<quantityNeeded)));
-  const availabilityBlocked=Boolean(deal&&!validBookingSchedule(deal,bookingDate,bookingTime))||capacityTracked&&(!currentAvailability||slotUnavailable(bookingTime));
-  const availabilityMessage=capacityTracked?(availabilityError===availabilityKey?'Could not check availability. Choose another date or refresh.':!currentAvailability?'Checking availability…':slotUnavailable(bookingTime)?'Not enough availability. Choose another time or quantity.':'Availability checked. Final confirmation requires payment.'): 'Capacity is not tracked online. Confirm availability with the venue.';
+  const availabilityBlocked=!venueConfirmed||Boolean(deal&&!validBookingSchedule(deal,bookingDate,bookingTime))||capacityTracked&&(!currentAvailability||slotUnavailable(bookingTime));
+  const availabilityMessage=!venueConfirmed?'Indicative offer only. The venue has not confirmed its price or booking arrangements.':capacityTracked?(availabilityError===availabilityKey?'Could not check availability. Choose another date or refresh.':!currentAvailability?'Checking availability…':slotUnavailable(bookingTime)?'Not enough availability. Choose another time or quantity.':'Availability checked. Final confirmation requires payment.'): 'Capacity is not tracked online. Confirm availability with the venue.';
 
 
   const fallbackImage=expeditionImage(`${deal?.title||''} ${deal?.category||''}`);
@@ -173,7 +186,7 @@ export const DealDetailPage: React.FC<DealDetailPageProps> = ({ onClaimCoupon, o
 
   const [showBusiness,setShowBusiness]=useState(false);
   const handleConfirmBooking = async () => {
-    if (!deal||bookingInFlight.current) return;
+    if (!deal||bookingInFlight.current||!venueConfirmed) return;
 
     // Strict validation: Reject expired or not-started deals
     const validation = validateDealBooking(deal);
@@ -279,7 +292,7 @@ export const DealDetailPage: React.FC<DealDetailPageProps> = ({ onClaimCoupon, o
                   alt={categoryPhoto ? customerText("Category inspiration — venue may differ",language) : getLocalizedTitle(deal, language)}
                   className="w-full h-full object-cover"
                 />}
-                {deal.availability && (
+                {venueConfirmed&&deal.availability && (
                   <span className={`absolute top-4 ${isRtl ? 'right-4' : 'left-4'} px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider backdrop-blur-md shadow-xs ${
                     deal.availability === 'available'
                       ? 'bg-[#10B981]/90 text-white'
@@ -310,7 +323,7 @@ export const DealDetailPage: React.FC<DealDetailPageProps> = ({ onClaimCoupon, o
             </div>
 
             {/* Real-time Flash Deal Countdown Banner */}
-            {(deal.isFlashDeal || deal.flashDealExpiresAt || deal.expiryDate) && (
+            {venueConfirmed&&(deal.isFlashDeal || deal.flashDealExpiresAt || deal.expiryDate) && (
               <FlashDealCountdown
                 targetDate={deal.flashDealExpiresAt || deal.expiryDate}
                 variant="banner"
@@ -340,18 +353,18 @@ export const DealDetailPage: React.FC<DealDetailPageProps> = ({ onClaimCoupon, o
               </div>}
 
               <div className="flex items-center gap-2.5 pt-1">
-                <span className="text-sm sm:text-base text-slate-400 line-through">
-                  {localizedAED(deal.originalPrice * (deal.priceMode === 'guest' ? guestsCount : 1),language)}
-                </span>
+                {venueConfirmed&&<span className="text-sm sm:text-base text-slate-400 line-through">{localizedAED(deal.originalPrice * (deal.priceMode === 'guest' ? guestsCount : 1),language)}</span>}
                 <span className="text-xl sm:text-2xl font-black text-[#F5820A]">
                   {localizedAED(deal.discountPrice * (deal.priceMode==='guest'?guestsCount:1),language)}
                 </span>
                 <span className="px-2.5 py-0.5 rounded-full bg-[#FFF3E8] text-[#F5820A] border border-[#F5820A]/30 text-xs font-bold">
-                  {t('save')} {localizedNumber(deal.discountPercent,language)}%
+                  {venueConfirmed?<>{t('save')} {localizedNumber(deal.discountPercent,language)}%</>:<LocaleText value="Indicative price"/>}
                 </span>
               </div>
             </div>
 
+            {!venueConfirmed&&<div role="status" className="rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900"><strong><LocaleText value="Preview listing"/></strong><p><LocaleText value="Price is indicative. Booking opens after the venue confirms the offer and arrangements."/></p><button className="mt-2 font-bold underline" onClick={()=>setActiveView('requests')}><LocaleText value="Find experiences within your budget"/></button></div>}
+            {(eligibleRating||ratingMessage)&&<section className="rounded-2xl border border-slate-200 bg-white p-4"><h3 className="font-bold"><LocaleText value="Rate your verified visit"/></h3>{eligibleRating&&<div className="flex flex-wrap gap-2 mt-2">{[1,2,3,4,5].map(n=><button key={n} disabled={ratingBusy} aria-label={n+' out of 5 stars'} onClick={()=>void rateBooking(n)} className="min-w-11 min-h-11 border rounded-xl flex items-center justify-center gap-1 text-blue-800"><Star className="w-4 h-4"/>{n}</button>)}</div>}{ratingMessage&&<p role="status" className="mt-2 text-sm"><LocaleText value={ratingMessage}/></p>}</section>}
             <PaymentAvailability/>
             {/* 4. WHAT'S INCLUDED CARD */}
             <div className="bg-white rounded-2xl border border-[#E8EEF5] p-4 sm:p-5 shadow-2xs space-y-3">
@@ -430,14 +443,14 @@ export const DealDetailPage: React.FC<DealDetailPageProps> = ({ onClaimCoupon, o
             <div className="bg-white rounded-3xl border border-[#E8EEF5] p-6 shadow-sm space-y-5">
               <div className="flex items-baseline justify-between border-b border-slate-100 pb-4">
                 <div>
-                  <span className="text-xs font-bold text-slate-400 uppercase tracking-wider block">{t('specialPassRate')}</span>
+                  <span className="text-xs font-bold text-slate-400 uppercase tracking-wider block">{venueConfirmed?t('specialPassRate'):<LocaleText value="Indicative price"/>}</span>
                   <div className="flex items-baseline gap-2 mt-1">
                     <span className="text-3xl font-black text-[#0D1B3E]">{localizedAED(deal.discountPrice * (deal.priceMode==='guest'?guestsCount:1),language)}</span>
-                    <span className="text-sm text-slate-400 line-through">{localizedAED(deal.originalPrice * (deal.priceMode === 'guest' ? guestsCount : 1),language)}</span>
+                    {venueConfirmed&&<span className="text-sm text-slate-400 line-through">{localizedAED(deal.originalPrice * (deal.priceMode === 'guest' ? guestsCount : 1),language)}</span>}
                   </div>
                 </div>
                 <span className="px-3 py-1 rounded-full bg-[#FFF3E8] text-[#F5820A] text-xs font-black border border-[#F5820A]/30">
-                  {t('save')} {localizedNumber(deal.discountPercent,language)}%
+                  {venueConfirmed?<>{t('save')} {localizedNumber(deal.discountPercent,language)}%</>:<LocaleText value="Indicative price"/>}
                 </span>
               </div>
 
@@ -527,7 +540,7 @@ export const DealDetailPage: React.FC<DealDetailPageProps> = ({ onClaimCoupon, o
                     : 'bg-[#1060E2] text-white shadow-[#1060E2]/25 hover:bg-[#0C4EBD] cursor-pointer'
                 }`}
               >
-                {isProcessing
+                {!venueConfirmed ? <LocaleText value="Awaiting venue confirmation"/> : isProcessing
                   ? paymentCopy(language).processing
                   : isDealExpired
                   ? t('dealExpired')
@@ -566,7 +579,7 @@ export const DealDetailPage: React.FC<DealDetailPageProps> = ({ onClaimCoupon, o
             onClick={() => {
               setShowBookingModal(true);
             }}
-            disabled={isDealExpired || isDealUpcoming || isUnavailable}
+            disabled={!venueConfirmed || isDealExpired || isDealUpcoming || isUnavailable}
             className={`flex-1 max-w-[200px] py-3.5 px-6 rounded-2xl text-sm font-bold text-center transition-transform active:scale-95 shadow-md ${
               isDealExpired
                 ? 'bg-slate-200 text-slate-500 cursor-not-allowed shadow-none'
@@ -575,7 +588,7 @@ export const DealDetailPage: React.FC<DealDetailPageProps> = ({ onClaimCoupon, o
                 : 'bg-[#1060E2] hover:bg-[#0C4EBD] text-white shadow-[#1060E2]/25 cursor-pointer'
             }`}
           >
-            {isDealExpired
+            {!venueConfirmed ? <LocaleText value="Awaiting venue confirmation"/> : isDealExpired
               ? t('dealExpired')
               : isDealUpcoming
               ? t('offerStartsSoon')
@@ -670,7 +683,7 @@ export const DealDetailPage: React.FC<DealDetailPageProps> = ({ onClaimCoupon, o
               disabled={isProcessing || isDealExpired || isDealUpcoming || isUnavailable || availabilityBlocked}
               className="w-full py-3.5 rounded-2xl bg-[#1060E2] text-white font-bold text-sm shadow-md shadow-[#1060E2]/25 hover:bg-[#0C4EBD] transition-all cursor-pointer flex items-center justify-center gap-2 disabled:opacity-75"
             >
-              {isProcessing ? paymentCopy(language).processing : paymentCopy(language).pay}
+              {!venueConfirmed ? <LocaleText value="Awaiting venue confirmation"/> : isProcessing ? paymentCopy(language).processing : paymentCopy(language).pay}
             </button>
             <PaymentPolicy language={language}/>
           </div>

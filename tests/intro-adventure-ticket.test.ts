@@ -6,7 +6,7 @@ test('logo-first entertainment intro is identical on initial load and replay',()
  for(const cls of ['story-brand','story-logo','story-backdrop','story-copy','story-controls']){assert.ok(intro.querySelector('.'+cls),cls);assert.ok(replay.includes(cls),cls)}
  assert.equal(intro.querySelectorAll('img').length,2);assert.ok(intro.querySelector('#spotera-early-skip'));
  assert.match(html,/story-backdrop/);assert.match(replay,/map-1920\.webp/);assert.match(html,/map-1920\.webp/);assert.match(css,/prefers-reduced-motion:reduce/);
- assert.match(read('src/main.tsx'),/reduced\?0:Math\.max\(0,2200-\(performance\.now\(\)-introStarted\)\)/);assert.match(replay,/config.durationSeconds/);assert.match(html,/--story-duration:2\.2s/);
+ assert.match(read('src/main.tsx'),/reduced\?0:Math\.max\(0,2600-\(performance\.now\(\)-introStarted\)\)/);assert.match(replay,/config.durationSeconds/);assert.match(html,/--story-duration:2\.6s/);
  dom.window.close();
 });
 

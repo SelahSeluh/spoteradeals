@@ -67,6 +67,7 @@ export const AdminDealsManager: React.FC = () => {
     isFeatured: false,
     isTrending: false,
     isPublished: true,
+    merchantConfirmed: false,
   });
 
   const filteredDeals = deals.filter((deal) => {
@@ -110,6 +111,7 @@ export const AdminDealsManager: React.FC = () => {
       isFeatured: false,
       isTrending: false,
       isPublished: true,
+    merchantConfirmed: false,
     });
     setEditingDeal(null);
     setIsAddingNew(true);
@@ -138,6 +140,7 @@ export const AdminDealsManager: React.FC = () => {
       isFeatured: !!deal.isFeatured,
       isTrending: !!deal.isTrending,
       isPublished: deal.isPublished !== false,
+      merchantConfirmed: false,
     });
     setIsAddingNew(false);
   };
@@ -171,6 +174,7 @@ export const AdminDealsManager: React.FC = () => {
     const schedule={bookingTimeSlots:formData.bookingTimeSlots?.map(s=>s.trim()).filter(Boolean)};
     if (formData.bookingSlotCapacity!=null&&(!Number.isInteger(formData.bookingSlotCapacity)||formData.bookingSlotCapacity<1||formData.bookingSlotCapacity>10000)){showToast('Capacity must be a whole number from 1 to 10000.','error');return;}
     if (schedule.bookingTimeSlots?.some(s=>s.length>80)||formData.bookingWeekdays?.length===0){showToast('Choose valid time slots and at least one open day.','error');return;}
+    if(formData.merchantConfirmed && (!formData.businessId || !formData.expiryDate || !formData.title.trim() || !formData.description.trim() || !Number.isFinite(formData.discountPrice) || formData.discountPrice<=0)){showToast('Confirm complete offer terms, correct price, expiry and venue before enabling bookings.','error');return;}
     if (editingDeal) {
       editDeal({
         ...editingDeal,
@@ -301,6 +305,7 @@ export const AdminDealsManager: React.FC = () => {
                     >
                       {isPub ? 'Published' : 'Hidden'}
                     </span>
+                    <span className={deal.merchantConfirmed?'text-[10px] font-bold text-emerald-700':'text-[10px] font-bold text-amber-800'}>{deal.merchantConfirmed?'Venue confirmed':'Awaiting venue confirmation'}</span>
                     {deal.isTrending && (
                       <span className="text-[10px] bg-orange-50 text-[#FD9302] font-bold px-2 py-0.5 rounded-full flex items-center gap-1">
                         <Flame className="w-3 h-3" /><LocaleText value={"Trending"}/></span>
@@ -584,6 +589,7 @@ export const AdminDealsManager: React.FC = () => {
                 </label>
               </fieldset>
 
+              <label className="flex items-start gap-3 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm"><input type="checkbox" className="mt-1" checked={formData.merchantConfirmed===true} onChange={e=>setFormData({...formData,merchantConfirmed:e.target.checked})}/><span><strong>Enable customer bookings</strong><br/>I have confirmed the venue agreement, offer price, restrictions, validity and booking arrangements with the merchant. Leave unchecked for discovery-only listings.</span></label>
               {/* Flags */}
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-2">
                 <label className="flex items-center gap-2 text-xs font-bold text-slate-700 cursor-pointer">
