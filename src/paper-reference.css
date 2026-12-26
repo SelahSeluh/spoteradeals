@@ -102,3 +102,41 @@ main[data-paper-page='about']>div>div:first-child,main[data-paper-page='privacy'
 
 #spotera-early-intro [data-story-lang]{display:none}
 html[lang="en"] #spotera-early-intro [data-story-lang="en"],html[lang="ar"] #spotera-early-intro [data-story-lang="ar"],html[lang="fr"] #spotera-early-intro [data-story-lang="fr"],html[lang="ru"] #spotera-early-intro [data-story-lang="ru"],html[lang="zh"] #spotera-early-intro [data-story-lang="zh"],html[lang="ur"] #spotera-early-intro [data-story-lang="ur"],html[lang="af"] #spotera-early-intro [data-story-lang="af"]{display:inline}
+
+/* Customer navigation: one primary navigation surface at every viewport.
+   At compact widths the bottom tabs replace the desktop links, never duplicate them. */
+.spotera-clean-header .paper-nav-inner{box-sizing:border-box;max-width:1440px!important;min-height:64px!important;gap:12px!important;padding:8px clamp(10px,2vw,24px)!important;flex-wrap:wrap!important;align-items:center}
+.spotera-clean-header .spotera-brand-group{display:flex;align-items:center;gap:6px;flex:0 0 auto;max-width:100%}
+.spotera-clean-header .spotera-brand-home{display:flex;align-items:center;min-height:44px;background:none;border:0;padding:0;max-width:100%}
+.spotera-clean-header .spotera-back-button{display:grid!important;place-items:center;min-width:44px;min-height:44px;flex:none}
+[dir=rtl] .spotera-back-button svg{transform:scaleX(-1)}
+.spotera-clean-header .paper-nav-actions{display:flex!important;flex-wrap:nowrap!important;gap:6px!important;min-width:0!important;margin-inline-start:auto!important;max-width:100%;flex-shrink:1}
+.spotera-clean-header .paper-nav-actions>.fn-language,.spotera-clean-header .paper-nav-actions>.fn-city{display:inline-flex!important;min-height:44px!important;min-width:0;max-width:160px;gap:4px;padding:4px 8px!important;flex-shrink:1}
+.spotera-clean-header .paper-nav-actions select{min-width:0;max-width:112px;min-height:32px;font-size:14px!important;cursor:pointer}
+.spotera-clean-header .paper-nav-actions svg{flex:none}
+.spotera-clean-header .spotera-desktop-nav{display:flex!important;flex:1 1 auto;justify-content:center;flex-wrap:wrap;margin:0!important;gap:2px!important;min-width:0}
+.spotera-clean-header .spotera-desktop-nav button{white-space:normal!important;min-height:44px;padding:8px clamp(6px,.65vw,12px)!important}
+nav[data-testid=tab-bar].spotera-responsive-tabs{display:none!important}
+.spotera-clean-header :is(button,select):focus-visible,nav[data-testid=tab-bar] button:focus-visible{outline:2px solid #1455d9;outline-offset:2px}
+@media(max-width:1279px){
+ .spotera-clean-header .spotera-desktop-nav{display:none!important}
+ nav[data-testid=tab-bar].spotera-responsive-tabs{display:block!important;padding-bottom:max(8px,env(safe-area-inset-bottom))!important;padding-inline:max(4px,env(safe-area-inset-left)) max(4px,env(safe-area-inset-right))!important}
+ nav[data-testid=tab-bar] > div{max-width:640px!important}
+ nav[data-testid=tab-bar] button{min-height:50px!important;min-width:0}
+ nav[data-testid=tab-bar] button>span{font-size:clamp(9px,2.65vw,12px)!important;overflow-wrap:anywhere;line-height:1.15}
+ main[data-paper-page]{padding-bottom:calc(80px + env(safe-area-inset-bottom))!important}
+ .fn-footer{padding-bottom:calc(88px + env(safe-area-inset-bottom))!important}
+ .paper-chat-launch{bottom:calc(82px + env(safe-area-inset-bottom))!important}
+ .paper-chat{bottom:calc(136px + env(safe-area-inset-bottom))!important}
+}
+@media(max-width:599px){
+ .spotera-clean-header .paper-nav-inner{min-height:56px!important;gap:4px 8px!important;padding:5px max(10px,env(safe-area-inset-right)) 5px max(10px,env(safe-area-inset-left))!important}
+ .spotera-clean-header .wordmark-name{font-size:clamp(19px,5.2vw,24px)!important}
+ .spotera-clean-header .paper-nav-actions>.fn-language,.spotera-clean-header .paper-nav-actions>.fn-city{padding:3px 5px!important;max-width:118px}
+ .spotera-clean-header .paper-nav-actions select{font-size:16px!important;max-width:92px}
+ .spotera-clean-header .paper-nav-actions svg{width:13px}
+}
+@media(max-width:420px){
+ .spotera-clean-header .paper-nav-actions>.fn-language,.spotera-clean-header .paper-nav-actions>.fn-city{max-width:106px}
+ .spotera-clean-header .paper-nav-actions select{max-width:78px}
+}
