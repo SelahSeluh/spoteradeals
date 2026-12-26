@@ -7,7 +7,8 @@ export function DiscoveryHelpPage(){const {setActiveView,language}=useApp();cons
 export function DiscoveryContactPage(){
  const {language,user,isLoggedIn}=useApp();const d=useDesignText();const ar=language==='ar';
  const t=(en:string,arabic:string)=>ar?arabic:en;
- const [name,setName]=useState(isLoggedIn?user.name||'':''),[email,setEmail]=useState(isLoggedIn?user.email||'':''),[subject,setSubject]=useState('General enquiry'),[message,setMessage]=useState(''),[website,setWebsite]=useState('');
+ const [name,setName]=useState(isLoggedIn?user.name||'':''),[email,setEmail]=useState(isLoggedIn?user.email||'':''),[subject,setSubject]=useState(()=>{try{const partner=sessionStorage.getItem('spotera_contact_subject')==='Partner enquiry';return partner?'Partner enquiry':'General enquiry'}catch{return 'General enquiry'}}),[message,setMessage]=useState(''),[website,setWebsite]=useState('');
+ React.useEffect(()=>{try{sessionStorage.removeItem('spotera_contact_subject')}catch{}},[]);
  const [busy,setBusy]=useState(false),[sent,setSent]=useState(false),[error,setError]=useState('');
  async function submit(e:React.FormEvent){e.preventDefault();if(busy)return;setBusy(true);setSent(false);setError('');
   try{const r=await fetch('/api/support',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name,email,subject,message,website}),signal:AbortSignal.timeout(20000)});const data=await r.json();
@@ -26,3 +27,4 @@ export function DiscoveryContactPage(){
  {error&&<p role="alert" className="text-red-700">{error}</p>}{sent&&<p role="status" className="text-emerald-700">{t('Thank you! Your message was accepted for delivery to support.','شكراً! تم قبول رسالتك لإرسالها إلى الدعم.')}</p>}
  <button className="fn-primary" type="submit" disabled={busy}><Mail size={20}/>{busy?t('Sending…','جارٍ الإرسال…'):t('Send message','إرسال الرسالة')}</button></form></div></section>
 }
+

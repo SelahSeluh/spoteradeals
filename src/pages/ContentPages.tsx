@@ -46,7 +46,7 @@ export const FaqPage: React.FC = () => {
   const faqs = [
     {
       q: 'How do I claim a coupon on SpoteraDeals?',
-      a: 'Simply browse any deal and click "Claim Voucher". A digital pass with a unique QR code will be generated instantly and saved to your SpoteraDeals account wallet.',
+      a: 'Browse an available offer, choose your date and quantity, and review its terms. A unique QR pass is issued only after verified payment. Card payments are currently unavailable until enabled.',
     },
     {
       q: 'How do I redeem my coupon at the venue?',
@@ -58,7 +58,7 @@ export const FaqPage: React.FC = () => {
     },
     {
       q: 'Can business partners list their activities on SpoteraDeals?',
-      a: 'Yes! Venue owners and activity providers can sign up via the SpoteraDeals Partner Portal to list their deals and manage customer bookings.',
+      a: 'Yes. Visit the business portal to request a partnership. After approval and agreed commercial terms, the administrator creates business access.',
     },
   ];
 
@@ -117,3 +117,4 @@ export const TermsPage: React.FC = () => (
     </div>
   </div>
 );
+

@@ -324,6 +324,8 @@ export interface Deal {
   priceMode?: 'booking' | 'guest';
   bookingTimeSlots?: string[];
   bookingWeekdays?: number[];
+  /** Optional venue-confirmed inventory per offer, UAE date and published time slot. */
+  bookingSlotCapacity?: number | null;
   discountPercent: number;
   images?: string[];
   videoUrl?: string;
@@ -708,3 +710,4 @@ export interface LoyaltyTierConfig {
   vipThreshold: number;       // e.g. 1000
   premiumThreshold: number;   // e.g. 2500
 }
+

@@ -88,3 +88,22 @@ test('a stale displayed quote cannot create a pending booking', () => {
     assert.equal(booking.bookingCode, '');
   }
 });
+
+
+test('venue-configured inventory is enforced for each date and slot and cancellation releases it',()=>{
+ const state=emptyCommerce(),limited={...deal,bookingSlotCapacity:3};
+ const first=reserve(state,customer,limited,input,now);
+ assert.throws(()=>reserve(state,customer,limited,input,now),/Not enough availability/);
+ reserve(state,customer,limited,{...input,date:'2026-10-23'},now);
+ cancel(state,customer,first.id);
+ assert.equal(reserve(state,customer,limited,input,now).totalPrice,100);
+});
+test('fixed package capacity counts bookings, not attendees; malformed vouchers cannot redeem',()=>{
+ const state=emptyCommerce(),limited={...deal,priceMode:'booking',bookingSlotCapacity:1};
+ reserve(state,customer,limited,input,now);
+ assert.throws(()=>reserve(state,customer,limited,input,now),/Not enough availability/);
+ assert.throws(()=>redeem(state,business,'',now),/Invalid voucher/);
+});
+test('a booking date before the published offer start cannot be reserved',()=>{
+ assert.throws(()=>reserve(emptyCommerce(),customer,{...deal,startDate:'2026-10-23'},input,now));
+});

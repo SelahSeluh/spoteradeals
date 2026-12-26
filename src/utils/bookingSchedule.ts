@@ -6,6 +6,7 @@ export function bookingTimeSlots(deal:Pick<Deal,'bookingTimeSlots'>){
  return configured.length?configured:[OPEN_HOURS_SLOT];
 }
 export function validBookingSchedule(deal:Pick<Deal,'bookingTimeSlots'|'bookingWeekdays'>,date:string,slot:string){
+ if(!/^\d{4}-\d{2}-\d{2}$/.test(date)||!Number.isFinite(Date.parse(date))||new Date(date).toISOString().slice(0,10)!==date)return false;
  if(!bookingTimeSlots(deal).includes(slot))return false;
  if(deal.bookingWeekdays!==undefined){
   if(!Array.isArray(deal.bookingWeekdays)||!deal.bookingWeekdays.includes(new Date(date+'T12:00:00Z').getUTCDay()))return false;
@@ -19,3 +20,4 @@ export function offerBoundary(value:string|undefined,end=false):number|null{
  const time=Date.parse(dateOnly?value+'T00:00:00+04:00':value);
  return Number.isFinite(time)?time+(dateOnly&&end?86400000:0):null;
 }
+

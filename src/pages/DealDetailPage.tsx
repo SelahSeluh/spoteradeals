@@ -65,6 +65,7 @@ export const DealDetailPage: React.FC<DealDetailPageProps> = ({ onClaimCoupon, o
   const [bookingTime, setBookingTime] = useState('');
   const [guestsCount, setGuestsCount] = useState(1);
   const [isProcessing, setIsProcessing] = useState(false);
+  const bookingInFlight = React.useRef(false);
   const [isPopping, setIsPopping] = useState(false);
   const [hasExpiredLive, setHasExpiredLive] = useState(false);
 
@@ -152,14 +153,15 @@ export const DealDetailPage: React.FC<DealDetailPageProps> = ({ onClaimCoupon, o
 
   const isDealExpired = hasExpiredLive || (dealTiming ? dealTiming.isExpired : false);
   const isDealUpcoming = dealTiming ? dealTiming.isUpcoming : false;
+  const isUnavailable = ['fully-booked','not-available'].includes(deal?.availability||'');
 
   const [showBusiness,setShowBusiness]=useState(false);
   const handleConfirmBooking = async () => {
-    if (!deal||isProcessing) return;
+    if (!deal||bookingInFlight.current) return;
 
     // Strict validation: Reject expired or not-started deals
     const validation = validateDealBooking(deal);
-    if (!validation.allowed || isDealExpired) {
+    if (!validation.allowed || isDealExpired || isUnavailable) {
       showToast.error(
         validation.message || t('offerExpiredNonRedeemable')
       );
@@ -168,13 +170,14 @@ export const DealDetailPage: React.FC<DealDetailPageProps> = ({ onClaimCoupon, o
     }
 
     if(!validBookingSchedule(deal,bookingDate,bookingTime)){showToast.error(customerText('Choose a valid date and time.',language));return;}
+    bookingInFlight.current=true;
     setIsProcessing(true);
 
     try {
       const newBooking=await createBooking(deal,bookingDate,bookingTime,guestsCount,deal.title,deal.discountPrice*(deal.priceMode==='guest'?guestsCount:1));
       if(newBooking.status!=='confirmed')return;
       setSelectedBookingId(newBooking.id);setShowBookingModal(false);window.scrollTo({top:0});setActiveView('booking-confirm');
-    } catch(error){showToast.error(error instanceof Error?error.message:'Booking failed.');} finally{setIsProcessing(false);}
+    } catch(error){showToast.error(error instanceof Error?error.message:'Booking failed.');} finally{bookingInFlight.current=false;setIsProcessing(false);}
 
   };
 
@@ -268,7 +271,7 @@ export const DealDetailPage: React.FC<DealDetailPageProps> = ({ onClaimCoupon, o
                       ? 'bg-[#F59E0B]/90 text-white'
                       : 'bg-slate-800/90 text-white'
                   }`}>
-                    {deal.availability === 'limited' ? t('limitedAvailability') : deal.availability === 'fully-booked' ? t('dealExpired') : t('instantConfirmation')}
+                    {deal.availability === 'limited' ? t('limitedAvailability') : isUnavailable ? t('dealExpired') : customerText('Available',language)}
                   </span>
                 )}
               </div>
@@ -449,7 +452,8 @@ export const DealDetailPage: React.FC<DealDetailPageProps> = ({ onClaimCoupon, o
                 </div>
 
                 <div>
-                  <label className="font-bold text-slate-700 block mb-1.5">{customerText('Quantity', language)}</label>
+                  <label className="font-bold text-slate-700 block mb-1.5">{customerText(deal.priceMode==='guest'?'Quantity':'Party Size', language)}</label>
+                  <p className="mb-2 text-xs text-slate-500">{customerText(deal.priceMode==='guest'?'Price per guest':'Fixed package price; check included guest allowance.',language)}</p>
                   <div className="flex items-center justify-between px-3.5 py-2.5 rounded-xl border border-slate-200">
                     <span className="font-bold text-slate-800">{ticket ? translateLiteral(ticket.name, language) : customerText('Quantity', language)}</span>
                     <div className="flex items-center gap-2.5">
@@ -498,7 +502,7 @@ export const DealDetailPage: React.FC<DealDetailPageProps> = ({ onClaimCoupon, o
                     handleConfirmBooking();
                   });
                 }}
-                disabled={isProcessing || isDealExpired || isDealUpcoming}
+                disabled={isProcessing || isDealExpired || isDealUpcoming || isUnavailable}
                 className={`w-full py-4 rounded-2xl font-bold text-sm shadow-md transition-all flex items-center justify-center gap-2 ${
                   isDealExpired
                     ? 'bg-slate-200 text-slate-500 cursor-not-allowed shadow-none'
@@ -519,7 +523,7 @@ export const DealDetailPage: React.FC<DealDetailPageProps> = ({ onClaimCoupon, o
               <div className="flex items-center justify-center gap-4 text-[11px] text-slate-500 font-medium pt-1">
                 <div className="flex items-center gap-1">
                   <ShieldCheck className="w-3.5 h-3.5 text-[#1060E2]" />
-                  <span>{t('instantDigitalPass')}</span>
+                  <span>{customerText('Pass after payment verification',language)}</span>
                 </div>
                 <div className="flex items-center gap-1">
                   <CheckCircle2 className="w-3.5 h-3.5 text-[#10B981]" />
@@ -548,7 +552,7 @@ export const DealDetailPage: React.FC<DealDetailPageProps> = ({ onClaimCoupon, o
                 setShowBookingModal(true);
               });
             }}
-            disabled={isDealExpired || isDealUpcoming}
+            disabled={isDealExpired || isDealUpcoming || isUnavailable}
             className={`flex-1 max-w-[200px] py-3.5 px-6 rounded-2xl text-sm font-bold text-center transition-transform active:scale-95 shadow-md ${
               isDealExpired
                 ? 'bg-slate-200 text-slate-500 cursor-not-allowed shadow-none'
@@ -602,12 +606,13 @@ export const DealDetailPage: React.FC<DealDetailPageProps> = ({ onClaimCoupon, o
                   onChange={(e) => setBookingTime(e.target.value)}
                   className="w-full px-3 py-2 rounded-xl border border-slate-200 text-slate-800 font-semibold"
                 >
-                  {slots.map(slot=><option key={slot} value={slot}>{slot}</option>)}
+                  {slots.map(slot=><option key={slot} value={slot}>{translateLiteral(slot,language)}</option>)}
                 </select>
               </div>
 
               <div>
-                <label className="font-bold text-slate-600 block mb-1">{customerText('Quantity', language)}</label>
+                <label className="font-bold text-slate-600 block mb-1">{customerText(deal.priceMode==='guest'?'Quantity':'Party Size', language)}</label>
+                  <p className="mb-2 text-xs text-slate-500">{customerText(deal.priceMode==='guest'?'Price per guest':'Fixed package price; check included guest allowance.',language)}</p>
                 <div className="flex items-center justify-between px-3 py-2 rounded-xl border border-slate-200">
                   <span className="font-bold text-slate-800">{ticket ? translateLiteral(ticket.name, language) : customerText('Quantity', language)}</span>
                   <div className="flex items-center gap-2">
@@ -648,7 +653,7 @@ export const DealDetailPage: React.FC<DealDetailPageProps> = ({ onClaimCoupon, o
                   handleConfirmBooking();
                 });
               }}
-              disabled={isProcessing}
+              disabled={isProcessing || isDealExpired || isDealUpcoming || isUnavailable}
               className="w-full py-3.5 rounded-2xl bg-[#1060E2] text-white font-bold text-sm shadow-md shadow-[#1060E2]/25 hover:bg-[#0C4EBD] transition-all cursor-pointer flex items-center justify-center gap-2 disabled:opacity-75"
             >
               {isProcessing ? paymentCopy(language).processing : paymentCopy(language).pay}
@@ -660,3 +665,4 @@ export const DealDetailPage: React.FC<DealDetailPageProps> = ({ onClaimCoupon, o
     </div>
   );
 };
+

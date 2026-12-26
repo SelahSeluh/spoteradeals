@@ -278,7 +278,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({ deal, onClose }) => 
             {/* Attendees Count */}
             <div className="space-y-1.5">
               <label className="text-xs font-bold text-slate-800 flex items-center gap-1.5">
-                <Users className="w-4 h-4 text-[#0C5CAB]" /><LocaleText value="Quantity"/></label>
+                <Users className="w-4 h-4 text-[#0C5CAB]" /><LocaleText value={deal.priceMode==='guest'?'Quantity':'Party Size'}/></label>
               <div className="flex items-center gap-4 bg-slate-50 p-3 rounded-2xl border border-slate-200">
                 <button
                   type="button"
@@ -374,7 +374,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({ deal, onClose }) => 
 
             <div className="flex items-center gap-2 text-[11px] text-slate-500">
               <ShieldCheck className="w-4 h-4 text-emerald-600 shrink-0" />
-              <span><LocaleText value={"Instant confirmation. No booking fee. Free cancellation up to 24h prior."}/></span>
+              <span><LocaleText value={"A digital pass is issued only after verified payment. Review the cancellation policy below."}/></span>
             </div>
 
             {/* Actions with Single-flight Duplicate Prevention */}
@@ -541,3 +541,4 @@ export const BookingModal: React.FC<BookingModalProps> = ({ deal, onClose }) => 
     </div>
   );
 };
+

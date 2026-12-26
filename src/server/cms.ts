@@ -12,7 +12,7 @@ export async function readPublished() {
     // These admission offers sell individual tickets, including the older catalog records.
     current.data.deals = current.data.deals.map(deal =>
       (deal.id === 'deal_kidzania_1' && deal.priceMode == null) ||
-      (deal.id === 'deal_yas_waterworld_1' && deal.priceMode !== 'guest')
+      (['deal_yas_waterworld_1','deal_kidz_climbing','deal_ski_dubai_1'].includes(deal.id) && deal.priceMode !== 'guest')
         ? { ...deal, priceMode: 'guest' }
         : deal
     );
@@ -75,3 +75,4 @@ export function safeContent(data:unknown,depth=0):boolean{
 export function completeBusinessProfiles(businesses:any[]=[],deals:any[]=[]){
  const profiles=Array.isArray(businesses)?[...businesses]:[];for(const deal of (Array.isArray(deals)?deals:[])){if(!deal.businessId||profiles.some(b=>b.id===deal.businessId))continue;profiles.push({id:deal.businessId,name:deal.businessName,category:deal.category,city:deal.city,district:deal.district,address:deal.location||deal.district||deal.city,coordinates:{lat:0,lng:0},description:`Explore the latest offers at ${deal.businessName}.`,images:deal.images?.length?deal.images:deal.imageUrl?[deal.imageUrl]:[],videoUrl:deal.videoUrl||'',openingHours:deal.openingHours||'Contact the venue for opening hours',phone:'',email:'',rating:0,reviewCount:0,status:'approved',verified:false,isFeatured:false})}return profiles;
 }
+
