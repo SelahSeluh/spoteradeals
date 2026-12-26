@@ -11,7 +11,7 @@ primePublicConfig();
 const appModule = import('./bootstrap');
 let introSeen = false;
 try { introSeen = sessionStorage.getItem('spotera_intro_seen') === 'true'; } catch {}
-const showIntro = isLaunchLocation(location) && !introSeen;
+const showIntro = isLaunchLocation(location) && !introSeen && !document.documentElement.hasAttribute('data-spotera-skip');
 const root = document.getElementById('root');
 const introVisible=Boolean(showIntro && earlyIntro);
 const staticLoader=document.getElementById('spotera-static-loader');
@@ -34,7 +34,7 @@ let introTimer=0;
 if(introVisible){
   const reduced=window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
   const introStarted=performance.getEntriesByName('spotera-intro-start')[0]?.startTime??performance.now();
-  introTimer=window.setTimeout(()=>gate.minimumElapsed(),reduced?0:Math.max(0,2200-(performance.now()-introStarted)));
+  introTimer=window.setTimeout(()=>gate.minimumElapsed(),reduced?0:Math.max(0,2600-(performance.now()-introStarted)));
 }
 skip?.addEventListener('click',()=>{
   clearTimeout(introTimer);

@@ -1,3 +1,4 @@
+import {confirmedOffer} from '../utils/catalogTrust';
 import {localizedAED,customerText,localizedNumber} from '../lib/customerLocale';
 import {translateLiteral} from './LocaleText';
 import {LocaleText} from './LocaleText';
@@ -133,9 +134,9 @@ export const DealCard: React.FC<DealCardProps> = ({
         {/* Top-Left: Discount Badge in Brand Orange + Availability */}
         <div className="deal-badges absolute top-2.5 left-2.5 z-10 flex items-center gap-1.5 flex-wrap">
           <span className="bg-[#F5820A] text-white text-[11px] font-extrabold px-2.5 py-0.5 rounded-full shadow-xs tracking-tight">
-            {localizedNumber(deal.discountPercent,language)}% {customerText("Discount",language)}</span>
+            {confirmedOffer(deal)?<>{localizedNumber(deal.discountPercent,language)}% {customerText("Discount",language)}</>:<LocaleText value="Preview"/>}</span>
 
-          {deal.availability === 'limited' && (
+          {confirmedOffer(deal)&&deal.availability === 'limited' && (
             <span className="bg-amber-500 text-white text-[9px] font-black px-2 py-0.5 rounded-full shadow-xs tracking-tight uppercase"><LocaleText value={"Limited"}/></span>
           )}
           {deal.availability === 'fully-booked' && (
@@ -144,14 +145,14 @@ export const DealCard: React.FC<DealCardProps> = ({
           {deal.availability === 'not-available' && (
             <span className="bg-slate-600 text-white text-[9px] font-black px-2 py-0.5 rounded-full shadow-xs tracking-tight uppercase"><LocaleText value={"Unavailable"}/></span>
           )}
-          {(deal.availability === 'available' || !deal.availability) && (
+          {confirmedOffer(deal)&&(deal.availability === 'available' || !deal.availability) && (
             <span className="bg-emerald-600/95 text-white text-[9px] font-bold px-2 py-0.5 rounded-full shadow-xs tracking-tight flex items-center gap-1">
               <span className="w-1 h-1 rounded-full bg-white" /><LocaleText value={"Available"}/></span>
           )}
           {deal.isFeatured && (
             <span className="bg-[#0C5CAB] text-white text-[10px] font-bold px-2 py-0.5 rounded-full shadow-xs tracking-tight hidden sm:inline-block"><LocaleText value={"FEATURED"}/></span>
           )}
-          {(deal.isFlashDeal || deal.flashDealExpiresAt) && (
+          {confirmedOffer(deal)&&(deal.isFlashDeal || deal.flashDealExpiresAt) && (
             <FlashDealCountdown
               targetDate={deal.flashDealExpiresAt || deal.expiryDate}
               variant="badge"
@@ -223,12 +224,12 @@ export const DealCard: React.FC<DealCardProps> = ({
         <div className="deal-price-rating flex items-center justify-between pt-2 border-t border-[#F0F4F8]">
           {/* Price with clear 'From' label and struck-through original */}
           <div className="flex flex-col">
-            <span className="text-[10px] font-semibold text-[#8D98AA] leading-none"><LocaleText value={"From"}/></span>
+            <span className="text-[10px] font-semibold text-[#8D98AA] leading-none"><LocaleText value={confirmedOffer(deal)?"From":"Indicative price"}/></span>
             <div className="deal-prices flex items-baseline gap-1.5 mt-0.5">
               <span className="text-[15px] font-black text-[#0C5CAB] leading-none">
                 {localizedAED(deal.discountPrice,language)}
               </span>
-              {deal.originalPrice > deal.discountPrice && (
+              {confirmedOffer(deal)&&deal.originalPrice > deal.discountPrice && (
                 <span className="text-[11px] text-[#8D98AA] line-through font-normal">
                   {localizedAED(deal.originalPrice,language)}
                 </span>
@@ -251,3 +252,4 @@ export const DealCard: React.FC<DealCardProps> = ({
     </div>
   );
 };
+

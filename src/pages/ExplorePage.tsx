@@ -94,9 +94,9 @@ export const ExplorePage: React.FC<ExplorePageProps> = ({ onClaimCoupon, onBookN
 
     // 4. Availability filtering
     if (availabilityFilter === 'available') {
-      list = list.filter((deal) => !deal.availability || deal.availability === 'available');
+      list = list.filter((deal) => deal.merchantConfirmed===true && (!deal.availability || deal.availability === 'available'));
     } else if (availabilityFilter === 'limited') {
-      list = list.filter((deal) => deal.availability === 'limited');
+      list = list.filter((deal) => deal.merchantConfirmed===true && deal.availability === 'limited');
     }
 
     // 5. Chip filters
@@ -109,7 +109,7 @@ export const ExplorePage: React.FC<ExplorePageProps> = ({ onClaimCoupon, onBookN
         return deal.isFeatured;
       }
       if (filter === 'Popular') {
-        return (deal.rating || 4.5) >= 4.7 || (deal.discountPercent || 0) >= 30;
+        return deal.merchantConfirmed===true && (deal.reviewCount>0 && deal.rating>=4.7 || (deal.discountPercent || 0)>=30);
       }
       return true;
     });
@@ -380,3 +380,4 @@ export const ExplorePage: React.FC<ExplorePageProps> = ({ onClaimCoupon, onBookN
     </div>
   );
 };
+

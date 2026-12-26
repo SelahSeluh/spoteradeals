@@ -1,3 +1,4 @@
+import {publicDealTrust,publicBusinessTrust} from '../utils/catalogTrust';
 import {isLaunchLocation} from '../utils/launchLocation';
 import {readLaunchSession,readInitialLaunchSession,launchDestination} from '../utils/launchSession';
 import {initialDiscoveryFilters} from '../lib/publicSeo';
@@ -468,20 +469,19 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   const [businesses, setBusinesses] = useState<Business[]>(() => {
     const saved = safeStorage.getItem('spotera_businesses');
-    return expeditionCatalog(safeJsonParse(saved, initialBusinesses));
+    return expeditionCatalog(safeJsonParse<Business[]>(saved, initialBusinesses)).map(publicBusinessTrust);
   });
 
   const [deals, setDeals] = useState<Deal[]>(() => {
     const saved = safeStorage.getItem('spotera_deals');
-    return expeditionCatalog(safeJsonParse(saved, initialDeals));
+    return expeditionCatalog(safeJsonParse<Deal[]>(saved, initialDeals)).map(d=>publicDealTrust({...d,merchantConfirmed:false}));
   });
 
   const [coupons,setCoupons]=useState<Coupon[]>([]);
   const [bookings,setBookings]=useState<Booking[]>([]);
 
   const [reviews, setReviews] = useState<Review[]>(() => {
-    const saved = safeStorage.getItem('spotera_reviews');
-    return safeJsonParse(saved, []);
+    return [];
   });
 
   const [language, setLanguageState] = useState<Language>(() => {
@@ -1159,38 +1159,10 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     });
   };
 
-  const addReview = (dealId: string, rating: number, comment: string) => {
-    if (!isLoggedIn || !user.email || user.email.includes('guest')) {
-      requireUserAuth('Sign in or register to leave a verified family review.', () => {
-        addReview(dealId, rating, comment);
-      });
-      return;
-    }
-
-    const newRev: Review = {
-      id: `rev_${Date.now()}`,
-      dealId,
-      userId: user.id,
-      userName: user.name,
-      userAvatar: user.avatar,
-      rating,
-      comment,
-      date: new Date().toISOString().split('T')[0],
-      verifiedPurchase: true,
-    };
-    setReviews((prev) => [newRev, ...prev]);
-
-    // Update deal rating & review count
-    setDeals((prev) =>
-      prev.map((d) => {
-        if (d.id === dealId) {
-          const newCount = d.reviewCount + 1;
-          const newRating = Number(((d.rating * d.reviewCount + rating) / newCount).toFixed(1));
-          return { ...d, rating: newRating, reviewCount: newCount };
-        }
-        return d;
-      })
-    );
+  // Only a server-verified completed booking can qualify for a public review.
+  // Until that workflow is enabled, never fabricate a verified purchase locally.
+  const addReview = (_dealId: string, _rating: number, _comment: string) => {
+    window.alert('Open the offer after redeeming a booked pass to leave your verified rating.');
   };
 
   const upgradeMembership = (_plan: 'Free' | 'Spotera VIP' | 'Premium VIP' | 'VIP Family Pass' | string = 'Spotera VIP') => {

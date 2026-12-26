@@ -1,7 +1,7 @@
 import {customerText,localizedNumber} from '../lib/customerLocale';
 import {useDesignText} from './DesignPrimitives';
 import React from 'react';
-import { Home, Compass, Ticket, Heart, User, Users, Gift,Wallet } from 'lucide-react';
+import { Home, Compass, Ticket, Heart, User, Users, Gift,Wallet,Calculator } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 
 export const BottomNav: React.FC = () => {
@@ -11,6 +11,8 @@ export const BottomNav: React.FC = () => {
   // Hide on deal-detail, bookings-confirm, partners and admin
   if (
     activeView === 'auth' ||
+    activeView === 'deal-detail' ||
+    activeView === 'booking-confirm' ||
     activeView === 'partners' ||
     activeView === 'admin'
   ) {
@@ -39,6 +41,7 @@ export const BottomNav: React.FC = () => {
         setActiveView('explore');
       },
     },
+    {id:'requests',label:customerText('Plan',language),icon:Calculator,isActive:activeView==='requests',onClick:()=>setActiveView('requests')},
     {
       id: 'bookings',
       label: d('passes'),
@@ -53,7 +56,6 @@ export const BottomNav: React.FC = () => {
       id: 'rewards',
       label: d('wallet'),
       icon: Wallet,
-      badge: savedCount > 0 ? savedCount : undefined,
       isActive: activeView === 'rewards',
       onClick: () => {
         setActiveView('rewards');
@@ -76,7 +78,7 @@ export const BottomNav: React.FC = () => {
       data-testid="tab-bar"
       className="md:hidden fixed bottom-0 left-0 right-0 z-40 bg-white border-t border-slate-200/80 py-2 px-1 sm:px-3 pb-[max(0.6rem,env(safe-area-inset-bottom,12px))] shadow-[0_-4px_16px_rgba(0,0,0,0.06)] select-none"
     >
-      <div className="max-w-md mx-auto grid grid-cols-5 items-center">
+      <div className="max-w-md mx-auto grid grid-cols-6 items-center">
         {tabs.map((tab) => {
           const Icon = tab.icon;
           const active = tab.isActive;
@@ -117,3 +119,4 @@ export const BottomNav: React.FC = () => {
     </nav>
   );
 };
+

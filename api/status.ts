@@ -1,3 +1,5 @@
+import {recordRating,ratingSummary} from "../src/server/verifiedRatings.js";
+import {confirmedOffer,publicDealTrust,publicBusinessTrust} from '../src/utils/catalogTrust.js';
 import {parseMerchantApplication,submitMerchantApplication} from '../src/server/merchantApplications.js';
 import {parseMerchantSchedule} from '../src/utils/merchantSchedule.js';
 import {restoreOriginalIntro} from '../src/utils/introConfig.js';
@@ -90,6 +92,8 @@ export default async function handler(req:Request,res:ServerResponse){
       const dealId=url.searchParams.get('dealId')||'',date=url.searchParams.get('date')||'';
       if(dealId.length>160||date.length!==10)return send(400,{message:'Choose an offer and date.'});
       const {data}=await readPublished();const deal=data.deals?.find((d:any)=>d.id===dealId);
+      if(!deal)return send(404,{success:false,message:'Offer unavailable.'});
+      if(!confirmedOffer(deal))return send(409,{success:false,message:'This listing is awaiting venue confirmation.'});
       const state=deal?.bookingSlotCapacity!=null?(await readCommerce()).data:emptyCommerce();
       return send(200,{success:true,slots:publicSlotAvailability(state,deal,date),tracked:deal.bookingSlotCapacity!=null});
     }
@@ -131,6 +135,12 @@ export default async function handler(req:Request,res:ServerResponse){
       const created=await transact(state=>{if(state.users.some(u=>u.email===email)||email===process.env.ADMIN_EMAIL)throw new CommerceError(409,'This email is already registered.');const a={id:randomUUID(),email,name:input.name.trim(),phone:String(input.phone||'').slice(0,40),hash:hashPassword(input.password),role:'CUSTOMER' as const};state.users.push(a);return a});
       res.setHeader('Set-Cookie',[`spotera_account=${accountCookie(created)}; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age=28800`,'spotera_admin=; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age=0']);return send(200,{success:true,token:'cookie-session',user:publicAccount(created)});
     }
+    if(path==='/api/reviews'&&req.method==='POST'){
+      if(!account||account.role!=='CUSTOMER')return send(401,{message:'Sign in as a customer.'});
+      const input=await body(req,4096);
+      const saved=await transact(state=>{if(!recordRating(state,account,input))throw new CommerceError(409,'Only a redeemed booking owned by you can be rated once.');return true});
+      return send(201,{success:saved});
+    }
     if(path==='/api/bookings'&&req.method==='GET'){
       if(!actor)return send(401,{message:'Sign in first.'});const state=(await readCommerce()).data;return send(200,{success:true,bookings:visibleBookings(state,actor),refundPoints:state.users.find(u=>u.id===actor.id)?.refundPoints||0,pointsLedger:(state.pointsLedger||[]).filter(l=>l.userId===actor.id)});
     }
@@ -139,6 +149,7 @@ export default async function handler(req:Request,res:ServerResponse){
       if(!Number.isSafeInteger(input.expectedAmountMinor))return send(400,{message:'Refresh the offer to see the current total before checkout.'});
       if(!input.usePoints&&!paymentsConfigured())return send(503,{message:'Online payments are not enabled yet. Booking without payment is disabled. Please try again once checkout is available.'});
       const {data}=await readPublished();const deal=data.deals?.find((d:any)=>d.id===input.dealId);
+      if(!confirmedOffer(deal))return send(409,{message:'This listing is awaiting venue confirmation. No booking or payment was made.'});
       if(input.usePoints){const booking=await transact(state=>{const b=reserve(state,account,deal,input);return payWithPoints(state,b.id,account)});return send(200,{success:true,booking})}
       const booking=await transact(state=>reserve(state,account,deal,input));
       const checkout=await startCheckout(booking,checkoutOrigin(req.headers.host));
@@ -250,7 +261,12 @@ export default async function handler(req:Request,res:ServerResponse){
       if(!process.env.BLOB_READ_WRITE_TOKEN)return send(503,{success:false,error:'CONTENT_STORE_UNAVAILABLE'});
       const {data}=await readPublished();
       if(data.intro)data.intro=restoreOriginalIntro(data.intro)!;
-      if(!owner){delete data.media;if(Array.isArray(data.deals))data.deals=data.deals.filter((d:any)=>d.isPublished!==false)}
+      if(Array.isArray(data.deals)){
+        // CMS and seed ratings are not trusted: only paid, redeemed bookings contribute.
+        const summaries=ratingSummary((await readCommerce()).data);
+        data.deals=data.deals.filter((d:any)=>owner||d.isPublished!==false).map((d:any)=>({...publicDealTrust(d),...summaries.get(d.id)}));
+      }
+      if(!owner){delete data.media;if(Array.isArray(data.businesses))data.businesses=data.businesses.map(publicBusinessTrust)}
       return send(200,{success:true,...data});
     }
     if(path.startsWith('/api/admin/')){
@@ -268,11 +284,13 @@ export default async function handler(req:Request,res:ServerResponse){
         if(req.method==='POST'){const input=await body(req,4096);await transact(state=>{const application=state.merchantApplications?.find(a=>a.id===input.id);if(!application)throw new CommerceError(404,'Application not found.');application.status='reviewed';return true});return send(200,{success:true});}
       }
       if(path==='/api/admin/security-check'&&req.method==='GET'){
-        const {data}=await readCommerce();await readPublished();
+        const {data}=await readCommerce();const {data:catalog}=await readPublished();
+        const activeOffers=(catalog.deals||[]).filter((d:any)=>d.isPublished!==false);
         return send(200,{success:true,checks:[
           {label:'Owner authentication and private storage',ok:configured},
           {label:'Active business accounts assigned to a venue',ok:data.users.filter(u=>u.role==='PARTNER'&&!u.disabled).every(u=>!!u.businessId)},
           {label:'Unpaid reservations cannot have active QR codes',ok:data.bookings.every(b=>['paid','paid_points'].includes(b.paymentStatus)||!b.bookingCode)},
+          {label:'Published offers with merchant-confirmed commercial terms ('+activeOffers.filter(confirmedOffer).length+'/'+activeOffers.length+')',ok:activeOffers.length>0&&activeOffers.every(confirmedOffer)},
           {label:'Payment provider configured',ok:paymentsConfigured()},
         ]});
       }
