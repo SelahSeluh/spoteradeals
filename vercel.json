@@ -123,7 +123,7 @@
         },
         {
           "key": "Content-Security-Policy",
-          "value": "default-src 'self'; script-src 'self' 'sha256-VoD5+TvjncfOdyF2p/LWCMuSc+iBj3K647HIXuAxKDw='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' https: data: blob:; media-src 'self' https: blob:; connect-src 'self' https://*.tile.openstreetmap.org https://nominatim.openstreetmap.org; frame-src 'self' https://www.youtube.com https://www.youtube-nocookie.com https://player.vimeo.com; frame-ancestors 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; upgrade-insecure-requests"
+          "value": "default-src 'self'; script-src 'self' 'sha256-kyAglAH1Wye7Jn4GrsSi38fXlG00YkWq9Jsfkok1mFo=' 'sha256-Ah3hNYI2wG12jOKKMMp41f2/G9/iLfvjftkQhLpR5F0='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' https: data: blob:; media-src 'self' https: blob:; connect-src 'self' https://*.tile.openstreetmap.org https://nominatim.openstreetmap.org; frame-src 'self' https://www.youtube.com https://www.youtube-nocookie.com https://player.vimeo.com; frame-ancestors 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; upgrade-insecure-requests"
         }
       ]
     },
@@ -138,3 +138,4 @@
     }
   ]
 }
+

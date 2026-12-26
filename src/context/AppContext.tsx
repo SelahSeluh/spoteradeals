@@ -1,5 +1,5 @@
 import {isLaunchLocation} from '../utils/launchLocation';
-import {readLaunchSession,launchDestination} from '../utils/launchSession';
+import {readLaunchSession,readInitialLaunchSession,launchDestination} from '../utils/launchSession';
 import {initialDiscoveryFilters} from '../lib/publicSeo';
 import {bookingTimeSlots} from '../utils/bookingSchedule';
 import React, { createContext, useContext, useState, useEffect, useRef, useCallback } from 'react';
@@ -706,7 +706,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       const epoch=authEpoch.current;
       controller=new AbortController();
       const timeout=window.setTimeout(()=>controller?.abort(),8000);
-      const result=await readLaunchSession(controller.signal);
+      const result=await (sessionRestored.current?readLaunchSession(controller.signal):readInitialLaunchSession(controller.signal));
       window.clearTimeout(timeout);
       inFlight=false;
       if(cancelled||epoch!==authEpoch.current)return;
@@ -1974,4 +1974,5 @@ export const useApp = () => {
   }
   return context;
 };
+
 

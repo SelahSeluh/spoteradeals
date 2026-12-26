@@ -2,10 +2,12 @@
 import {isLaunchLocation} from './utils/launchLocation';
 import {createStartupGate} from './utils/startupGate';
 import {designText} from './lib/findNextCopy';
-import {originalIntro,originalIntroVideo,restoreOriginalIntro} from './utils/introConfig';
-import {safeMediaUrl} from './utils/postcardSlides';
-import type {IntroAnimationConfig,Language} from './types';
+import {primeLaunchSession} from './utils/launchSession';
+import {primePublicConfig} from './utils/startupData';
+import type {Language} from './types';
 const earlyIntro = document.getElementById('spotera-early-intro');
+primeLaunchSession();
+primePublicConfig();
 const appModule = import('./bootstrap');
 let introSeen = false;
 try { introSeen = sessionStorage.getItem('spotera_intro_seen') === 'true'; } catch {}
@@ -25,16 +27,17 @@ try{const saved=localStorage.getItem('spotera_lang') as Language;if(['en','ar','
 document.documentElement.lang=language;document.documentElement.dir=language==='ar'||language==='ur'?'rtl':'ltr';
 const skip=document.getElementById('spotera-early-skip') as HTMLButtonElement|null;
 if(earlyIntro)earlyIntro.dir=language==='ar'||language==='ur'?'rtl':'ltr';
-const gate=createStartupGate(()=>{if(introVisible){try{sessionStorage.setItem('spotera_intro_seen','true')}catch{}}earlyIntro?.remove();staticLoader?.remove();document.documentElement.removeAttribute('data-spotera-launch');if(root)root.inert=false;document.querySelector('meta[name="theme-color"]')?.setAttribute('content','#ffffff');},introVisible);
+const gate=createStartupGate(()=>{if(introVisible){try{sessionStorage.setItem('spotera_intro_seen','true')}catch{}}if(root)root.inert=false;staticLoader?.remove();if(earlyIntro&&introVisible&&!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches){earlyIntro.inert=true;earlyIntro.style.pointerEvents='none';earlyIntro.style.transition='opacity 160ms ease-out';earlyIntro.style.opacity='0';window.setTimeout(()=>{earlyIntro.remove();document.documentElement.removeAttribute('data-spotera-launch');},180);}else{earlyIntro?.remove();document.documentElement.removeAttribute('data-spotera-launch');}document.querySelector('meta[name="theme-color"]')?.setAttribute('content','#ffffff');},introVisible);
 // Keep the first paint photographic. Published CMS video/slideshow settings must not
 // replace the approved static skyline during startup.
-let introTimer=0,skipped=false;
+let introTimer=0;
 if(introVisible){
   const reduced=window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-  introTimer=window.setTimeout(()=>gate.minimumElapsed(),reduced?0:2800);
+  const introStarted=performance.getEntriesByName('spotera-intro-start')[0]?.startTime??performance.now();
+  introTimer=window.setTimeout(()=>gate.minimumElapsed(),reduced?0:Math.max(0,1200-(performance.now()-introStarted)));
 }
 skip?.addEventListener('click',()=>{
-  skipped=true;clearTimeout(introTimer);
+  clearTimeout(introTimer);
   skip.disabled=true;
   skip.textContent=designText(language,'wait');
   gate.skip();
@@ -74,4 +77,5 @@ void appModule.then(({ mountApp }) => {
 }).catch(() => { window.clearTimeout(watchdog); showRetry(); });
 
 export {};
+
 
