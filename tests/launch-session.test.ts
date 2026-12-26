@@ -38,3 +38,26 @@ test('root readiness waits for verified session and keeps the destination inert 
  assert.match(app,/sessionRestore==='ready'\)onReady/);assert.doesNotMatch(boot,/StartupCommit/);assert.match(entry,/root.inert=true/);
 });
 
+
+
+import {createStartupGate} from '../src/utils/startupGate';
+test('intro and verified destination complete independently, and skip never bypasses verification',()=>{
+ let calls=0;
+ const fast=createStartupGate(()=>calls++,true);
+ fast.appReady();assert.equal(calls,0);fast.minimumElapsed();assert.equal(calls,1);fast.skip();assert.equal(calls,1);
+ const slow=createStartupGate(()=>calls++,true);
+ slow.skip();assert.equal(calls,1);slow.appReady();assert.equal(calls,2);
+ const deep=createStartupGate(()=>calls++,false);
+ deep.appReady();assert.equal(calls,3);
+});
+test('startup prefetches auth and public catalog before downloading React and avoids intro assets on deep links',()=>{
+ const main=readFileSync('src/main.tsx','utf8');
+ assert.ok(main.indexOf('primeLaunchSession();')<main.indexOf("import('./bootstrap')"));
+ assert.ok(main.indexOf('primePublicConfig();')<main.indexOf("import('./bootstrap')"));
+ const html=readFileSync('index.html','utf8');
+ const dom=new JSDOM(html,{url:'https://spoteradeals.com/explore',runScripts:'outside-only'});
+ dom.window.eval(dom.window.document.querySelector('#spotera-prepaint')!.textContent!);
+ dom.window.eval(dom.window.document.querySelector('#spotera-launch-picture')!.textContent!);
+ assert.equal(dom.window.document.querySelector('#spotera-early-intro picture img')!.getAttribute('src'),null);
+ dom.window.close();
+});

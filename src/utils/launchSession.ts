@@ -12,6 +12,20 @@ export async function readLaunchSession(signal?:AbortSignal, request:typeof fetc
   return {kind:'unavailable'};
  }catch{return {kind:'unavailable'}}
 }
+
+// Prime the authoritative cookie check while the React bundle is downloading.
+// A short-lived promise also deduplicates React StrictMode's initial effects.
+let initialSession: {started:number; promise:Promise<LaunchSession>}|undefined;
+export function primeLaunchSession(){
+ if(initialSession)return;
+ const controller=new AbortController();
+ const timeout=setTimeout(()=>controller.abort(),8000);
+ initialSession={started:Date.now(),promise:readLaunchSession(controller.signal).finally(()=>clearTimeout(timeout))};
+}
+export function readInitialLaunchSession(signal?:AbortSignal):Promise<LaunchSession>{
+ return initialSession&&Date.now()-initialSession.started<10000?initialSession.promise:readLaunchSession(signal);
+}
+
 export function launchDestination<T extends string>(requested:T,role:string|undefined,explicit:boolean,guest:boolean,reset:boolean):T|'auth'|'home'|'admin'|'partners'{
  if(reset)return 'auth';
  if(role==='ADMIN')return 'admin';
@@ -24,4 +38,5 @@ export function launchDestination<T extends string>(requested:T,role:string|unde
  if(explicit&&requested!=='home')return 'auth';
  return 'home';
 }
+
 

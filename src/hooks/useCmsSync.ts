@@ -1,4 +1,5 @@
 import {useEffect,useRef,useState} from 'react';
+import {fetchPublicConfig,readInitialPublicConfig} from '../utils/startupData';
 
 export function useCmsSync(content:Record<string,any>,setters:Record<string,(value:any)=>void>,isAdmin:boolean){
   const [status,setStatus]=useState('Loading shared content…');
@@ -10,12 +11,12 @@ export function useCmsSync(content:Record<string,any>,setters:Record<string,(val
   // Only editors need a full serialized snapshot on render. Visitors never publish content.
   const serialized=isAdmin?JSON.stringify(content):'';
   useEffect(()=>{
-    let cancelled=false,reading=false;ready.current=false;
+    let cancelled=false,reading=false,first=true;ready.current=false;
     async function load(){
       if(reading||saving.current)return;reading=true;
       try{
-        const response=await fetch('/api/app-config',{cache:'no-store'});const data=await response.json();
-        if(!response.ok||!data.success)throw new Error();if(cancelled)return;
+        const usePrime=first&&!isAdmin;first=false;
+        const data=await (usePrime?readInitialPublicConfig():fetchPublicConfig());if(cancelled)return;
         for(const key of Object.keys(current.current)){
           const value=data[key]??current.current[key];
           baseline.current[key]=JSON.stringify(value);
@@ -47,3 +48,4 @@ export function useCmsSync(content:Record<string,any>,setters:Record<string,(val
   },[serialized,isAdmin,retry,status==='Saved to shared content']);
   return {cmsSaveStatus:status,retryCmsSave:()=>setRetry(i=>i+1)};
 }
+
