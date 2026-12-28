@@ -211,7 +211,7 @@ nav[data-testid=tab-bar].spotera-responsive-tabs{display:none!important}
  .fn-home .fn-category-grid button{font-size:11px!important;overflow-wrap:normal;word-break:normal;min-width:0}
 }
 
-/* Keep the guest action visible independently of the desktop tabs. */
+
 .spotera-clean-header .spotera-sign-in{
  display:inline-flex;align-items:center;justify-content:center;flex:none;
  min-height:44px;max-width:100%;padding:8px 17px;border:0;border-radius:24px;
@@ -219,11 +219,21 @@ nav[data-testid=tab-bar].spotera-responsive-tabs{display:none!important}
  cursor:pointer;overflow-wrap:anywhere;touch-action:manipulation;
 }
 .spotera-clean-header .spotera-sign-in:hover{background:#08346f}
-@media(max-width:1023px){
- .spotera-clean-header .spotera-sign-in{margin-inline-start:auto}
- .spotera-clean-header .spotera-sign-in+.paper-nav-actions{margin-inline-start:0!important}
+/* Account access follows the same breakpoint as the primary navigation. */
+@media(max-width:1279px){
+ .spotera-clean-header .spotera-sign-in{display:none!important}
+ .spotera-clean-header .paper-nav-actions{gap:10px!important}
+ nav[data-testid=tab-bar] button[data-account-action=login] :is(svg,span){color:#12468c!important}
+ nav[data-testid=tab-bar] button[data-account-action=login] span{font-weight:800;line-height:1.2}
 }
 @media(max-width:560px){
- .spotera-clean-header .spotera-sign-in{padding:8px 14px;font-size:14px}
- .spotera-clean-header .spotera-sign-in+.paper-nav-actions{flex-basis:100%;justify-content:space-between!important}
+ .spotera-clean-header .paper-nav-actions{gap:8px!important;max-width:100%}
+ .spotera-clean-header .paper-nav-actions>.spotera-compact-language{min-width:44px!important}
+ .spotera-clean-header .paper-nav-actions>.spotera-compact-city{min-width:64px!important}
+ .spotera-clean-header .spotera-compact-city .spotera-select-caption{max-width:clamp(62px,18vw,92px)}
+ .spotera-clean-header .spotera-brand-home .wordmark-name{font-size:clamp(24px,7.4vw,34px)!important}
+}
+@media(max-width:359px){
+ .spotera-clean-header .spotera-compact-language svg{display:none}
+ .spotera-clean-header .spotera-compact-city .spotera-select-caption{max-width:57px}
 }
