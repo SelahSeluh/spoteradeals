@@ -44,6 +44,7 @@ test('one visible Profile button at phone, tablet and desktop widths', {skip:!ch
     const f=document.createElement('iframe');
     f.width=w;f.height=800;
     f.onload=()=>{
+     try{
      const d=f.contentDocument;
      const visible=[...d.querySelectorAll('button')].filter(b=>b.offsetWidth);
      const profile=visible.filter(b=>b.innerText.trim()==='Profile');
@@ -54,11 +55,12 @@ test('one visible Profile button at phone, tablet and desktop widths', {skip:!ch
      if(controls.length!==2||controls.some(r=>r.width<40||r.left<0||r.right>w+1)||controls[0].right>controls[1].left)return;
      profile[0].click();
      if(d.body.dataset.view==='profile')document.body.dataset.passed=++passed;
+     }finally{f.remove()}
     };
     f.srcdoc=new TextDecoder().decode(Uint8Array.from(atob('${readFileSync(join(dir,'fixture.html')).toString("base64")}'),c=>c.charCodeAt(0)));document.body.append(f);
    }
   </script>`);
-  const html=execFileSync(chrome!,['--headless','--disable-gpu','--disable-background-networking','--user-data-dir='+join(dir,'browser'),'--virtual-time-budget=5000','--dump-dom',pathToFileURL(path).href],{encoding:'utf8',timeout:40000,stdio:['ignore','pipe','pipe']});
+  const html=execFileSync(chrome!,['--headless','--disable-gpu','--disable-background-networking','--user-data-dir='+join(dir,'browser'),'--virtual-time-budget=5000','--dump-dom',pathToFileURL(path).href],{encoding:'utf8',maxBuffer:16*1024*1024,timeout:40000,stdio:['ignore','pipe','pipe']});
   assert.match(html.slice(0,html.indexOf("<script>")),/data-passed="8"/);
  }finally{rmSync(dir,{recursive:true,force:true})}
 });
