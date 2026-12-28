@@ -1,11 +1,11 @@
 import {customerText,localizedNumber} from '../lib/customerLocale';
 import {useDesignText} from './DesignPrimitives';
 import React from 'react';
-import { Home, Compass, Ticket, User, Wallet, Calculator } from 'lucide-react';
+import { Home, Compass, Ticket, User, Wallet, Calculator, LogIn } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 
 export const BottomNav: React.FC = () => {
-  const { activeView, setActiveView, bookings, language } = useApp();
+  const { activeView, setActiveView, bookings, language, isLoggedIn } = useApp();
 
   const d=useDesignText();
   // Hide on deal-detail, bookings-confirm, partners and admin
@@ -61,12 +61,12 @@ export const BottomNav: React.FC = () => {
       },
     },
     {
-      id: 'profile',
-      label: d('profile'),
-      icon: User,
-      isActive: activeView === 'profile' || activeView === 'settings' || activeView === 'membership',
+      id: isLoggedIn ? 'profile' : 'auth',
+      label: isLoggedIn ? d('profile') : d('login'),
+      icon: isLoggedIn ? User : LogIn,
+      isActive: isLoggedIn && (activeView === 'profile' || activeView === 'settings' || activeView === 'membership'),
       onClick: () => {
-        setActiveView('profile');
+        setActiveView(isLoggedIn ? 'profile' : 'auth');
       },
     },
   ];
@@ -85,6 +85,7 @@ export const BottomNav: React.FC = () => {
           return (
             <button
               key={tab.id}
+              data-account-action={tab.id==='auth'?'login':undefined}
               onClick={tab.onClick}
               aria-label={tab.label}
               aria-current={active ? 'page' : undefined}
