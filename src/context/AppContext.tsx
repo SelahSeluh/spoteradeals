@@ -294,7 +294,8 @@ interface AppContextType {
     timeSlot: string,
     childrenCount: number,
     packageName: string,
-    totalPrice: number
+    totalPrice: number,
+    pointsOnly?: boolean
   ) => Promise<Booking>;
   cancelBooking: (bookingId: string) => Promise<boolean>;
   updateBookingStatus: (bookingId: string, status: Booking['status']) => void;
@@ -1134,11 +1135,12 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     const data=await apiAction('/api/bookings');setBookings(data.bookings||[]);setUser(prev=>({...prev,refundPoints:data.refundPoints||0}));
   }catch{setBookings([])} };
   useEffect(()=>{if(!isLoggedIn&&!isAdminAuthenticated&&!isPartnerAuthenticated){setBookings([]);setCoupons([]);return}void refreshBookings();const timer=setInterval(()=>{if(!document.hidden)void refreshBookings()},30000);window.addEventListener('focus',refreshBookings);return()=>{clearInterval(timer);window.removeEventListener('focus',refreshBookings)}},[isLoggedIn,isAdminAuthenticated,isPartnerAuthenticated,user.id]);
-  const createBooking = async (deal:Deal,date:string,timeSlot:string,childrenCount:number,packageName:string,totalPrice:number):Promise<Booking> => {
+  const createBooking = async (deal:Deal,date:string,timeSlot:string,childrenCount:number,packageName:string,totalPrice:number,pointsOnly=false):Promise<Booking> => {
     const copy=paymentCopy(language);
     if(!window.confirm(copy.policy+'\n\n'+copy.confirm))throw new Error('Checkout cancelled. No payment was taken.');
     const amountMinor=Math.round(totalPrice * 100);
     const usePoints=(user.refundPoints||0)>=amountMinor&&window.confirm(copy.points);
+    if(pointsOnly&&!usePoints)throw new Error('Checkout cancelled. No payment was taken.');
     const data=await apiAction('/api/bookings',{dealId:deal.id,date,timeSlot,childrenCount,usePoints,expectedAmountMinor:amountMinor,refundPolicyVersion:REFUND_POLICY_VERSION});
     if(data.checkoutUrl){const url=new URL(data.checkoutUrl);if(url.origin!=='https://checkout.stripe.com')throw new Error('Invalid checkout address.');window.location.assign(url.href);return data.booking;}
     if(data.booking?.status!=='confirmed'||!['paid','paid_points'].includes(data.booking.paymentStatus))throw new Error('Payment has not been confirmed.');

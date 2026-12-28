@@ -6,6 +6,7 @@ import { Calendar, QrCode, ArrowLeft, X, Sparkles, CheckCircle2 } from 'lucide-r
 import { useApp } from '../context/AppContext';
 import { useToast } from '../context/ToastContext';
 import {PaymentPolicy} from '../components/PaymentPolicy';
+import {hasPaidPass} from '../utils/bookingStatus';
 import {paymentCopy} from '../utils/paymentPolicy';
 
 export const BookingsPage: React.FC = () => {
@@ -123,9 +124,9 @@ export const BookingsPage: React.FC = () => {
                           }`}
                         />
                         <span className="text-[11px] font-semibold capitalize text-[#0D1B3E]">
-                          {booking.status === 'confirmed'
+                          {hasPaidPass(booking)
                             ? (t('confirmed') || 'Confirmed')
-                            : booking.status==='pending_payment'
+                            : booking.status==='pending_payment'||booking.status==='confirmed'
                             ? customerText('Awaiting payment — no ticket issued',language)
                             : booking.status === 'redeemed' ? customerText('Redeemed',language) : booking.status === 'completed'
                             ? (t('completedTab') || 'Completed')
@@ -146,7 +147,7 @@ export const BookingsPage: React.FC = () => {
                     <div className="flex items-center gap-2">
                       <button
                         onClick={() => handleViewQr(booking.id)}
-                        disabled={booking.status!=='confirmed'||!booking.bookingCode}
+                        disabled={!hasPaidPass(booking)}
                         className="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#EBF2FF] text-[#1A4FBF] text-xs font-bold hover:bg-[#DCE7FC] transition-colors cursor-pointer"
                       >
                         <QrCode className="w-3.5 h-3.5" />

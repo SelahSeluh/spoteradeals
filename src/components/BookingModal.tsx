@@ -1,5 +1,5 @@
 import {localizedAED, localizedNumber} from '../lib/customerLocale';
-import {PaymentAvailability} from './PaymentAvailability';
+import {PaymentAvailability,useCheckoutAccess} from './PaymentAvailability';
 import {LocaleText} from './LocaleText';
 import {bookingTimeSlots,validBookingSchedule,OPEN_HOURS_SLOT} from '../utils/bookingSchedule';
 import React, { useState, useEffect, useRef } from 'react';
@@ -83,6 +83,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({ deal, onClose }) => 
 
   useEffect(()=>{setTimeSlot(bookingTimeSlots(deal||{})[0]||'')},[deal?.id,JSON.stringify(deal?.bookingTimeSlots)]);
 
+  const access=useCheckoutAccess((deal?.discountPrice ?? 0)*(deal?.priceMode==='guest'?childrenCount:1));
   if (!deal) return null;
 
   const currentPkg = {
@@ -103,7 +104,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({ deal, onClose }) => 
   };
 
   const handleConfirmBooking = async () => {
-    if (isSubmittingRef.current || isSubmitting) return;
+    if (access.blocked || isSubmittingRef.current || isSubmitting) return;
 
     isSubmittingRef.current = true;
     setIsSubmitting(true);
@@ -115,7 +116,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({ deal, onClose }) => 
         timeSlot,
         childrenCount,
         currentPkg.name,
-        totalPrice
+        totalPrice, access.pointsOnly
       );
 
       if(booking.status!=='confirmed')return;
@@ -201,7 +202,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({ deal, onClose }) => 
         {/* STEP 1: SELECT PACKAGE, DATE, TIME & GUESTS */}
         {/* ========================================================================= */}
         {step === 'select' && (
-          <form onSubmit={handleProceedToReview} className="p-5 sm:p-6 overflow-y-auto space-y-5 flex-1"><PaymentAvailability/>
+          <form onSubmit={handleProceedToReview} className="p-5 sm:p-6 overflow-y-auto space-y-5 flex-1"><PaymentAvailability access={access}/>
             <div>
               <h2 className="text-base sm:text-lg font-black text-slate-900 leading-tight">
                 {getLocalizedTitle(deal, language)}
@@ -378,6 +379,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({ deal, onClose }) => 
             </div>
 
             {/* Actions with Single-flight Duplicate Prevention */}
+            <PaymentAvailability access={access}/>
             <div className="grid grid-cols-2 gap-3 pt-2">
               <button
                 type="button"
@@ -389,7 +391,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({ deal, onClose }) => 
               <button
                 type="button"
                 onClick={handleConfirmBooking}
-                disabled={isSubmitting}
+                disabled={isSubmitting || access.blocked}
                 className="py-3 px-4 bg-[#0C5CAB] hover:bg-[#094887] disabled:opacity-60 text-white rounded-xl text-xs font-black shadow-md flex items-center justify-center gap-2 transition-all cursor-pointer min-h-[44px]"
               >
                 {isSubmitting ? (
@@ -399,7 +401,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({ deal, onClose }) => 
                   </>
                 ) : (
                   <>
-                    <span>{paymentCopy(language).pay}</span>
+                    <span>{access.label || paymentCopy(language).pay}</span>
                     <CheckCircle2 className="w-4 h-4" />
                   </>
                 )}

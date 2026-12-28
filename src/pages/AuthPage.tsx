@@ -200,8 +200,8 @@ export const AuthPage: React.FC = () => {
 .pp-auth .sd-auth-fields input:not([type=checkbox]){width:100%;height:43px;border:1px solid #d7d0c8;border-radius:9px;padding:0 12px;background:#fff;font-size:14px;min-width:0}
 .pp-auth .sd-auth-fields input:focus-visible{outline:2px solid #227db1;outline-offset:1px}
 .pp-auth .fn-password{display:flex;position:relative}.pp-auth .fn-password input{padding-right:42px!important}.pp-auth .fn-password button{position:absolute;right:7px;top:5px;background:transparent;border:0;height:34px;width:34px;color:#6b6b6b}
-.pp-auth .sd-auth-forgot{display:block;text-align:right;border:0;background:none;color:#d16b12;font-size:12px;margin:5px 0 8px 0;padding:3px;cursor:pointer}
-.pp-auth .sd-auth-submit{width:100%;min-height:43px;border:0;border-radius:20px;background:#ff7900;color:white;font-weight:750;font-size:14px;cursor:pointer;margin-top:8px}
+.pp-auth .sd-auth-forgot{display:block;text-align:end;border:0;background:none;color:#174b80;font-size:14px;margin:0;min-height:44px;padding:4px;cursor:pointer}
+.pp-auth .sd-auth-submit{width:100%;min-height:46px;border:0;border-radius:20px;background:#ff890f;color:#112846;font-weight:750;font-size:14px;cursor:pointer;margin-top:8px}
 .pp-auth .sd-auth-submit:disabled{opacity:.6;cursor:wait}
 .pp-auth .sd-auth-divider{display:flex;align-items:center;gap:12px;color:#6d6762;font-size:12px;margin:13px 0}.pp-auth .sd-auth-divider:before,.pp-auth .sd-auth-divider:after{content:"";height:1px;background:#ded9d2;flex:1}
 .pp-auth .sd-auth-providers{display:grid;gap:8px}.pp-auth .sd-auth-providers>button,.pp-auth .sd-auth-providers>div button{width:100%;height:39px;border-radius:22px;border:1px solid #ccc7c0;background:#fff;color:#202020;font-size:13px;font-weight:650;display:flex;align-items:center;justify-content:center;gap:9px}
@@ -267,7 +267,7 @@ export const AuthPage: React.FC = () => {
 .pp-auth .sd-auth-crisp-brand img{width:37px;height:37px;margin-bottom:3px}
 .pp-auth .sd-auth-crisp-brand strong{font-size:clamp(25px,6.8vw,31px)}
 .pp-auth .sd-auth-crisp-brand p{font-size:12px;margin-top:4px}
-.pp-auth .sd-auth-form{padding:12px 18px max(18px,env(safe-area-inset-bottom))!important}
+.pp-auth .sd-auth-form{width:100%;max-width:440px;box-sizing:border-box;margin-inline:auto;padding:12px 18px max(18px,env(safe-area-inset-bottom))!important}
 .pp-auth .sd-auth-language{margin-bottom:8px}
 .pp-auth .sd-auth-heading{margin:11px 0 12px}
 .pp-auth .sd-auth-fields{gap:9px}
@@ -281,10 +281,11 @@ export const AuthPage: React.FC = () => {
 .pp-auth .sd-auth-crisp-brand{top:clamp(12px,3%,24px)}
 .pp-auth .sd-auth-crisp-brand strong{font-size:clamp(24px,6.5vw,34px)}
 .pp-auth .sd-auth-heading{margin:10px 0 12px}
-.pp-auth .sd-auth-guest{width:100%;min-height:40px;margin:10px auto 0;border:1px solid #d8d4cd;border-radius:13px;background:#fffdf9;color:#24517c;font-weight:700}
-.pp-auth .sd-auth-legal{margin-top:10px;font-size:10px;line-height:1.5}
+.pp-auth .sd-auth-guest{width:100%;min-height:44px;margin:10px auto 0;border:1px solid #d8d4cd;border-radius:13px;background:#fffdf9;color:#24517c;font-weight:700}
+.pp-auth .sd-auth-legal{margin-top:10px;font-size:12px;line-height:1.5}
 @media(max-width:767px){.pp-auth .sd-auth-hero{height:clamp(170px,25svh,225px)!important}.pp-auth .sd-auth-form{padding-top:9px!important;padding-bottom:max(14px,env(safe-area-inset-bottom))!important}.pp-auth .sd-auth-language{margin-bottom:7px}.pp-auth .sd-auth-heading{margin:8px 0 10px}.pp-auth .sd-auth-fields{gap:8px}.pp-auth .sd-auth-guest{margin-top:9px}}
 @media(max-height:700px) and (max-width:767px){.pp-auth .sd-auth-hero{height:155px!important}.pp-auth .sd-auth-crisp-brand img{width:32px;height:32px}}
+@media(max-height:620px) and (max-width:767px){.pp-auth .sd-auth-hero{height:105px!important}.pp-auth .sd-auth-crisp-brand{top:3px!important}.pp-auth .sd-auth-heading{margin:3px 0}.pp-auth .sd-auth-fields{gap:4px}.pp-auth .sd-auth-guest{margin-top:6px}}
 `}</style>
     <main className="fn-auth-main">
       <header className="sd-auth-hero" aria-label="Spotera Deals">
@@ -294,13 +295,13 @@ export const AuthPage: React.FC = () => {
       <section className="sd-auth-form">
         <div className="sd-auth-language"><span>{d('language')}</span><div className="fn-auth-toolbar"><LanguagePicker/></div></div>
         {!resetMode&&!resetToken&&<div className="sd-auth-tabs" role="tablist" aria-label="Authentication"><button type="button" role="tab" aria-selected={activeTab==='login'} onClick={()=>{setActiveTab('login');setErrorMsg(null)}}>{d('login')}</button><button type="button" role="tab" aria-selected={activeTab==='register'} onClick={()=>{setActiveTab('register');setErrorMsg(null)}}>{d('register')}</button></div>}
-        <div className="sd-auth-heading"><h1>{resetToken?d('choosePassword'):resetMode?d('reset'):activeTab==='login'?d('welcomeBack'):d('createAccount')}</h1><p>{resetMode?customerText('Enter your email to recover your account',language):activeTab==='login'?d('workspaceNote'):d('adventure')}</p></div>
+        <div className="sd-auth-heading"><h1>{resetToken?d('choosePassword'):resetMode?d('reset'):activeTab==='login'?d('welcomeBack'):d('createAccount')}</h1>{resetToken ? <p>{d('passwordRule')}</p> : resetMode ? <p>{customerText('Enter your email to recover your account',language)}</p> : activeTab==='register' ? <p>{d('passwordRule')}</p> : null}</div>
         {targetDeal&&<p className="fn-notice">{targetDeal.title}</p>}{!fromProfile&&authModalReason&&<p className="fn-notice">{customerText(authModalReason,language)}</p>}{errorMsg&&<p role="alert" className="fn-error">{customerText(errorMsg,language)}</p>}
         {(resetMode||resetToken)?<form className="sd-auth-recovery sd-auth-fields" onSubmit={handlePasswordRecovery}>{!resetToken?<label>{d('email')}<input type="email" required autoComplete="email" value={email} onChange={e=>setEmail(e.target.value)}/></label>:<label>{d('newPassword')}<input type="password" required minLength={12} maxLength={128} autoComplete="new-password" value={resetPassword} onChange={e=>setResetPassword(e.target.value)}/></label>}<button className="sd-auth-submit" disabled={isSubmitting}>{isSubmitting?d('wait'):resetToken?d('reset'):d('resetLink')}</button><button type="button" className="sd-auth-back" onClick={()=>{setResetMode(false);setResetToken('');setErrorMsg(null)}}>{d('back')}</button></form>:
         <form onSubmit={handleSubmit} className="sd-auth-fields">
-          {activeTab==='register'&&<label>{d('name')}<input required maxLength={120} autoComplete="name" value={fullName} onChange={e=>setFullName(e.target.value)} placeholder="Your name"/></label>}
+          {activeTab==='register'&&<label>{d('name')}<input required maxLength={120} autoComplete="name" value={fullName} onChange={e=>setFullName(e.target.value)} placeholder={d('name')}/></label>}
           <label>{d('email')}<input type="email" required maxLength={254} autoComplete="email" placeholder="name@example.com" dir="ltr" value={email} onChange={e=>setEmail(e.target.value)}/></label>
-          <label>{d('password')}<span className="fn-password"><input type={showPassword?'text':'password'} required minLength={activeTab==='register'?12:1} maxLength={128} autoComplete={activeTab==='login'?'current-password':'new-password'} value={password} onChange={e=>setPassword(e.target.value)} placeholder="••••••••••••"/><button type="button" aria-label={showPassword?d('hidePassword'):d('showPassword')} onClick={()=>setShowPassword(!showPassword)}>{showPassword?<EyeOff size={18}/>:<Eye size={18}/>}</button></span></label>
+          <label>{d('password')}<span className="fn-password"><input type={showPassword?'text':'password'} required minLength={activeTab==='register'?12:1} maxLength={128} autoComplete={activeTab==='login'?'current-password':'new-password'} value={password} onChange={e=>setPassword(e.target.value)} /><button type="button" aria-pressed={showPassword} aria-label={showPassword?d('hidePassword'):d('showPassword')} onClick={()=>setShowPassword(!showPassword)}>{showPassword?<EyeOff size={18}/>:<Eye size={18}/>}</button></span></label>
           {activeTab==='register'&&<label className="fn-consent"><input type="checkbox" required checked={consent} onChange={e=>setConsent(e.target.checked)}/><span>{d('consent')}</span></label>}
           {activeTab==='login'&&<button type="button" className="sd-auth-forgot" onClick={()=>{setResetMode(true);setErrorMsg(null)}}>{d('forgot')}</button>}
           <button className="sd-auth-submit" type="submit" disabled={isSubmitting}>{isSubmitting?d('wait'):activeTab==='login'?d('login'):d('register')}</button>
