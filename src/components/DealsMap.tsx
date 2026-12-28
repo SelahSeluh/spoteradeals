@@ -204,6 +204,7 @@ export const DealsMap: React.FC<DealsMapProps> = ({
     layer.clearLayers();
 
     const bounds = L.latLngBounds([]);
+    const pins:L.Marker[]=[];
 
     filteredDeals.forEach((deal) => {
       const isSelected = deal.id === activeDealId;
@@ -211,13 +212,13 @@ export const DealsMap: React.FC<DealsMapProps> = ({
       bounds.extend([lat, lng]);
 
       // Category / price custom HTML pin
-      const priceText = deal.merchantConfirmed===true?`AED ${Number(deal.discountPrice)}`:customerText("Offer previews",language);
+      const priceText = `${deal.merchantConfirmed===true?'':'≈ '}AED ${Number(deal.discountPrice)}`;
       const bgClass = isSelected
         ? 'bg-gradient-to-r from-[#0D9CFD] to-[#0284C7] text-white ring-4 ring-blue-300 scale-110 shadow-lg'
         : 'bg-white text-[#0D1B3E] hover:bg-slate-50 border border-slate-200 shadow-md';
 
       const iconHtml = `
-        <div class="group cursor-pointer select-none transition-all duration-200 -translate-x-1/2 -translate-y-full">
+        <div class="group cursor-pointer select-none transition-all duration-200">
           <div class="relative flex flex-col items-center">
             <div class="flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-black tracking-tight ${bgClass}">
               <span>${priceText}</span>
@@ -244,6 +245,7 @@ export const DealsMap: React.FC<DealsMapProps> = ({
 
       const marker = L.marker([lat, lng], {
         icon: customIcon,
+        title: [deal.businessName,deal.merchantConfirmed?'':customerText('Offer previews',language)].filter(Boolean).join(' · '),
         zIndexOffset: isSelected ? 900 : 100,
       });
 
@@ -254,15 +256,41 @@ export const DealsMap: React.FC<DealsMapProps> = ({
       });
 
       marker.addTo(layer);
+      pins.push(marker);
     });
 
+    // Shift overlapping labels in screen space only. A line retains the true anchor.
+    const arrange=()=>{
+      const occupied:L.Point[]=[];
+      for(const pin of pins){
+        const el=pin.getElement();
+        if(!el)continue;
+        const anchor=map.latLngToContainerPoint(pin.getLatLng());
+        let offset=0;
+        while(occupied.some(p=>Math.abs(p.x-anchor.x)<108&&Math.abs(p.y-anchor.y-offset)<42)){
+          offset+=anchor.y>map.getSize().y/2?-44:44;
+        }
+        occupied.push(L.point(anchor.x,anchor.y+offset));
+        el.style.marginTop=(offset-36)+'px';
+        el.querySelector('[data-stem]')?.remove();
+        if(offset){
+          const line=document.createElement('span');
+          line.dataset.stem='true';
+          line.style.cssText=`pointer-events:none;position:absolute;left:39px;top:${offset>0?36-offset:31}px;height:${Math.abs(offset)}px;border-left:1px dashed #195994;z-index:-1`;
+          el.appendChild(line);
+        }
+      }
+    };
+    map.on('zoomend moveend resize',arrange);
     // If initial load or radius changed and bounds are valid, fit view
     if (filteredDeals.length > 0 && !activeDealId && mapInstanceRef.current) {
       map.fitBounds(bounds, {
-        padding: [50, 50],
+        paddingTopLeft: [55, 130], paddingBottomRight: [78, 118],
         maxZoom: 14,
       });
     }
+    arrange();
+    return ()=>{map.off('zoomend moveend resize',arrange)};
   }, [filteredDeals, activeDealId,language]);
 
   // When active deal changes, smoothly center
@@ -285,7 +313,7 @@ export const DealsMap: React.FC<DealsMapProps> = ({
   const handleFitAll = () => {
     if (!mapInstanceRef.current || filteredDeals.length === 0) return;
     const bounds = L.latLngBounds(filteredDeals.map((d) => [d.coords.lat, d.coords.lng]));
-    mapInstanceRef.current.fitBounds(bounds, { padding: [40, 40], maxZoom: 14 });
+    mapInstanceRef.current.fitBounds(bounds, { paddingTopLeft: [55, 130], paddingBottomRight: [78, 118], maxZoom: 14 });
     setActiveDealId(null);
   };
 
@@ -457,9 +485,11 @@ export const DealsMap: React.FC<DealsMapProps> = ({
       {!activeDeal && filteredDeals.length > 0 && (
         <div className="absolute bottom-3 left-3 right-3 z-[400] pointer-events-none">
           <div className="flex items-center gap-2.5 overflow-x-auto no-scrollbar py-1 pointer-events-auto">
-            {filteredDeals.slice(0, 10).map((deal) => (
+            {filteredDeals.map((deal) => (
               <div
                 key={deal.id}
+                role="button" tabIndex={0}
+                onKeyDown={e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();setActiveDealId(deal.id)}}}
                 onClick={() => setActiveDealId(deal.id)}
                 className="bg-white/95 backdrop-blur-md rounded-2xl p-2 border border-slate-200 shadow-lg flex items-center gap-2.5 shrink-0 w-64 hover:border-[#0D9CFD] cursor-pointer transition-all active:scale-98"
               >
