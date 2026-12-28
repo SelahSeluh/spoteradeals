@@ -17,18 +17,23 @@ export class CommerceError extends Error{constructor(public status:number,messag
 export function accountCookie(account:Account,now=Date.now()){if(!process.env.ADMIN_SESSION_SECRET||!account.hash)throw new Error('SESSION_NOT_CONFIGURED');const payload=Buffer.from(JSON.stringify({id:account.id,exp:now+28800000})).toString('base64url');return `${payload}.${createHmac('sha256',`${process.env.ADMIN_SESSION_SECRET}:${account.hash}`).update(payload).digest('base64url')}`}
 export function verifyAccountCookie(token:string,users:Account[],now=Date.now()){try{if(!process.env.ADMIN_SESSION_SECRET||token.length>2048)return null;const [payload,sig,...extra]=token.split('.');if(extra.length||!sig)return null;const data=JSON.parse(Buffer.from(payload,'base64url').toString());const account=users.find(u=>u.id===data.id&&!u.disabled);if(!account||typeof data.exp!=='number'||!Number.isFinite(data.exp)||data.exp<=now||data.exp>now+28800000)return null;const expected=accountCookie(account,data.exp-28800000).split('.')[1];const a=Buffer.from(sig),b=Buffer.from(expected);return a.length===b.length&&timingSafeEqual(a,b)?account:null}catch{return null}}
 export function visibleBookings(state:Commerce,actor:{id:string;role:string;businessId?:string}){return state.bookings.filter(b=>actor.role==='ADMIN'||actor.role==='PARTNER'&&!!actor.businessId&&b.businessId===actor.businessId||actor.role==='CUSTOMER'&&b.userId===actor.id).map(b=>({...b,status:b.status==='confirmed'&&!['paid','paid_points'].includes(b.paymentStatus)?'pending_payment':b.status,...(!['paid','paid_points'].includes(b.paymentStatus)||b.status!=='confirmed'?{bookingCode:'',qrCodeData:''}:{})}))}
-export function remainingForSlot(state:Commerce,deal:any,date:string,slot:string):number|null{
+// A checkout that never reached session binding cannot be paid through our UI.
+function staleSetup(b:StoredBooking,now:number){
+ return b.status==='pending_payment' && b.paymentStatus==='unpaid' && !b.checkoutSessionId &&
+   Date.parse(b.createdAt)+5*60_000<=now;
+}
+export function remainingForSlot(state:Commerce,deal:any,date:string,slot:string,now=Date.now()):number|null{
  const capacity=deal.bookingSlotCapacity;
  if(capacity==null)return null;
  if(!Number.isSafeInteger(capacity)||capacity<1||capacity>10000)throw new CommerceError(409,'Offer capacity configuration is invalid.');
- const occupied=state.bookings.filter(b=>b.dealId===deal.id&&b.date===date&&b.timeSlot===slot&&['pending_payment','confirmed','redeemed','completed'].includes(b.status)).reduce((n,b)=>n+(deal.priceMode==='guest'?Math.max(1,Number(b.childrenCount)||1):1),0);
+ const occupied=state.bookings.filter(b=>!staleSetup(b,now)&&b.dealId===deal.id&&b.date===date&&b.timeSlot===slot&&['pending_payment','confirmed','redeemed','completed'].includes(b.status)).reduce((n,b)=>n+(deal.priceMode==='guest'?Math.max(1,Number(b.childrenCount)||1):1),0);
  return Math.max(0,capacity-occupied);
 }
 export function publicSlotAvailability(state:Commerce,deal:any,date:string,now=Date.now()){
  const today=new Date(now+4*3600000).toISOString().slice(0,10);
  if(!deal||!isOfferAvailable(deal,now))throw new CommerceError(404,'Offer unavailable.');
  if(typeof date!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(date)||!Number.isFinite(Date.parse(date))||new Date(date).toISOString().slice(0,10)!==date||date<today||date<(deal.startDate||'').slice(0,10)||date>deal.expiryDate?.slice(0,10))throw new CommerceError(400,'Choose a valid date.');
- return bookingTimeSlots(deal).filter(slot=>validBookingSchedule(deal,date,slot)).map(slot=>({slot,remaining:remainingForSlot(state,deal,date,slot)}));
+ return bookingTimeSlots(deal).filter(slot=>validBookingSchedule(deal,date,slot)).map(slot=>({slot,remaining:remainingForSlot(state,deal,date,slot,now)}));
 }
 export function reserve(state:Commerce,actor:Account,deal:any,input:any,now=Date.now()){
  if(actor.role!=='CUSTOMER')throw new CommerceError(403,'Only customers can reserve an offer.');
@@ -42,7 +47,10 @@ export function reserve(state:Commerce,actor:Account,deal:any,input:any,now=Date
  if(!Number.isFinite(deal.discountPrice)||deal.discountPrice<0)throw new CommerceError(409,'Offer price unavailable.');
  if(input.refundPolicyVersion!=='points-v1')throw new CommerceError(400,'Please accept the points-credit cancellation policy before checkout.');
  // Check inventory inside the same optimistic transaction that creates the reservation.
- const remaining=remainingForSlot(state,deal,input.date,input.timeSlot);
+ const remaining=remainingForSlot(state,deal,input.date,input.timeSlot,now);
+ for(const b of state.bookings)if(staleSetup(b,now)){
+   b.status='cancelled';b.paymentStatus='expired';
+ }
  if(remaining!==null&&(deal.priceMode==='guest'?guests:1)>remaining)throw new CommerceError(409,'Not enough availability for this date and time. Choose another slot or quantity.');
  const id=randomUUID();
  const amountMinor=Math.round(deal.discountPrice*(deal.priceMode==='guest'?guests:1)*100);
@@ -68,13 +76,15 @@ export function creditRefundPoints(state:Commerce,booking:any){
  const account=state.users.find(u=>u.id===booking.userId);if(!account)throw new CommerceError(409,'Customer account unavailable.');
  const points=booking.amountMinor;
  if(!Number.isSafeInteger(points)||points<=0)throw new CommerceError(409,'Verified payment amount unavailable.');
- account.refundPoints=(account.refundPoints||0)+points;
+ const balance=account.refundPoints??0;
+ if(!Number.isSafeInteger(balance)||balance<0||!Number.isSafeInteger(balance+points))throw new CommerceError(409,'Wallet needs review.');
+ account.refundPoints=balance+points;
  (state.pointsLedger??=[]).unshift({id:randomUUID(),userId:booking.userId,bookingId:booking.id,type:'cancellation_credit',points,at:new Date().toISOString()});
  booking.pointsCredited=points;booking.paymentStatus='refunded_points';
 }
 export function confirmPaidBooking(state:Commerce,id:string,proof:{sessionId:string;amountMinor:number;currency:string;paymentStatus:string;paymentIntent?:string},now=Date.now()){
  const b=state.bookings.find(b=>b.id===id);if(!b)throw new CommerceError(404,'Booking not found.');
- if(b.checkoutSessionId!==proof.sessionId||b.amountMinor!==proof.amountMinor||proof.currency!=='aed'||proof.paymentStatus!=='paid')throw new CommerceError(409,'Payment verification failed.');
+ if(!b.checkoutSessionId||b.checkoutSessionId!==proof.sessionId||b.amountMinor!==proof.amountMinor||proof.currency!=='aed'||proof.paymentStatus!=='paid')throw new CommerceError(409,'Payment verification failed.');
  if(['paid','paid_points','refunded_points'].includes(b.paymentStatus))return b;
  b.paymentStatus='paid';b.paymentIntentId=proof.paymentIntent;b.paidAt=new Date(now).toISOString();
  if(b.status==='cancelled'||b.date<new Date(now+4*3600000).toISOString().slice(0,10)){b.status='cancelled';b.bookingCode='';b.qrCodeData='';creditRefundPoints(state,b);return b}
@@ -85,7 +95,7 @@ export function confirmPaidBooking(state:Commerce,id:string,proof:{sessionId:str
 export function payWithPoints(state:Commerce,id:string,actor:Account,now=Date.now()){
  const b=state.bookings.find(b=>b.id===id&&b.userId===actor.id);const account=state.users.find(u=>u.id===actor.id);
  if(!b||b.status!=='pending_payment'||b.paymentStatus!=='unpaid'||b.checkoutSessionId)throw new CommerceError(409,'Booking cannot be paid with points.');
- if(!account||(account.refundPoints||0)<b.amountMinor)throw new CommerceError(409,'Not enough refund points to cover this booking. Choose card payment instead.');
+ if(!account||!Number.isSafeInteger(account.refundPoints)||!Number.isSafeInteger(b.amountMinor)||b.amountMinor<200||(account.refundPoints||0)<b.amountMinor)throw new CommerceError(409,'Not enough refund points to cover this booking. Choose card payment instead.');
  account.refundPoints!-=b.amountMinor;
  (state.pointsLedger??=[]).unshift({id:randomUUID(),userId:actor.id,bookingId:b.id,type:'booking_debit',points:-b.amountMinor,at:new Date(now).toISOString()});
  b.status='confirmed';b.paymentStatus='paid_points';b.paidAt=new Date(now).toISOString();b.bookingCode=`SP-${randomBytes(18).toString('base64url')}`;b.qrCodeData=b.bookingCode;return b;
