@@ -26,7 +26,7 @@ export const Navbar:React.FC=()=>{
         <button type="button" className="spotera-brand-home" aria-label={`SpoteraDeals · ${d('home')}`} onClick={()=>setActiveView('home')}><span dir="ltr"><PaperWordmark/></span></button>
       </div>
       <nav className="spotera-desktop-nav" aria-label={translateLiteral('Main navigation',language)}>
-        {links.map(({id,label,views})=>{
+        {links.filter(link=>link.id!=='profile'||isLoggedIn).map(({id,label,views})=>{
           const current=(views as readonly string[]).includes(activeView);
           return <button type="button" aria-current={current?'page':undefined} className={current?'selected':''} key={id} onClick={()=>setActiveView(id)}>{label}</button>
         })}
