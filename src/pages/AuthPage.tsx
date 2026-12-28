@@ -165,7 +165,8 @@ export const AuthPage: React.FC = () => {
   const handleGuest = () => {
     safeSessionStorage.setItem("paper_guest_entered", "true");
     continueAsGuest();
-    navigateToDestination();
+    if(activeView==='profile')setActiveView('home');
+    else navigateToDestination();
     showToast.info(customerText('Welcome! Browsing UAE family deals as a Guest.',language));
   };
 
