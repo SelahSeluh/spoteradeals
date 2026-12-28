@@ -13,11 +13,13 @@ import {
 import { useApp } from '../context/AppContext';
 import { useToast } from '../context/ToastContext';
 import { SpoteraLogo } from '../components/SpoteraLogo';
-import {bookingPresentation} from '../utils/bookingStatus';
+import {checkoutLabels} from '../utils/checkoutAccess';
+import {localizedAED} from '../lib/customerLocale';
+import {bookingPresentation,hasPaidPass} from '../utils/bookingStatus';
 import { BookingQr } from '../components/BookingQr';
 
 export const BookingConfirmPage: React.FC = () => {
-  const { bookings, deals, selectedBookingId, setActiveView } = useApp();
+  const { language, bookings, deals, selectedBookingId, setActiveView } = useApp();
   const { showToast } = useToast();
 
   const [showFullTicketModal, setShowFullTicketModal] = useState(false);
@@ -27,7 +29,7 @@ export const BookingConfirmPage: React.FC = () => {
       const found = bookings.find((b) => b.id === selectedBookingId);
       return found || null;
     }
-    return bookings[bookings.length - 1] || null;
+    return bookings.find(hasPaidPass) || null;
   }, [bookings, selectedBookingId]);
 
   const deal = useMemo(() => {
@@ -36,7 +38,7 @@ export const BookingConfirmPage: React.FC = () => {
   }, [booking, deals]);
 
   const handleShareTicket = async () => {
-    if (!booking) return;
+    if (!booking || !hasPaidPass(booking)) return;
     const shareText = `SpoteraDeals Ticket: ${deal?.title || 'Family Activity'} — Reference: ${booking.bookingCode}`;
     if (navigator.share) {
       try {
@@ -72,7 +74,8 @@ export const BookingConfirmPage: React.FC = () => {
     );
   }
 
-  const presentation=bookingPresentation(booking.status);
+  const labels = checkoutLabels(language);
+  const presentation=bookingPresentation(booking.status === 'confirmed' && !hasPaidPass(booking) ? 'pending_payment' : booking.status);
   const bookingRef = booking.bookingCode;
   const dealTitle = deal?.title || booking.dealTitle || 'Family Activity';
   const displayDate = booking.date ? `${booking.date} · ${booking.timeSlot || '11:00'}` : 'Scheduled Experience';
@@ -96,9 +99,9 @@ export const BookingConfirmPage: React.FC = () => {
 
         {/* 2. CONFIRMATION HEADER: Big Green Checkmark Badge */}
         <div className="text-center flex flex-col items-center space-y-1.5 pt-1">
-          <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-full bg-[#10B981] text-white flex items-center justify-center shadow-lg shadow-[#10B981]/25">
+          {presentation.canRedeem && <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-full bg-[#10B981] text-white flex items-center justify-center shadow-lg shadow-[#10B981]/25">
             <Check className="w-9 h-9 sm:w-11 sm:h-11 stroke-[3px]" />
-          </div>
+          </div>}
 
           <h1 className="text-2xl sm:text-3xl font-black text-[#0D1B3E] tracking-tight mt-1">
             {presentation.title}
@@ -117,7 +120,7 @@ export const BookingConfirmPage: React.FC = () => {
           {/* Top Row: SpoteraDeals Logo & Ref Code */}
           <div className="flex items-center justify-between px-1">
             <SpoteraLogo size="sm" variant="light" showTagline={false} />
-            <span className="text-xs sm:text-sm font-bold text-[#1060E2] tracking-tight"><LocaleText value={"Ref:"}/>{bookingRef}
+            <span className="text-xs sm:text-sm font-bold text-[#1060E2] tracking-tight"><LocaleText value={"Ref:"}/>{bookingRef || booking.id.slice(-8)}
             </span>
           </div>
 
@@ -126,7 +129,7 @@ export const BookingConfirmPage: React.FC = () => {
 
           {/* Centered QR Code */}
           <div className="py-2 flex flex-col items-center justify-center">
-            {presentation.canRedeem ? <BookingQr value={bookingRef} /> : <p role="status" className="text-red-700 text-center font-bold">{presentation.message}</p>}
+            {presentation.canRedeem ? <BookingQr value={bookingRef || booking.id.slice(-8)} /> : <p role="status" className="text-red-700 text-center font-bold">{presentation.message}</p>}
             <p className="text-[10px] sm:text-xs text-[#8D98AA] font-semibold mt-2.5 text-center">
               {presentation.canRedeem ? 'Scan at entry gate or front desk' : 'Reference retained for your records'}
             </p>
@@ -175,8 +178,8 @@ export const BookingConfirmPage: React.FC = () => {
                 <CreditCard className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
               </div>
               <div className="flex items-center gap-1.5">
-                <span><LocaleText value={"Pay at venue:"}/></span>
-                <span className="font-black text-[#F5820A]">AED {paidPrice}</span>
+                <span>{booking.paymentStatus === 'paid_points' ? labels.paidPoints : booking.paymentStatus === 'paid' ? labels.paid : <LocaleText value="Total"/>}</span>
+                <span className="font-black text-[#F5820A]">{localizedAED(paidPrice,language)}</span>
               </div>
             </div>
             <ChevronRight className="w-4 h-4 text-slate-300 shrink-0" />
@@ -185,7 +188,7 @@ export const BookingConfirmPage: React.FC = () => {
 
         {/* 5. ACTION BUTTONS */}
         <div className="space-y-2.5 pt-2">
-          {/* View Ticket Primary Button */}
+          {presentation.canRedeem && <>
           <button
             onClick={() => setShowFullTicketModal(true)}
             className="w-full py-3.5 sm:py-4 rounded-2xl bg-[#1060E2] hover:bg-[#0C4EBD] text-white text-sm font-bold text-center transition-transform active:scale-95 shadow-md shadow-[#1060E2]/25 cursor-pointer"
@@ -200,7 +203,7 @@ export const BookingConfirmPage: React.FC = () => {
             <span><LocaleText value={"Share Ticket"}/></span>
           </button>
 
-          {/* Back Home Link */}
+          </>}
           <div className="text-center pt-2">
             <button
               onClick={() => setActiveView('home')}
@@ -211,7 +214,7 @@ export const BookingConfirmPage: React.FC = () => {
       </div>
 
       {/* FULL TICKET MODAL */}
-      {showFullTicketModal && (
+      {presentation.canRedeem && showFullTicketModal && (
         <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
           <div className="w-full max-w-sm bg-white rounded-3xl p-6 space-y-4 text-center">
             <div className="flex justify-end">
@@ -226,9 +229,9 @@ export const BookingConfirmPage: React.FC = () => {
             <h3 className="text-lg font-black text-[#0D1B3E]">{dealTitle}</h3>
             <p className="text-xs text-[#5F6B82]">{displayDate} · {guestsLabel}</p>
             <div className="py-2">
-              {presentation.canRedeem ? <BookingQr value={bookingRef} /> : <p role="status" className="text-red-700 text-center font-bold">{presentation.message}</p>}
+              {presentation.canRedeem ? <BookingQr value={bookingRef || booking.id.slice(-8)} /> : <p role="status" className="text-red-700 text-center font-bold">{presentation.message}</p>}
             </div>
-            <p className="text-xs font-bold text-[#1060E2]"><LocaleText value={"Ticket Reference:"}/>{bookingRef}</p>
+            <p className="text-xs font-bold text-[#1060E2]"><LocaleText value={"Ticket Reference:"}/>{bookingRef || booking.id.slice(-8)}</p>
             <button
               onClick={() => setShowFullTicketModal(false)}
               className="w-full py-3 rounded-2xl bg-[#1060E2] text-white text-xs font-bold"

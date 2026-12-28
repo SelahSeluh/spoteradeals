@@ -2,7 +2,7 @@ import {confirmedOffer} from '../utils/catalogTrust';
 import {customerText,localizedAED,localizedNumber,localizedPhotoLabel,localizedAgeLabel,localizedOpeningHours} from '../lib/customerLocale';
 import {expeditionImage,safeImageUrl} from '../utils/expeditionImages';
 import {publicDealForId} from '../lib/publicSeo';
-import {PaymentAvailability} from '../components/PaymentAvailability';
+import {PaymentAvailability,useCheckoutAccess} from '../components/PaymentAvailability';
 import {translateLiteral} from '../components/LocaleText';
 import {LocaleText} from '../components/LocaleText';
 import {bookingTimeSlots,validBookingSchedule} from '../utils/bookingSchedule';
@@ -46,6 +46,7 @@ export const DealDetailPage: React.FC<DealDetailPageProps> = ({ onClaimCoupon, o
   const {
     deals,
     bookings,
+    isLoggedIn,
     selectedDealId,
     setSelectedDealId,
     setActiveView,
@@ -108,6 +109,8 @@ export const DealDetailPage: React.FC<DealDetailPageProps> = ({ onClaimCoupon, o
   },[availabilityKey,capacityTracked,JSON.stringify(slots)]);
   const currentAvailability=availability?.key===availabilityKey?availability.slots:null;
   const quantityNeeded=deal?.priceMode==='guest'?guestsCount:1;
+  const access=useCheckoutAccess((deal?.discountPrice ?? 0)*quantityNeeded);
+  const paymentBlocked=isLoggedIn && access.blocked;
   const slotUnavailable=(slot:string)=>Boolean(capacityTracked&&currentAvailability&&(!currentAvailability.some(s=>s.slot===slot)||currentAvailability.some(s=>s.slot===slot&&s.remaining!==null&&s.remaining<quantityNeeded)));
   const availabilityBlocked=!venueConfirmed||Boolean(deal&&!validBookingSchedule(deal,bookingDate,bookingTime))||capacityTracked&&(!currentAvailability||slotUnavailable(bookingTime));
   const availabilityMessage=!venueConfirmed?'Indicative offer only. The venue has not confirmed its price or booking arrangements.':capacityTracked?(availabilityError===availabilityKey?'Could not check availability. Choose another date or refresh.':!currentAvailability?'Checking availability…':slotUnavailable(bookingTime)?'Not enough availability. Choose another time or quantity.':'Availability checked. Final confirmation requires payment.'): 'Capacity is not tracked online. Confirm availability with the venue.';
@@ -186,7 +189,7 @@ export const DealDetailPage: React.FC<DealDetailPageProps> = ({ onClaimCoupon, o
 
   const [showBusiness,setShowBusiness]=useState(false);
   const handleConfirmBooking = async () => {
-    if (!deal||bookingInFlight.current||!venueConfirmed) return;
+    if (paymentBlocked||!deal||bookingInFlight.current||!venueConfirmed) return;
 
     // Strict validation: Reject expired or not-started deals
     const validation = validateDealBooking(deal);
@@ -203,7 +206,7 @@ export const DealDetailPage: React.FC<DealDetailPageProps> = ({ onClaimCoupon, o
     setIsProcessing(true);
 
     try {
-      const newBooking=await createBooking(deal,bookingDate,bookingTime,guestsCount,deal.title,deal.discountPrice*(deal.priceMode==='guest'?guestsCount:1));
+      const newBooking=await createBooking(deal,bookingDate,bookingTime,guestsCount,deal.title,deal.discountPrice*(deal.priceMode==='guest'?guestsCount:1),access.pointsOnly);
       if(newBooking.status!=='confirmed')return;
       setSelectedBookingId(newBooking.id);setShowBookingModal(false);window.scrollTo({top:0});setActiveView('booking-confirm');
     } catch(error){showToast.error(error instanceof Error?error.message:'Booking failed.');} finally{bookingInFlight.current=false;setIsProcessing(false);}
@@ -365,7 +368,7 @@ export const DealDetailPage: React.FC<DealDetailPageProps> = ({ onClaimCoupon, o
 
             {!venueConfirmed&&<div role="status" className="rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900"><strong><LocaleText value="Preview listing"/></strong><p><LocaleText value="Price is indicative. Booking opens after the venue confirms the offer and arrangements."/></p><button className="mt-2 font-bold underline" onClick={()=>setActiveView('requests')}><LocaleText value="Find experiences within your budget"/></button></div>}
             {(eligibleRating||ratingMessage)&&<section className="rounded-2xl border border-slate-200 bg-white p-4"><h3 className="font-bold"><LocaleText value="Rate your verified visit"/></h3>{eligibleRating&&<div className="flex flex-wrap gap-2 mt-2">{[1,2,3,4,5].map(n=><button key={n} disabled={ratingBusy} aria-label={n+' out of 5 stars'} onClick={()=>void rateBooking(n)} className="min-w-11 min-h-11 border rounded-xl flex items-center justify-center gap-1 text-blue-800"><Star className="w-4 h-4"/>{n}</button>)}</div>}{ratingMessage&&<p role="status" className="mt-2 text-sm"><LocaleText value={ratingMessage}/></p>}</section>}
-            <PaymentAvailability/>
+            <PaymentAvailability access={access}/>
             {/* 4. WHAT'S INCLUDED CARD */}
             <div className="bg-white rounded-2xl border border-[#E8EEF5] p-4 sm:p-5 shadow-2xs space-y-3">
               <h3 className="text-xs font-bold tracking-tight uppercase text-slate-400">
@@ -531,8 +534,8 @@ export const DealDetailPage: React.FC<DealDetailPageProps> = ({ onClaimCoupon, o
                     handleConfirmBooking();
                   });
                 }}
-                disabled={isProcessing || isDealExpired || isDealUpcoming || isUnavailable || availabilityBlocked}
-                className={`w-full py-4 rounded-2xl font-bold text-sm shadow-md transition-all flex items-center justify-center gap-2 ${
+                disabled={isProcessing || isDealExpired || isDealUpcoming || isUnavailable || availabilityBlocked || paymentBlocked}
+                className={`w-full disabled:opacity-60 py-4 rounded-2xl font-bold text-sm shadow-md transition-all flex items-center justify-center gap-2 ${
                   isDealExpired
                     ? 'bg-slate-200 text-slate-500 cursor-not-allowed shadow-none'
                     : isDealUpcoming
@@ -546,7 +549,7 @@ export const DealDetailPage: React.FC<DealDetailPageProps> = ({ onClaimCoupon, o
                   ? t('dealExpired')
                   : isDealUpcoming
                   ? t('offerStartsSoon')
-                  : `${t('bookNow')} — ${localizedAED(deal.discountPrice * (deal.priceMode==='guest'?guestsCount:1),language)}`}
+                  : (isLoggedIn && access.label) || `${t('bookNow')} — ${localizedAED(deal.discountPrice * (deal.priceMode==='guest'?guestsCount:1),language)}`}
               </button>
 
               <div className="flex items-center justify-center gap-4 text-[11px] text-slate-500 font-medium pt-1">
@@ -674,16 +677,17 @@ export const DealDetailPage: React.FC<DealDetailPageProps> = ({ onClaimCoupon, o
               </div>
             </div>
 
+            <PaymentAvailability access={access}/>
             <button
               onClick={() => {
                 requireUserAuth(t('signInToBook') || 'Sign in or register to book your tickets.', () => {
                   handleConfirmBooking();
                 });
               }}
-              disabled={isProcessing || isDealExpired || isDealUpcoming || isUnavailable || availabilityBlocked}
+              disabled={isProcessing || isDealExpired || isDealUpcoming || isUnavailable || availabilityBlocked || paymentBlocked}
               className="w-full py-3.5 rounded-2xl bg-[#1060E2] text-white font-bold text-sm shadow-md shadow-[#1060E2]/25 hover:bg-[#0C4EBD] transition-all cursor-pointer flex items-center justify-center gap-2 disabled:opacity-75"
             >
-              {!venueConfirmed ? <LocaleText value="Awaiting venue confirmation"/> : isProcessing ? paymentCopy(language).processing : paymentCopy(language).pay}
+              {!venueConfirmed ? <LocaleText value="Awaiting venue confirmation"/> : isProcessing ? paymentCopy(language).processing : (isLoggedIn && access.label) || paymentCopy(language).pay}
             </button>
             <PaymentPolicy language={language}/>
           </div>
