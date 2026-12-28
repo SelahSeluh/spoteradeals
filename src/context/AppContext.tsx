@@ -666,7 +666,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const [activeView, setActiveViewState] = useState<ViewMode>(() => {
     const locationView = parseViewFromLocation();
     if (locationView === 'admin') return 'admin';
-    // Fresh visitors browse the homepage immediately; public business and sign-in links remain direct.
+    // The launch route opens sign-in unless a server session is restored.
     const explicit=!isLaunchLocation(window.location);
     return launchDestination(locationView,initialAuthUser?.role,explicit,safeSessionStorage.getItem('paper_guest_entered')==='true',new URLSearchParams(window.location.search).has('reset_token'));
   });
@@ -959,6 +959,15 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   useEffect(() => {
     const handleLocationChange = () => {
       const matched = parseViewFromLocation();
+      // Back from Terms or Privacy can restore the bare launch URL without a hash.
+      if (isLaunchLocation(window.location)) {
+        setActiveViewState(launchDestination('home',isLoggedIn ? user.role : undefined,false,false,false));
+        return;
+      }
+      if (matched==='profile' && !isLoggedIn) {
+        setActiveViewState('auth');
+        return;
+      }
       const publicLocation = ['home','explore','family','requests','deal-detail','about','faq','contact','privacy','terms','categories','search','partners','auth'].includes(matched) && Boolean(window.location.hash || window.location.pathname !== '/');
       if (publicLocation || matched === 'admin' || safeStorage.getItem('spotera_session_token') || safeSessionStorage.getItem('paper_guest_entered') === 'true') {
         setActiveViewState(matched);
@@ -979,7 +988,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       window.removeEventListener('hashchange', handleLocationChange);
       window.removeEventListener('popstate', handleLocationChange);
     };
-  }, []);
+  }, [isLoggedIn,user.role]);
 
   useEffect(() => {
     safeStorage.setItem('spotera_user', JSON.stringify({...user,familyProfile:undefined}));
