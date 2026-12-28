@@ -47,16 +47,18 @@ test('one visible Profile button at phone, tablet and desktop widths', {skip:!ch
      const d=f.contentDocument;
      const visible=[...d.querySelectorAll('button')].filter(b=>b.offsetWidth);
      const profile=visible.filter(b=>b.innerText.trim()==='Profile');
+     document.body.setAttribute('data-profile-'+w,profile.length+'-'+visible.map(b=>b.innerText).join(','));
      if(profile.length!==1||visible.some(b=>b.innerText.trim()==='Sign in'))return;
      const controls=[...d.querySelectorAll('header select')].map(s=>s.getBoundingClientRect());
+     document.body.setAttribute('data-controls-'+w,controls.map(r=>[r.left,r.width]).join(';'));
      if(controls.length!==2||controls.some(r=>r.width<40||r.left<0||r.right>w+1)||controls[0].right>controls[1].left)return;
      profile[0].click();
      if(d.body.dataset.view==='profile')document.body.dataset.passed=++passed;
     };
-    f.src='fixture.html';document.body.append(f);
+    f.srcdoc=new TextDecoder().decode(Uint8Array.from(atob('${readFileSync(join(dir,'fixture.html')).toString("base64")}'),c=>c.charCodeAt(0)));document.body.append(f);
    }
   </script>`);
   const html=execFileSync(chrome!,['--headless','--disable-gpu','--disable-background-networking','--user-data-dir='+join(dir,'browser'),'--virtual-time-budget=5000','--dump-dom',pathToFileURL(path).href],{encoding:'utf8',timeout:40000,stdio:['ignore','pipe','pipe']});
-  assert.match(html,/data-passed="8"/);
+  assert.match(html.slice(0,html.indexOf("<script>")),/data-passed="8"/);
  }finally{rmSync(dir,{recursive:true,force:true})}
 });
