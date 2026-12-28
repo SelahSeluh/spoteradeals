@@ -211,20 +211,9 @@ nav[data-testid=tab-bar].spotera-responsive-tabs{display:none!important}
  .fn-home .fn-category-grid button{font-size:11px!important;overflow-wrap:normal;word-break:normal;min-width:0}
 }
 
-
-.spotera-clean-header .spotera-sign-in{
- display:inline-flex;align-items:center;justify-content:center;flex:none;
- min-height:44px;max-width:100%;padding:8px 17px;border:0;border-radius:24px;
- background:#12468c;color:#fff;font:750 15px/1.25 'Nunito Sans',sans-serif;
- cursor:pointer;overflow-wrap:anywhere;touch-action:manipulation;
-}
-.spotera-clean-header .spotera-sign-in:hover{background:#08346f}
-/* Account access follows the same breakpoint as the primary navigation. */
+/* Keep city and language separate from Profile in the navigation bar. */
 @media(max-width:1279px){
- .spotera-clean-header .spotera-sign-in{display:none!important}
  .spotera-clean-header .paper-nav-actions{gap:10px!important}
- nav[data-testid=tab-bar] button[data-account-action=login] :is(svg,span){color:#12468c!important}
- nav[data-testid=tab-bar] button[data-account-action=login] span{font-weight:800;line-height:1.2}
 }
 @media(max-width:560px){
  .spotera-clean-header .paper-nav-actions{gap:8px!important;max-width:100%}
