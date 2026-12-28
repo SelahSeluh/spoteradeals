@@ -34,6 +34,8 @@ export function launchDestination<T extends string>(requested:T,role:string|unde
  if(requested==='admin')return 'admin';
  const publicViews=['home','explore','family','requests','deal-detail','about','faq','contact','privacy','terms','categories','search','partners','auth'];
  if(explicit&&publicViews.includes(requested))return requested;
+ // Browsing as a guest is explicit. A fresh app launch always starts at sign-in.
+ if(!explicit)return 'auth';
  if(guest)return requested;
  if(explicit&&requested!=='home')return 'auth';
  return 'home';
