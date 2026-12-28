@@ -1,3 +1,6 @@
+import {renewalState,uaeInput,fromUaeInput} from '../../utils/catalogDates';
+import {dubaiDate} from '../../lib/familyPlanner';
+import {customerText} from '../../lib/customerLocale';
 import {LocaleText} from '../LocaleText';
 import {MediaUploadField} from './MediaUploadField';
 import {safeMediaUrl} from '../../utils/postcardSlides';
@@ -27,7 +30,7 @@ import { Deal, Category, City } from '../../types';
 
 export const AdminDealsManager: React.FC = () => {
   const {
-    deals,
+    deals, language,
     addDeal,
     editDeal,
     deleteDeal,
@@ -44,33 +47,30 @@ export const AdminDealsManager: React.FC = () => {
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState<string>('all');
   const [selectedCity, setSelectedCity] = useState<string>('all');
-  const [statusFilter, setStatusFilter] = useState<'all' | 'published' | 'draft' | 'trending' | 'featured'>('all');
+  const [statusFilter, setStatusFilter] = useState<'all' | 'published' | 'draft' | 'trending' | 'featured' | 'soon' | 'expired' | 'review'>('all');
 
   const [editingDeal, setEditingDeal] = useState<Deal | null>(null);
   const [isAddingNew, setIsAddingNew] = useState(false);
 
   // Form State
-  const [formData, setFormData] = useState<Omit<Deal, 'id' | 'rating' | 'reviewCount'>>({
-    businessId: businesses[0]?.id || 'biz_1',
-    businessName: businesses[0]?.name || 'Dubai Venue',
-    title: '',
-    description: '',
-    category: 'Attractions',
-    city: 'Dubai',
-    location: 'Downtown Dubai',
-    originalPrice: 150,
-    discountPrice: 99,
-    discountPercent: 34,
-    imageUrl: 'https://images.unsplash.com/photo-1512453979798-5ea266f8880c?auto=format&fit=crop&w=800&q=80',
-    tags: ['Verified Pass', 'Instant Ticket'],
-    expiryDate: '2026-12-31',
-    isFeatured: false,
-    isTrending: false,
-    isPublished: true,
-    merchantConfirmed: false,
+  const newDraft=():Omit<Deal,'id'|'rating'|'reviewCount'>=>({
+    businessId:'',businessName:'',title:'',description:'',category:'Attractions',city:'Dubai',location:'',
+    originalPrice:0,discountPrice:0,discountPercent:0,imageUrl:'',tags:[],expiryDate:'',
+    isFeatured:false,isTrending:false,isPublished:false,merchantConfirmed:false,
   });
+  const [formData,setFormData]=useState(newDraft);
 
+  const queues = {
+    expired: customerText('Expired offers',language),
+    soon: customerText('Expires within 7 days',language),
+    review: customerText('Awaiting venue confirmation',language),
+  };
+  const inQueue=(deal:Deal,key:string)=>key==='review'
+    ?deal.isPublished!==false&&!deal.merchantConfirmed&&renewalState(deal)!=='expired'
+    :renewalState(deal)===key;
+  const queueKeys=Object.keys(queues) as (keyof typeof queues)[];
   const filteredDeals = deals.filter((deal) => {
+    if (statusFilter in queues&&!inQueue(deal,statusFilter))return false;
     if (selectedCategory !== 'all' && deal.category.toLowerCase() !== selectedCategory.toLowerCase()) {
       return false;
     }
@@ -94,25 +94,7 @@ export const AdminDealsManager: React.FC = () => {
   });
 
   const handleOpenAdd = () => {
-    setFormData({
-      businessId: businesses[0]?.id || 'biz_1',
-      businessName: businesses[0]?.name || 'Dubai Venue',
-      title: '',
-      description: 'Exclusive family discount pass valid across partner venue in the UAE.',
-      category: 'Attractions',
-      city: 'Dubai',
-      location: 'Downtown Dubai',
-      originalPrice: 200,
-      discountPrice: 120,
-      discountPercent: 40,
-      imageUrl: 'https://images.unsplash.com/photo-1512453979798-5ea266f8880c?auto=format&fit=crop&w=800&q=80',
-      tags: ['Family Pass', 'Instant QR'],
-      expiryDate: '2026-12-31',
-      isFeatured: false,
-      isTrending: false,
-      isPublished: true,
-    merchantConfirmed: false,
-    });
+    setFormData(newDraft());
     setEditingDeal(null);
     setIsAddingNew(true);
   };
@@ -162,6 +144,13 @@ export const AdminDealsManager: React.FC = () => {
 
   const handleSave = (e: React.FormEvent) => {
     e.preventDefault();
+    const venue=businesses.find(v=>v.id===formData.businessId);
+    if(!venue||venue.city!==formData.city||(formData.merchantConfirmed&&venue.status!=='approved')){
+      showToast('Select the correct venue and emirate. Only approved venues can confirm offers.','error');return;
+    }
+    if(formData.discountPrice>formData.originalPrice){
+      showToast('The offer price cannot exceed the original price.','error');return;
+    }
     if (!formData.title || !formData.businessName) {
       showToast('Deal title and business venue name are required.', 'error');
       return;
@@ -171,6 +160,14 @@ export const AdminDealsManager: React.FC = () => {
       return;
     }
 
+    if(formData.merchantConfirmed&&formData.isPublished!==false&&formData.expiryDate&&formData.expiryDate.slice(0,10)<dubaiDate()){
+      showToast('The expiry date has passed. Confirm a new date with the venue before publishing.','error');return;
+    }
+    if(formData.isFlashDeal&&(!formData.flashDealExpiresAt||
+      (formData.flashDealStartsAt&&Date.parse(formData.flashDealStartsAt)>=Date.parse(formData.flashDealExpiresAt))||
+      (formData.merchantConfirmed&&Date.parse(formData.flashDealExpiresAt)<=Date.now()))){
+      showToast('Check the UAE flash sale times before confirming the offer.','error');return;
+    }
     const schedule={bookingTimeSlots:formData.bookingTimeSlots?.map(s=>s.trim()).filter(Boolean)};
     if (formData.bookingSlotCapacity!=null&&(!Number.isInteger(formData.bookingSlotCapacity)||formData.bookingSlotCapacity<1||formData.bookingSlotCapacity>10000)){showToast('Capacity must be a whole number from 1 to 10000.','error');return;}
     if (schedule.bookingTimeSlots?.some(s=>s.length>80)||formData.bookingWeekdays?.length===0){showToast('Choose valid time slots and at least one open day.','error');return;}
@@ -184,7 +181,7 @@ export const AdminDealsManager: React.FC = () => {
       showToast('Deal updated successfully!', 'success');
     } else {
       addDeal({...formData,...schedule});
-      showToast('New deal created and added to catalog!', 'success');
+      showToast(formData.isPublished?'Deal added.':'Draft added.', 'success');
     }
 
     setIsAddingNew(false);
@@ -212,6 +209,13 @@ export const AdminDealsManager: React.FC = () => {
         </button>
       </div>
 
+      <div className="grid gap-2 sm:grid-cols-3">
+        {queueKeys.map(key=><button type="button" key={key} aria-pressed={statusFilter===key}
+          onClick={()=>{setSearchQuery('');setSelectedCategory('all');setSelectedCity('all');setStatusFilter(statusFilter===key?'all':key)}}
+          className={'p-4 text-start rounded-xl border flex items-center justify-between gap-2 text-sm font-bold '+(statusFilter===key?'bg-blue-900 text-white':'bg-white text-blue-900')}>
+          {queues[key]} <strong className="text-xl">{deals.filter(d=>inQueue(d,key)).length}</strong>
+        </button>)}
+      </div>
       {/* Filters Bar */}
       <div className="bg-white p-4 rounded-2xl border border-slate-200 shadow-xs space-y-3">
         <div className="flex flex-col md:flex-row gap-3 items-center justify-between">
@@ -234,6 +238,7 @@ export const AdminDealsManager: React.FC = () => {
               className="bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-bold text-slate-800 outline-none cursor-pointer"
             >
               <option value="all">{"All Statuses ("}{deals.length})</option>
+              {queueKeys.map(key=><option value={key} key={key}>{queues[key]}</option>)}
               <option value="published">{"Published"}</option>
               <option value="draft">{"Drafts / Hidden"}</option>
               <option value="trending">{"Trending (🔥)"}</option>
@@ -306,6 +311,8 @@ export const AdminDealsManager: React.FC = () => {
                       {isPub ? 'Published' : 'Hidden'}
                     </span>
                     <span className={deal.merchantConfirmed?'text-[10px] font-bold text-emerald-700':'text-[10px] font-bold text-amber-800'}>{deal.merchantConfirmed?'Venue confirmed':'Awaiting venue confirmation'}</span>
+                    {isPub&&<span className="text-xs font-semibold text-slate-700">{deal.expiryDate?.slice(0,10)||'—'}</span>}
+                    {deal.flashDealExpiresAt&&<span className="text-xs text-amber-900">Flash · {uaeInput(deal.flashDealExpiresAt).replace('T',' ')} UAE</span>}
                     {deal.isTrending && (
                       <span className="text-[10px] bg-orange-50 text-[#FD9302] font-bold px-2 py-0.5 rounded-full flex items-center gap-1">
                         <Flame className="w-3 h-3" /><LocaleText value={"Trending"}/></span>
@@ -464,14 +471,18 @@ export const AdminDealsManager: React.FC = () => {
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div className="space-y-1">
                   <label className="text-xs font-bold text-slate-700"><LocaleText value={"Business / Venue Name"}/></label>
-                  <input
-                    type="text"
-                    required
-                    value={formData.businessName}
-                    onChange={(e) => setFormData({ ...formData, businessName: e.target.value })}
-                    placeholder="e.g., Atlantis The Palm"
-                    className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-xs text-slate-800 outline-none focus:border-[#0D9CFD]"
-                  />
+                  <select aria-label="Business / Venue Name" required value={formData.businessId}
+                    className="w-full bg-slate-50 border border-slate-200 rounded-xl p-3 text-sm"
+                    onChange={e=>{
+                      const venue=businesses.find(v=>v.id===e.target.value);
+                      if(!venue)return;
+                      setFormData({...formData,businessId:venue.id,businessName:venue.name,city:venue.city,
+                        location:venue.address||venue.district||'',district:venue.district,lat:undefined,lng:undefined,
+                        merchantConfirmed:false});
+                    }}>
+                    <option value="" disabled>Choose a venue</option>
+                    {businesses.map(v=><option key={v.id} value={v.id}>{v.name} · {v.district||v.city}</option>)}
+                  </select>
                 </div>
 
                 <div className="space-y-1">
@@ -495,7 +506,7 @@ export const AdminDealsManager: React.FC = () => {
                 <div className="space-y-1">
                   <label className="text-xs font-bold text-slate-700"><LocaleText value={"Emirate Location"}/></label>
                   <select
-                    value={formData.city}
+                    disabled={!!formData.businessId} value={formData.city}
                     onChange={(e) => setFormData({ ...formData, city: e.target.value as any })}
                     className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-xs text-slate-800 outline-none focus:border-[#0D9CFD]"
                   >
@@ -527,7 +538,7 @@ export const AdminDealsManager: React.FC = () => {
                     type="number"
                     min="1"
                     required
-                    value={formData.originalPrice}
+                    step="0.01" value={formData.originalPrice||''}
                     onChange={(e) => handlePriceChange(Number(e.target.value), formData.discountPrice)}
                     className="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 text-xs font-bold text-slate-800 outline-none focus:border-[#0D9CFD]"
                   />
@@ -539,7 +550,7 @@ export const AdminDealsManager: React.FC = () => {
                     type="number"
                     min="0"
                     required
-                    value={formData.discountPrice}
+                    step="0.01" value={formData.discountPrice}
                     onChange={(e) => handlePriceChange(formData.originalPrice, Number(e.target.value))}
                     className="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 text-xs font-bold text-[#0D9CFD] outline-none focus:border-[#0D9CFD]"
                   />
@@ -587,6 +598,15 @@ export const AdminDealsManager: React.FC = () => {
                 <div className="flex flex-wrap gap-3">{['Sun','Mon','Tue','Wed','Thu','Fri','Sat'].map((day,index)=><label key={day} className="text-xs flex gap-1"><input type="checkbox" checked={formData.bookingWeekdays===undefined||formData.bookingWeekdays.includes(index)} onChange={e=>{const days=formData.bookingWeekdays??[0,1,2,3,4,5,6];setFormData({...formData,bookingWeekdays:e.target.checked?[...days,index]:days.filter(d=>d!==index)})}}/>{day}</label>)}</div>
                 <label className="block text-xs font-bold"><LocaleText value={"Offer expiry date (UAE)"}/><input type="date" required className="w-full border rounded-lg p-2 mt-1" value={formData.expiryDate?.slice(0,10)||''} onChange={e=>setFormData({...formData,expiryDate:e.target.value})}/>
                 </label>
+                <label className="flex items-center gap-2 text-sm font-bold">
+                  <input type="checkbox" checked={!!(formData.isFlashDeal||formData.flashDealExpiresAt||formData.flashDealStartsAt)}
+                    onChange={e=>setFormData({...formData,isFlashDeal:e.target.checked,flashDealStartsAt:undefined,flashDealExpiresAt:undefined,merchantConfirmed:false})}/>
+                  Flash sale (UAE time)
+                </label>
+                {(formData.isFlashDeal||formData.flashDealExpiresAt||formData.flashDealStartsAt)&&<div className="grid sm:grid-cols-2 gap-2 text-sm">
+                  <label>Starts (optional)<input type="datetime-local" className="w-full border rounded-lg p-2" value={uaeInput(formData.flashDealStartsAt)} onChange={e=>setFormData({...formData,isFlashDeal:true,flashDealStartsAt:fromUaeInput(e.target.value),merchantConfirmed:false})}/></label>
+                  <label>Ends<input type="datetime-local" required className="w-full border rounded-lg p-2" value={uaeInput(formData.flashDealExpiresAt)} onChange={e=>setFormData({...formData,isFlashDeal:true,flashDealExpiresAt:fromUaeInput(e.target.value),merchantConfirmed:false})}/></label>
+                </div>}
               </fieldset>
 
               <label className="flex items-start gap-3 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm"><input type="checkbox" className="mt-1" checked={formData.merchantConfirmed===true} onChange={e=>setFormData({...formData,merchantConfirmed:e.target.checked})}/><span><strong>Enable customer bookings</strong><br/>I have confirmed the venue agreement, offer price, restrictions, validity and booking arrangements with the merchant. Leave unchecked for discovery-only listings.</span></label>

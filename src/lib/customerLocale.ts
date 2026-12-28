@@ -3,6 +3,26 @@ import {literalUi} from './literalUi';
 import type {Language} from '../types';
 // English source followed by Arabic, Russian, French, Urdu, Afrikaans, Chinese.
 export const customerRows = [
+["View my outing", "عرض خطتي", "Мой маршрут", "Voir ma sortie", "میرا منصوبہ دیکھیں", "Sien my uitstappie", "查看行程"],
+["Add to outing", "أضف إلى خطتي", "В маршрут", "Ajouter à la sortie", "منصوبے میں شامل کریں", "Voeg by uitstappie", "加入行程"],
+["My outing", "خطتي", "Мой маршрут", "Ma sortie", "میرا منصوبہ", "My uitstappie", "我的行程"],
+["Explore places for my outing", "استكشف أماكن لخطتي", "Выбрать места", "Explorer les lieux", "جگہیں تلاش کریں", "Verken plekke", "探索目的地"],
+["Enter your own group estimates. Sharing includes places and links only.", "أدخل تقديراتك للمجموعة. تتم مشاركة الأماكن والروابط فقط.", "Укажите расходы на группу. Отправляются только места и ссылки.", "Estimez le coût pour le groupe. Seuls les lieux et liens sont partagés.", "گروپ کا تخمینہ درج کریں۔ صرف جگہیں اور لنکس شیئر ہوں گے۔", "Skat die groep se koste. Net plekke en skakels word gedeel.", "输入团队预估费用。仅分享地点和链接。"],
+["Remove stop", "حذف المكان", "Удалить место", "Retirer le lieu", "جگہ ہٹائیں", "Verwyder plek", "移除地点"],
+["Group estimate (AED)", "تقدير المجموعة (درهم)", "На группу (AED)", "Estimation du groupe (AED)", "گروپ کا تخمینہ (درہم)", "Groepskoste (AED)", "团队预估（迪拉姆）"],
+["Open map", "افتح الخريطة", "На карте", "Voir la carte", "نقشہ کھولیں", "Maak kaart oop", "查看地图"],
+["Estimated subtotal", "المجموع التقديري", "Примерная сумма", "Sous-total estimé", "تخمینی مجموعہ", "Geskatte subtotaal", "预估小计"],
+["Missing estimates", "أماكن دون تقدير", "Без оценки стоимости", "Estimations manquantes", "باقی تخمینے", "Ontbrekende ramings", "未估价地点"],
+["Over budget", "تجاوز الميزانية", "Сверх бюджета", "Dépassement", "بجٹ سے زائد", "Oor begroting", "超出预算"],
+["Share places", "مشاركة الأماكن", "Поделиться местами", "Partager les lieux", "جگہیں شیئر کریں", "Deel plekke", "分享地点"],
+["Offer previews", "معاينة العروض", "Обзор предложений", "Aperçu des offres", "پیشکشوں کی جھلک", "Voorskou van aanbiedinge", "优惠预览"],
+["Budget per guest", "ميزانية كل شخص", "Бюджет на гостя", "Budget par personne", "فی مہمان بجٹ", "Begroting per gas", "人均预算"],
+["Location unavailable. Choose a city instead.", "الموقع غير متاح. اختر مدينة.", "Геолокация недоступна. Выберите город.", "Localisation indisponible. Choisissez une ville.", "مقام دستیاب نہیں۔ شہر منتخب کریں۔", "Ligging nie beskikbaar nie. Kies ’n stad.", "无法定位，请选择城市。"],
+["Within 10 km", "ضمن ١٠ كم", "В радиусе 10 км", "Dans un rayon de 10 km", "۱۰ کلومیٹر کے اندر", "Binne 10 km", "10公里内"],
+["Check venue status", "تحقق من حالة المكان", "Проверить статус", "Vérifier le statut", "مقام کی حیثیت دیکھیں", "Gaan status na", "查看场地状态"],
+["Expired offers", "عروض منتهية", "Истёкшие предложения", "Offres expirées", "ختم شدہ پیشکشیں", "Vervalde aanbiedinge", "已过期优惠"],
+["Expires within 7 days", "ينتهي خلال ٧ أيام", "Истекают за 7 дней", "Expire sous 7 jours", "۷ دن میں ختم", "Verval binne 7 dae", "7天内到期"],
+
  ["Top offers","أفضل العروض","Лучшие предложения","Meilleures offres","بہترین آفرز","Topaanbiedinge","精选优惠"],
  ["Available offers","العروض المتاحة","Доступные предложения","Offres disponibles","دستیاب آفرز","Beskikbare aanbiedinge","可用优惠"],
  ["No current offers. Check back soon.","لا توجد عروض حالياً. تفضل بزيارتنا قريباً.","Сейчас предложений нет. Загляните позже.","Aucune offre actuellement. Revenez bientôt.","ابھی کوئی آفر نہیں۔ جلد دوبارہ دیکھیں۔","Geen huidige aanbiedinge nie. Kyk gou weer.","暂无优惠，请稍后再来。"],

@@ -1,3 +1,9 @@
+import {matchesChildrenAges} from '../components/ChildrenAgeFilter';
+import {isOfferAvailable} from '../utils/offerAvailability';
+import {dubaiDate} from '../lib/familyPlanner';
+import {openInRange} from '../utils/catalogDates';
+import {findDirectoryVenues} from '../lib/venueDirectory';
+import {VenueDirectory} from '../components/VenueDirectory';
 import {LocaleText} from '../components/LocaleText';
 import React, { useState } from 'react';
 import {
@@ -30,8 +36,8 @@ export const FamilyPage: React.FC<FamilyPageProps> = ({ onClaimCoupon, onBookNow
   const [activeSection, setActiveSection] = useState<string>('all');
   const [selectedAge, setSelectedAge] = useState<string>('all');
   const [selectedEnvironment, setSelectedEnvironment] = useState<'all' | 'indoor' | 'outdoor'>('all');
-  const [selectedTiming, setSelectedTiming] = useState<'all' | 'today' | 'weekend'>('all');
-  const [maxPrice, setMaxPrice] = useState<number>(1000);
+
+
 
   const familyCategories = [
     { id: 'all', label: 'All Family Deals', icon: Sparkles },
@@ -52,6 +58,12 @@ export const FamilyPage: React.FC<FamilyPageProps> = ({ onClaimCoupon, onBookNow
   ];
 
   const filteredDeals = deals.filter((deal) => {
+    if(!isOfferAvailable(deal))return false;
+    if(activeSection==='weekend-ideas'){
+      const today=new Date(dubaiDate()+'T00:00:00Z').getUTCDay();
+      const start=Date.now()+(today===0?0:6-today)*86400000;
+      if(!openInRange(deal,dubaiDate(start),dubaiDate(start+(today===0?0:86400000))))return false;
+    }
     // City filter
     if (selectedCity !== 'All' && deal.city !== selectedCity) return false;
 
@@ -62,7 +74,7 @@ export const FamilyPage: React.FC<FamilyPageProps> = ({ onClaimCoupon, onBookNow
     if (activeSection === 'indoor-play' && !deal.isIndoor && deal.category !== 'Kids Play Areas') {
       return false;
     }
-    if (activeSection === 'outdoor-fun' && !deal.isOutdoor && deal.category !== 'Attractions') {
+    if (activeSection === 'outdoor-fun' && !deal.isOutdoor) {
       return false;
     }
     if (activeSection === 'family-dining' && deal.category !== 'Restaurants' && (deal.category as string) !== 'Cafés') {
@@ -73,21 +85,11 @@ export const FamilyPage: React.FC<FamilyPageProps> = ({ onClaimCoupon, onBookNow
     }
 
     // Environment filter
-    if (selectedEnvironment === 'indoor' && deal.isIndoor === false) return false;
-    if (selectedEnvironment === 'outdoor' && deal.isOutdoor === false) return false;
+    if (selectedEnvironment === 'indoor' && !deal.isIndoor) return false;
+    if (selectedEnvironment === 'outdoor' && !deal.isOutdoor) return false;
 
-    // Price filter
-    if (deal.discountPrice > maxPrice) return false;
-
-    // Age group filter
-    if (selectedAge === 'toddler' && !deal.targetAgeGroup.toLowerCase().includes('0') && !deal.targetAgeGroup.toLowerCase().includes('toddler') && !deal.targetAgeGroup.toLowerCase().includes('all')) {
-      return false;
-    }
-    if (selectedAge === 'kids' && !deal.targetAgeGroup.toLowerCase().includes('4') && !deal.targetAgeGroup.toLowerCase().includes('6') && !deal.targetAgeGroup.toLowerCase().includes('all') && !deal.targetAgeGroup.toLowerCase().includes('kid')) {
-      return false;
-    }
-
-    return true;
+    const ranges:Record<string,number[]>={toddler:[0,1,2,3],kids:[4,5,6,7,8],preteen:[9,10,11,12],teens:[13,14,15,16,17]};
+    return selectedAge==='all'||ranges[selectedAge]?.some(age=>matchesChildrenAges(deal,[age]));
   });
 
   return (
@@ -101,7 +103,7 @@ export const FamilyPage: React.FC<FamilyPageProps> = ({ onClaimCoupon, onBookNow
           </div>
 
           <h1 className="text-2xl sm:text-4xl font-black text-white tracking-tight"><LocaleText value={"Family"}/></h1>
-          <p className="text-sm sm:text-base text-blue-100 max-w-xl font-normal leading-relaxed"><LocaleText value={"Find something everyone will love. Verified play areas, kid-friendly restaurants, waterparks, and weekend adventures across the UAE."}/></p>
+          <p className="text-sm sm:text-base text-blue-100 max-w-xl font-normal leading-relaxed"><LocaleText value={"Explore dining, attractions and days out for couples, friends and families."}/></p>
         </div>
       </div>
 
@@ -185,10 +187,10 @@ export const FamilyPage: React.FC<FamilyPageProps> = ({ onClaimCoupon, onBookNow
           <h2 className="text-base sm:text-xl font-black text-slate-900">
             {filteredDeals.length}<LocaleText value={"Family Offers in"}/>{selectedCity === 'All' ? 'UAE' : selectedCity}
           </h2>
-          <span className="text-xs text-slate-500 font-medium"><LocaleText value={"Updated today with instant QR passes"}/></span>
+
         </div>
 
-        {filteredDeals.length === 0 ? (
+        {!filteredDeals.length&&activeSection==='all'&&selectedAge==='all'&&selectedEnvironment==='all'&&findDirectoryVenues('',selectedCity).length?<VenueDirectory city={selectedCity}/>:filteredDeals.length === 0 ? (
           <div className="bg-white rounded-3xl p-12 text-center border border-[#D8E6F8] space-y-4 max-w-lg mx-auto my-8">
             <div className="w-16 h-16 rounded-2xl bg-blue-50 text-[#0C5CAB] flex items-center justify-center mx-auto">
               <Smile className="w-8 h-8 text-[#0C5CAB]" />

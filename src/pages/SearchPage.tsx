@@ -1,3 +1,6 @@
+import {searchPlaces,matchesWords} from '../lib/venueSearch';
+import {getDealCoordinates,nearVenue} from '../lib/geoUtils';
+import {customerText as discoveryCopy} from '../lib/customerLocale';
 import { ChildrenAgeFilter, matchesChildrenAges } from '../components/ChildrenAgeFilter';
 import {VenueDirectory} from '../components/VenueDirectory';
 import {offerSearchText} from '../utils/i18nHelper';
@@ -17,7 +20,7 @@ import { useSearchHistory } from '../hooks/useSearchHistory';
 
 export const SearchPage: React.FC = () => {
   const {
-    deals,
+    deals, selectedCity, businesses, userLocation, requestUserLocation,
     searchQuery,
     setSearchQuery,
     setActiveView,
@@ -28,6 +31,14 @@ export const SearchPage: React.FC = () => {
     isRtl,
     t,
   } = useApp();
+  const [denied,setDenied]=useState(false);
+  const [locating,setLocating]=useState(false);
+  async function locate(){
+    setLocating(true);
+    try {const ok=await requestUserLocation();setDenied(!ok);return ok}
+    finally {setLocating(false)}
+  }
+  const locationNote=denied?<p role="status" className="p-3 text-sm text-blue-900">{discoveryCopy('Location unavailable. Choose a city instead.',language)}</p>:null;
 
   const [localQuery, setLocalQuery] = useState(searchQuery || '');
   const [isHistoryOpen, setIsHistoryOpen] = useState(false);
@@ -72,28 +83,23 @@ export const SearchPage: React.FC = () => {
 
   // Comprehensive multi-filter matching logic
   const results = useMemo(() => {
-    let list = deals.filter(deal => isOfferAvailable(deal) && matchesChildrenAges(deal, childrenAges));
+    let list = deals.filter(deal => (selectedCity==='All'||deal.city===selectedCity) && isOfferAvailable(deal) && matchesChildrenAges(deal, childrenAges));
 
     // 1. Text keyword search across title, description, category, business, location, tags
     const q = localQuery.trim().toLowerCase();
     if (q) {
-      const keywords = q.split(/\s+/).filter((k) => k.length > 0);
-      list = list.filter((deal) => {
-        const haystack = offerSearchText(deal);
-
-        return keywords.every((kw) => haystack.includes(kw));
-      });
+      list=list.filter(deal=>matchesWords(q,offerSearchText(deal)));
     }
 
     // 2. Smart Filter Chips evaluation
     if (filterState.nearMe) {
-      list = list.filter((d) => d.isNearYou || (d.distanceKm && d.distanceKm <= 10));
+      list = list.filter((d) => nearVenue(d,businesses,userLocation));
     }
     if (filterState.mostPopular) {
-      list = list.filter((d) => d.isTrending || d.isFeatured || (d.reviewCount && d.reviewCount > 200));
+      list = list.filter((d) => d.merchantConfirmed && d.reviewCount>0 && d.rating>=4.7);
     }
     if (filterState.bestRated) {
-      list = list.filter((d) => (d.rating || 4.5) >= 4.7);
+      list = list.filter((d) => d.reviewCount>0 && d.rating >= 4.7);
     }
     if (filterState.kidsOnly) {
       list = list.filter(
@@ -133,15 +139,16 @@ export const SearchPage: React.FC = () => {
       list = list.filter((d) => (d.discountPrice || 0) < 100);
     }
     if (filterState.highDiscount) {
-      list = list.filter((d) => (d.discountPercent || 0) >= 35);
+      list = list.filter((d) => d.merchantConfirmed && (d.discountPercent || 0) >= 35);
     }
     if (filterState.isNew) {
       list = list.filter((d) => d.isFeatured || d.isTrending);
     }
 
     return list;
-  }, [deals, localQuery, filterState, childrenAges]);
+  }, [selectedCity,businesses,userLocation,deals, localQuery, filterState, childrenAges]);
 
+  const showDirectory=!childrenAges.length&&!Object.values(filterState).some(Boolean)&&searchPlaces(localQuery,selectedCity,'All',language).length>0;
   return (
     <div
       className="min-h-screen bg-slate-50 text-slate-900 font-sans pb-24"
@@ -207,13 +214,18 @@ export const SearchPage: React.FC = () => {
             </div>
           </div>
 
+          {locationNote}
           <ChildrenAgeFilter ages={childrenAges} onChange={setChildrenAges} language={language} />
 
           {/* Smart Filter Chips Bar */}
           <div className="mt-3">
             <SmartFilterChips
               filterState={filterState}
-              onFilterChange={setFilterState}
+              onFilterChange={async next=>{
+                if(locating)return;
+                if(next.nearMe&&!filterState.nearMe&&!await locate())return;
+                setFilterState(next);
+              }}
               totalResultsCount={results.length}
               isRtl={isRtl}
             />
@@ -236,7 +248,7 @@ export const SearchPage: React.FC = () => {
           </div>
         </div>
 
-        {localQuery.trim()&&!childrenAges.length&&!Object.values(filterState).some(Boolean)&&<VenueDirectory query={localQuery}/>}
+        {showDirectory&&<VenueDirectory query={localQuery} city={selectedCity} initialLimit={results.length?3:12}/>}
         {/* Responsive Grid for Deals */}
         {results.length > 0 ? (
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 sm:gap-6">
@@ -256,7 +268,7 @@ export const SearchPage: React.FC = () => {
               );
             })}
           </div>
-        ) : (
+        ) : showDirectory ? null : (
           /* Empty State */
           <div className="bg-white rounded-3xl border border-slate-200 p-8 sm:p-12 text-center flex flex-col items-center justify-center gap-4 shadow-xs max-w-xl mx-auto my-6">
             <div className="w-16 h-16 rounded-3xl bg-blue-50 text-[#0D9CFD] flex items-center justify-center">

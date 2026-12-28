@@ -47,65 +47,17 @@ export const UAE_DISTRICT_CENTERS: Record<string, LatLng> = {
   'Al Zahia': { lat: 25.3148, lng: 55.4665 },
 };
 
-/**
- * Deterministic jitter based on deal id string
- * Prevents multiple venue pins in the same district from completely overlapping.
- */
-function getDeterministicOffset(id: string): { dLat: number; dLng: number } {
-  let hash = 0;
-  for (let i = 0; i < id.length; i++) {
-    hash = (hash << 5) - hash + id.charCodeAt(i);
-    hash |= 0;
-  }
-  const factor1 = ((hash % 1000) / 1000) - 0.5; // -0.5 to +0.5
-  const factor2 = ((((hash >> 3) % 1000)) / 1000) - 0.5;
-
-  return {
-    dLat: factor1 * 0.012, // roughly +/- 600m
-    dLng: factor2 * 0.014, // roughly +/- 700m
-  };
+// Never fabricate a pin from a district or a city centre.
+export function getDealCoordinates(deal: Pick<Deal,'lat'|'lng'|'businessId'>, businesses: ReadonlyArray<{id:string;coordinates?:LatLng}>=[]):LatLng|null {
+  const valid=(point?:Partial<LatLng>):point is LatLng=>!!point&&typeof point.lat==='number'&&typeof point.lng==='number'&&
+    point.lat>=22&&point.lat<=26.6&&point.lng>=51&&point.lng<=56.7;
+  const point=valid(deal)?deal:businesses.find(b=>b.id===deal.businessId)?.coordinates;
+  return valid(point)?{lat:point.lat,lng:point.lng}:null;
 }
 
-/**
- * Resolve exact or mapped coordinates for any Deal
- */
-export function getDealCoordinates(deal: Deal): LatLng {
-  if (typeof deal.lat === 'number' && typeof deal.lng === 'number' && !isNaN(deal.lat) && !isNaN(deal.lng)) {
-    return { lat: deal.lat, lng: deal.lng };
-  }
-
-  // Check district match
-  if (deal.district && UAE_DISTRICT_CENTERS[deal.district]) {
-    const base = UAE_DISTRICT_CENTERS[deal.district];
-    const offset = getDeterministicOffset(deal.id);
-    return {
-      lat: Number((base.lat + offset.dLat).toFixed(5)),
-      lng: Number((base.lng + offset.dLng).toFixed(5)),
-    };
-  }
-
-  // Check district loose search
-  if (deal.district) {
-    const matchedKey = Object.keys(UAE_DISTRICT_CENTERS).find((k) =>
-      deal.district?.toLowerCase().includes(k.toLowerCase()) || k.toLowerCase().includes(deal.district?.toLowerCase() || '')
-    );
-    if (matchedKey) {
-      const base = UAE_DISTRICT_CENTERS[matchedKey];
-      const offset = getDeterministicOffset(deal.id);
-      return {
-        lat: Number((base.lat + offset.dLat).toFixed(5)),
-        lng: Number((base.lng + offset.dLng).toFixed(5)),
-      };
-    }
-  }
-
-  // Check city match
-  const cityBase = UAE_CITY_CENTERS[deal.city] || UAE_CITY_CENTERS['Dubai'];
-  const offset = getDeterministicOffset(deal.id);
-  return {
-    lat: Number((cityBase.lat + offset.dLat * 1.8).toFixed(5)),
-    lng: Number((cityBase.lng + offset.dLng * 1.8).toFixed(5)),
-  };
+export function nearVenue(deal:Deal,businesses:{id:string;coordinates?:LatLng}[],origin:LatLng|null){
+  const point=getDealCoordinates(deal,businesses);
+  return !!origin&&!!point&&calculateHaversineKm(origin.lat,origin.lng,point.lat,point.lng,false)<=10;
 }
 
 /**
@@ -115,7 +67,7 @@ export function calculateHaversineKm(
   lat1: number,
   lon1: number,
   lat2: number,
-  lon2: number
+  lon2: number, round=true
 ): number {
   const R = 6371; // Earth radius in km
   const dLat = ((lat2 - lat1) * Math.PI) / 180;
@@ -127,5 +79,5 @@ export function calculateHaversineKm(
       Math.sin(dLon / 2) *
       Math.sin(dLon / 2);
   const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
-  return Number((R * c).toFixed(1));
+  return round?Number((R * c).toFixed(1)):R*c;
 }
