@@ -286,6 +286,8 @@ export const AuthPage: React.FC = () => {
 @media(max-width:767px){.pp-auth .sd-auth-hero{height:clamp(170px,25svh,225px)!important}.pp-auth .sd-auth-form{padding-top:9px!important;padding-bottom:max(14px,env(safe-area-inset-bottom))!important}.pp-auth .sd-auth-language{margin-bottom:7px}.pp-auth .sd-auth-heading{margin:8px 0 10px}.pp-auth .sd-auth-fields{gap:8px}.pp-auth .sd-auth-guest{margin-top:9px}}
 @media(max-height:700px) and (max-width:767px){.pp-auth .sd-auth-hero{height:155px!important}.pp-auth .sd-auth-crisp-brand img{width:32px;height:32px}}
 @media(max-height:620px) and (max-width:767px){.pp-auth .sd-auth-hero{height:105px!important}.pp-auth .sd-auth-crisp-brand{top:3px!important}.pp-auth .sd-auth-heading{margin:3px 0}.pp-auth .sd-auth-fields{gap:4px}.pp-auth .sd-auth-guest{margin-top:6px}}
+@media(max-width:767px){#spotera-auth-screen .paper-chat-launch{position:absolute!important;top:calc(14px + env(safe-area-inset-top))!important;bottom:auto!important;inset-inline-end:20px!important;transform:none!important}}
+@media(min-width:768px) and (max-height:840px){.pp-auth .sd-auth-hero{height:clamp(150px,23svh,200px)!important}}
 `}</style>
     <main className="fn-auth-main">
       <header className="sd-auth-hero" aria-label="Spotera Deals">
