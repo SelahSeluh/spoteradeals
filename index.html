@@ -3,7 +3,7 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0" />
-    <script id="spotera-prepaint">(function(){var h=document.documentElement,l='en';try{var s=localStorage.getItem('spotera_lang');if(['en','ar','ru','fr','ur','af','zh'].indexOf(s)!==-1)l=s}catch(e){}h.lang=l;h.dir=l==='ar'||l==='ur'?'rtl':'ltr';var seen=false;try{seen=sessionStorage.getItem('spotera_intro_seen')==='true'}catch(e){}var q=new URLSearchParams(location.search);if(seen||location.pathname!=='/'||location.hash||["view","page","deal","dealId","id","reset_token","checkout_session_id","code","state","error","error_description","access_token","token","session_id","payment_intent","redirect","next"].some(function(k){return q.has(k)}))h.removeAttribute('data-spotera-launch');else if(window.performance&&performance.mark)performance.mark('spotera-intro-start');})();</script>
+    <script id="spotera-prepaint">(function(){var h=document.documentElement,l='en';try{var s=localStorage.getItem('spotera_lang');if(['en','ar','ru','fr','ur','af','zh'].indexOf(s)!==-1)l=s}catch(e){}h.lang=l;h.dir=l==='ar'||l==='ur'?'rtl':'ltr';var seen=false;try{seen=sessionStorage.getItem('spotera_intro_seen')==='true'}catch(e){}var q=new URLSearchParams(location.search);if(seen||location.pathname!=='/'||location.hash||["view","page","deal","dealId","id","reset_token","checkout_session_id","code","state","error","error_description","access_token","token","session_id","payment_intent","redirect","next"].some(function(k){return q.has(k)}))h.removeAttribute('data-spotera-launch');else{if(window.performance&&performance.mark)performance.mark('spotera-intro-start');if(document.head&&window.matchMedia){var image=document.createElement('link');image.rel='preload';image.as='image';image.fetchPriority='high';image.href=window.matchMedia('(min-width: 900px) and (min-resolution: 2dppx), (min-width: 1200px) and (min-resolution: 1.5dppx), (min-width: 1921px)').matches?'/find-your-next/map-4k.webp':'/find-your-next/map-1920.webp';document.head.appendChild(image)}}})();</script>
     <style>
       html,body{margin:0;min-height:100%}
       html[data-spotera-launch],html[data-spotera-launch] body{background:#fffdf7!important}
@@ -48,7 +48,7 @@
       html,body{margin:0;min-height:100%;background:#fff9ed}
       .spotera-custom-intro .story-backdrop{inset:0!important}.spotera-custom-intro .story-backdrop video,.spotera-custom-intro .story-backdrop img{width:100%;height:100%;object-fit:cover}.spotera-custom-intro .story-backdrop:after{background:linear-gradient(180deg,#061c3cbb,transparent 85%)!important}.spotera-custom-intro .story-copy p,.spotera-custom-intro .story-brand h1{color:white!important;text-shadow:0 2px 8px #0008}
       #spotera-early-intro{--story-duration:2.6s}
-      html:not([data-spotera-launch]) #spotera-early-intro{display:none!important}
+      html:not([data-spotera-launch]):not([data-spotera-skip]) #spotera-early-intro{display:none!important}
       /* The no-script public description is never part of the interactive loading UI. */
       #root[data-startup-intro-handled="true"][inert]{visibility:hidden!important}
 
@@ -102,8 +102,9 @@ html[lang="en"] #spotera-early-intro [data-story-lang="en"],html[lang="ar"] #spo
       .spotera-launch .story-track{display:none!important}
       @media(max-height:520px){.spotera-launch .spotera-deal-intro-line{bottom:52px;padding:5px 9px}}
       /* Gentle entrance only; keep the original artwork and warm paper theme. */
-      @keyframes spoteraSoftAppear{from{opacity:0}to{opacity:1}}
-      html[data-spotera-launch] #spotera-early-intro .story-content{animation:spoteraSoftAppear .16s ease-out both}
+      html[data-spotera-skip] #spotera-early-intro:not([hidden]){display:block!important}
+      html[data-spotera-skip] #spotera-static-loader{display:none!important}
+      html[data-spotera-skip] #spotera-early-skip{opacity:.55;pointer-events:none}
       @media(prefers-reduced-motion:reduce){html[data-spotera-launch] #spotera-early-intro .story-content{animation:none!important}}
     </style>
   </head>
