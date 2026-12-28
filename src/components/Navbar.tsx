@@ -7,7 +7,7 @@ import {LanguagePicker,useDesignText} from './DesignPrimitives';
 export const PaperWordmark=()=> <span className="paper-wordmark"><span className="wordmark-name">Spotera<span>Deals</span><i aria-hidden="true">☀</i></span></span>;
 
 export const Navbar:React.FC=()=>{
-  const {activeView,setActiveView,selectedCity,setSelectedCity,goBack,language,isLoggedIn}=useApp();
+  const {activeView,setActiveView,selectedCity,setSelectedCity,goBack,language}=useApp();
   const d=useDesignText();
   const links=[
     {id:'home',label:d('home'),views:['home','deals']},
@@ -31,7 +31,6 @@ export const Navbar:React.FC=()=>{
           return <button type="button" aria-current={current?'page':undefined} className={current?'selected':''} key={id} onClick={()=>setActiveView(id)}>{label}</button>
         })}
       </nav>
-      {!isLoggedIn && <button type="button" className="spotera-sign-in" onClick={()=>setActiveView('auth')}>{d('login')}</button>}
       <div className="paper-nav-actions">
         <LanguagePicker compact/>
         <label className="fn-city spotera-compact-select spotera-compact-city"><MapPin size={14} aria-hidden="true"/><span className="spotera-select-caption" aria-hidden="true">{selectedCity==='All'?d('allCities'):translateLiteral(selectedCity,language)}</span><select aria-label={translateLiteral('Choose city',language)} value={selectedCity} onChange={e=>setSelectedCity(e.target.value as typeof selectedCity)}>{['All','Dubai','Abu Dhabi','Sharjah','Ajman','Ras Al Khaimah','Fujairah','Umm Al Quwain'].map(c=><option key={c} value={c}>{c==='All'?d('allCities'):translateLiteral(c,language)}</option>)}</select></label>

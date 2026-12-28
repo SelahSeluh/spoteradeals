@@ -35,6 +35,7 @@ export const AuthPage: React.FC = () => {
     authModalReason,
     hasEnteredApp,
     activeView,
+    previousView,
     selectedDealId,
     deals,
     language,
@@ -47,7 +48,8 @@ export const AuthPage: React.FC = () => {
   const d=useDesignText();
   const [consent,setConsent]=useState(false);
 
-  const targetDeal = selectedDealId ? deals.find((d) => d.id === selectedDealId) : null;
+  const fromProfile = activeView==='profile' || (activeView==='auth' && window.location.hash==='#profile');
+  const targetDeal = !fromProfile && selectedDealId ? deals.find((d) => d.id === selectedDealId) : null;
 
   const [activeTab, setActiveTab] = useState<'register' | 'login'>('login');
   const [showEmailForm,setShowEmailForm]=useState(()=>Boolean(new URLSearchParams(window.location.search).get('reset_token')));
@@ -62,6 +64,7 @@ export const AuthPage: React.FC = () => {
   const [resetPassword,setResetPassword]=useState('');
 
   const navigateToDestination = () => {
+    if (fromProfile) { setActiveView('profile'); return; }
     if (selectedDealId) {
       setActiveView('deal-detail');
     } else {
@@ -116,7 +119,7 @@ export const AuthPage: React.FC = () => {
       if (res.success && res.user) {
         handleAuthSuccess(res.user, res.token);
         showToast.success(`Welcome to SpoteraDeals, ${res.user.name}!`);
-        setActiveView(selectedDealId ? 'deal-detail' : 'home');
+        setActiveView(fromProfile ? 'profile' : selectedDealId ? 'deal-detail' : 'home');
       } else {
         setErrorMsg(res.message || 'Registration failed.');
         showToast.error(res.message || 'Registration failed.');
@@ -137,7 +140,7 @@ export const AuthPage: React.FC = () => {
           setActiveView('admin');
         } else {
           showToast.success(`Welcome back, ${res.user.name || 'Member'}!`);
-          setActiveView(selectedDealId ? 'deal-detail' : 'home');
+          setActiveView(fromProfile ? 'profile' : selectedDealId ? 'deal-detail' : 'home');
         }
       } else {
         setErrorMsg(res.message || 'Invalid email or password.');
@@ -165,7 +168,8 @@ export const AuthPage: React.FC = () => {
   const handleGuest = () => {
     safeSessionStorage.setItem("paper_guest_entered", "true");
     continueAsGuest();
-    navigateToDestination();
+    if(fromProfile)setActiveView(['home','explore','requests','search','categories'].includes(previousView)?previousView:'home');
+    else navigateToDestination();
     showToast.info(customerText('Welcome! Browsing UAE family deals as a Guest.',language));
   };
 
@@ -291,7 +295,7 @@ export const AuthPage: React.FC = () => {
         <div className="sd-auth-language"><span>{d('language')}</span><div className="fn-auth-toolbar"><LanguagePicker/></div></div>
         {!resetMode&&!resetToken&&<div className="sd-auth-tabs" role="tablist" aria-label="Authentication"><button type="button" role="tab" aria-selected={activeTab==='login'} onClick={()=>{setActiveTab('login');setErrorMsg(null)}}>{d('login')}</button><button type="button" role="tab" aria-selected={activeTab==='register'} onClick={()=>{setActiveTab('register');setErrorMsg(null)}}>{d('register')}</button></div>}
         <div className="sd-auth-heading"><h1>{resetToken?d('choosePassword'):resetMode?d('reset'):activeTab==='login'?d('welcomeBack'):d('createAccount')}</h1><p>{resetMode?customerText('Enter your email to recover your account',language):activeTab==='login'?d('workspaceNote'):d('adventure')}</p></div>
-        {targetDeal&&<p className="fn-notice">{targetDeal.title}</p>}{authModalReason&&<p className="fn-notice">{customerText(authModalReason,language)}</p>}{errorMsg&&<p role="alert" className="fn-error">{customerText(errorMsg,language)}</p>}
+        {targetDeal&&<p className="fn-notice">{targetDeal.title}</p>}{!fromProfile&&authModalReason&&<p className="fn-notice">{customerText(authModalReason,language)}</p>}{errorMsg&&<p role="alert" className="fn-error">{customerText(errorMsg,language)}</p>}
         {(resetMode||resetToken)?<form className="sd-auth-recovery sd-auth-fields" onSubmit={handlePasswordRecovery}>{!resetToken?<label>{d('email')}<input type="email" required autoComplete="email" value={email} onChange={e=>setEmail(e.target.value)}/></label>:<label>{d('newPassword')}<input type="password" required minLength={12} maxLength={128} autoComplete="new-password" value={resetPassword} onChange={e=>setResetPassword(e.target.value)}/></label>}<button className="sd-auth-submit" disabled={isSubmitting}>{isSubmitting?d('wait'):resetToken?d('reset'):d('resetLink')}</button><button type="button" className="sd-auth-back" onClick={()=>{setResetMode(false);setResetToken('');setErrorMsg(null)}}>{d('back')}</button></form>:
         <form onSubmit={handleSubmit} className="sd-auth-fields">
           {activeTab==='register'&&<label>{d('name')}<input required maxLength={120} autoComplete="name" value={fullName} onChange={e=>setFullName(e.target.value)} placeholder="Your name"/></label>}
