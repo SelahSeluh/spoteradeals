@@ -1,3 +1,4 @@
+import {findDirectoryVenues} from '../lib/venueDirectory';
 import { ChildrenAgeFilter, matchesChildrenAges } from '../components/ChildrenAgeFilter';
 import {VenueDirectory} from '../components/VenueDirectory';
 import {discoveryPathForFilters,publicSeoPages} from '../lib/publicSeo';
@@ -141,6 +142,7 @@ export const ExplorePage: React.FC<ExplorePageProps> = ({ onClaimCoupon, onBookN
     );
   }, [deals, selectedCategory, selectedCity, query, filter, onlyFavorites, availabilityFilter, dateFilter, sortHigh, savedDealIds, childrenAges]);
 
+  const showDirectory=viewMode==='grid'&&!onlyFavorites&&!childrenAges.length&&filter==='All'&&availabilityFilter==='all'&&!dateFilter.startDate&&!dateFilter.endDate&&findDirectoryVenues(query,selectedCity,selectedCategory).length>0;
   return (
     <div className="paper-explore min-h-screen bg-[#F5F7FA] pb-28">
       <div className="pp-explore-title"><h1>{language==='en'?(discoveryPath==='/dubai'?<>Explore Dubai<br/>Deals & Experiences</>:discoveryPath==='/abu-dhabi'?<>Explore Abu Dhabi<br/>Deals & Experiences</>:discoveryPath==='/dining'?<>Discover<br/>Dining Offers</>:<>Explore<br/>Amazing Experiences</>):d('explore')}</h1><span aria-hidden="true">☀</span></div><p className="pp-discovery-description">{language==='en'?landing.description:d('discovery')}</p><div className="fn-explore-search"><label className="fn-search"><Search size={18}/><input aria-label={d('search')} placeholder={d('search')} value={query} onChange={e=>setQuery(e.target.value)}/></label></div>
@@ -333,7 +335,7 @@ export const ExplorePage: React.FC<ExplorePageProps> = ({ onClaimCoupon, onBookN
                 />
               ))}
             </div>
-          ) : (
+          ) : showDirectory ? null : (
             <EmptyState
               icon="search"
               title={t('noOffersFound')}
@@ -356,7 +358,7 @@ export const ExplorePage: React.FC<ExplorePageProps> = ({ onClaimCoupon, onBookN
         )}
       </div>
 
-      {viewMode==='grid'&&!onlyFavorites&&!childrenAges.length&&<div className="max-w-7xl mx-auto px-4"><VenueDirectory query={query} city={selectedCity} category={selectedCategory}/></div>}
+      {showDirectory&&<div className="max-w-7xl mx-auto px-4"><VenueDirectory query={query} city={selectedCity} category={selectedCategory}/></div>}
       {/* Floating View Switcher Pill for quick thumb access */}
       <div className="pp-map-shortcut fixed bottom-20 md:bottom-8 left-1/2 -translate-x-1/2 z-30">
         <button
