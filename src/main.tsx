@@ -13,7 +13,8 @@ let introSeen = false;
 try { introSeen = sessionStorage.getItem('spotera_intro_seen') === 'true'; } catch {}
 const showIntro = isLaunchLocation(location) && !introSeen && !document.documentElement.hasAttribute('data-spotera-skip');
 const root = document.getElementById('root');
-const introVisible=Boolean(showIntro && earlyIntro);
+const earlySkip=document.documentElement.hasAttribute('data-spotera-skip');
+const introVisible=Boolean((showIntro || earlySkip) && earlyIntro);
 const staticLoader=document.getElementById('spotera-static-loader');
 if(root){root.dataset.startupIntroHandled='true';root.inert=true;}
 // Retain the same initial HTML element while React mounts the destination underneath.
@@ -31,7 +32,10 @@ const gate=createStartupGate(()=>{if(introVisible){try{sessionStorage.setItem('s
 // Keep the first paint photographic. Published CMS video/slideshow settings must not
 // replace the approved static skyline during startup.
 let introTimer=0;
-if(introVisible){
+if(earlySkip){
+  if(skip){skip.disabled=true;skip.textContent=designText(language,'wait')}
+  gate.skip();
+}else if(introVisible){
   const reduced=window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
   const introStarted=performance.getEntriesByName('spotera-intro-start')[0]?.startTime??performance.now();
   introTimer=window.setTimeout(()=>gate.minimumElapsed(),reduced?0:Math.max(0,2600-(performance.now()-introStarted)));
