@@ -1,3 +1,4 @@
+import {customerText as discoveryCopy} from '../lib/customerLocale';
 import React from 'react';
 import {
   Sparkles,
@@ -47,7 +48,7 @@ export const SmartFilterChips: React.FC<SmartFilterChipsProps> = ({
   className = '',
   isRtl = false,
 }) => {
-  const { t } = useApp();
+  const { t, language } = useApp();
   const activeFiltersCount = Object.values(filterState).filter(Boolean).length;
 
   const handleClearAll = () => {
@@ -71,7 +72,7 @@ export const SmartFilterChips: React.FC<SmartFilterChipsProps> = ({
     },
     {
       id: 'nearMe',
-      label: t('filterNearby') || 'Near Me',
+      label: discoveryCopy('Within 10 km',language),
       icon: MapPin,
       active: !!filterState.nearMe,
       onClick: () => toggleBoolean('nearMe'),

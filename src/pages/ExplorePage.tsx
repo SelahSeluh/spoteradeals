@@ -1,4 +1,7 @@
-import {findDirectoryVenues} from '../lib/venueDirectory';
+import {openInRange} from '../utils/catalogDates';
+import {getDealCoordinates,nearVenue} from '../lib/geoUtils';
+import {customerText as discoveryCopy} from '../lib/customerLocale';
+import {searchPlaces,matchesWords} from '../lib/venueSearch';
 import { ChildrenAgeFilter, matchesChildrenAges } from '../components/ChildrenAgeFilter';
 import {VenueDirectory} from '../components/VenueDirectory';
 import {discoveryPathForFilters,publicSeoPages} from '../lib/publicSeo';
@@ -25,7 +28,7 @@ interface ExplorePageProps {
 
 export const ExplorePage: React.FC<ExplorePageProps> = ({ onClaimCoupon, onBookNow }) => {
   const {
-    deals,
+    deals, businesses, userLocation, requestUserLocation,
     selectedCity,
     setSelectedCity,
     selectedCategory,
@@ -39,6 +42,14 @@ export const ExplorePage: React.FC<ExplorePageProps> = ({ onClaimCoupon, onBookN
     isRtl,
     t,
   } = useApp();
+  const [denied,setDenied]=useState(false);
+  const [locating,setLocating]=useState(false);
+  async function locate(){
+    setLocating(true);
+    try {const ok=await requestUserLocation();setDenied(!ok);return ok}
+    finally {setLocating(false)}
+  }
+  const locationNote=denied?<p role="status" className="p-3 text-sm text-blue-900">{discoveryCopy('Location unavailable. Choose a city instead.',language)}</p>:null;
 
   const d=useDesignText();
   const discoveryPath=discoveryPathForFilters(selectedCity,selectedCategory);
@@ -80,7 +91,7 @@ export const ExplorePage: React.FC<ExplorePageProps> = ({ onClaimCoupon, onBookN
       list = list.filter(d => d.city.toLowerCase() === String(selectedCity).toLowerCase());
     }
 
-    if(query.trim())list=list.filter(d=>offerSearchText(d).includes(query.trim().toLocaleLowerCase()));
+    if(query.trim())list=list.filter(d=>matchesWords(query,offerSearchText(d)));
     // 2. Favorites only toggle
     if (onlyFavorites) {
       list = list.filter((deal) => savedDealIds.includes(deal.id));
@@ -101,53 +112,41 @@ export const ExplorePage: React.FC<ExplorePageProps> = ({ onClaimCoupon, onBookN
     }
 
     // 5. Chip filters
-    const cityStr = String(selectedCity).toLowerCase();
+
     list = list.filter((deal) => {
       if (filter === 'Nearby') {
-        return cityStr === 'all' || deal.city.toLowerCase() === cityStr;
+        return nearVenue(deal,businesses,userLocation);
       }
       if (filter === 'Featured') {
         return deal.isFeatured;
       }
       if (filter === 'Popular') {
-        return deal.merchantConfirmed===true && (deal.reviewCount>0 && deal.rating>=4.7 || (deal.discountPercent || 0)>=30);
+        return deal.merchantConfirmed===true && (deal.reviewCount>0 && deal.rating>=4.7);
       }
       return true;
     });
 
     // 6. Date Range & Availability filtering
-    if (dateFilter.startDate) {
-      list = list.filter((deal) => {
-        // Exclude expired deals before selected start date
-        if (deal.expiryDate && deal.expiryDate < dateFilter.startDate) {
-          return false;
-        }
-        // Exclude deals that start after selected end date
-        if (deal.startDate && dateFilter.endDate && deal.startDate > dateFilter.endDate) {
-          return false;
-        }
-        // Exclude unavailable deals
-        if (deal.availability === 'not-available' || deal.availability === 'fully-booked') {
-          return false;
-        }
-        return true;
-      });
+    if(dateFilter.startDate||dateFilter.endDate){
+      list=list.filter(deal=>openInRange(deal,dateFilter.startDate,dateFilter.endDate));
     }
 
     // 7. Sorting
-    return [...list].sort((a, b) =>
+    return [...list].sort((a, b) => Number(b.merchantConfirmed===true)-Number(a.merchantConfirmed===true)||(
       sortHigh
         ? b.discountPercent - a.discountPercent
-        : a.discountPrice - b.discountPrice
+        : a.discountPrice - b.discountPrice)
     );
-  }, [deals, selectedCategory, selectedCity, query, filter, onlyFavorites, availabilityFilter, dateFilter, sortHigh, savedDealIds, childrenAges]);
+  }, [businesses,userLocation,deals, selectedCategory, selectedCity, query, filter, onlyFavorites, availabilityFilter, dateFilter, sortHigh, savedDealIds, childrenAges]);
 
-  const showDirectory=viewMode==='grid'&&!onlyFavorites&&!childrenAges.length&&filter==='All'&&availabilityFilter==='all'&&!dateFilter.startDate&&!dateFilter.endDate&&findDirectoryVenues(query,selectedCity,selectedCategory).length>0;
+  const mapped=filteredDeals.filter(deal=>getDealCoordinates(deal,businesses));
+  const showDirectory=(viewMode==='grid'||!mapped.length)&&!onlyFavorites&&!childrenAges.length&&filter==='All'&&availabilityFilter==='all'&&!dateFilter.startDate&&!dateFilter.endDate&&searchPlaces(query,selectedCity,selectedCategory,language).length>0;
   return (
     <div className="paper-explore min-h-screen bg-[#F5F7FA] pb-28">
       <div className="pp-explore-title"><h1>{language==='en'?(discoveryPath==='/dubai'?<>Explore Dubai<br/>Deals & Experiences</>:discoveryPath==='/abu-dhabi'?<>Explore Abu Dhabi<br/>Deals & Experiences</>:discoveryPath==='/dining'?<>Discover<br/>Dining Offers</>:<>Explore<br/>Amazing Experiences</>):d('explore')}</h1><span aria-hidden="true">☀</span></div><p className="pp-discovery-description">{language==='en'?landing.description:d('discovery')}</p><div className="fn-explore-search"><label className="fn-search"><Search size={18}/><input aria-label={d('search')} placeholder={d('search')} value={query} onChange={e=>setQuery(e.target.value)}/></label></div>
       <div className="pp-city-chips" aria-label={translateLiteral("Filter by city",language)}>{['All','Dubai','Abu Dhabi','Sharjah'].map(city=><button key={city} aria-pressed={selectedCity===city} onClick={()=>setSelectedCity(city as any)}>{city==='All'?t('filterAll'):translateLiteral(city,language)}</button>)}<label><span>{translateLiteral('More',language)}</span><select aria-label={translateLiteral('Choose city',language)} value={selectedCity} onChange={e=>setSelectedCity(e.target.value as any)}>{['All','Dubai','Abu Dhabi','Sharjah','Ajman','Ras Al Khaimah','Fujairah','Umm Al Quwain'].map(city=><option key={city} value={city}>{city==='All'?d('allCities'):translateLiteral(city,language)}</option>)}</select></label></div>
       <div className="mx-4 mt-2 mb-3 flex items-center gap-2" aria-label={translateLiteral('Explore filters',language)}><button type="button" onClick={()=>setActiveView('requests')} className="inline-flex items-center gap-1.5 rounded-full border border-[#d7e2eb] bg-white px-3 py-2 text-xs font-semibold text-[#24517c] shadow-sm hover:bg-[#f2f8fc] focus-visible:outline focus-visible:outline-2 focus-visible:outline-blue-600"><Calculator size={15}/>{translateLiteral('Budget',language)}</button></div>
+      {locationNote}
       {/* Header */}
       <PageHeader
         title={onlyFavorites ? t('savedFavoritesTitle') : (selectedCategory && selectedCategory !== 'All' ? translateLiteral(selectedCategory,language) : d('explore'))}
@@ -218,14 +217,15 @@ export const ExplorePage: React.FC<ExplorePageProps> = ({ onClaimCoupon, onBookN
             const active = filter === item && !onlyFavorites;
             const filterLabel =
               item === 'All' ? t('filterAll') :
-              item === 'Nearby' ? t('filterNearby') :
+              item === 'Nearby' ? discoveryCopy('Within 10 km',language) :
               item === 'Featured' ? t('filterFeatured') :
               t('filterPopular');
             return (
               <button
                 key={item}
                 type="button"
-                onClick={() => {
+                disabled={locating} aria-pressed={active} onClick={async () => {
+                  if(item==='Nearby'&&!await locate())return;
                   setFilter(item);
                   if (onlyFavorites) setOnlyFavorites(false);
                 }}
@@ -302,7 +302,8 @@ export const ExplorePage: React.FC<ExplorePageProps> = ({ onClaimCoupon, onBookN
         </div>
 
         {/* View Mode Switching: Interactive Map or Deals Grid */}
-        {viewMode === 'map' ? (
+        {viewMode==='map'&&mapped.length<filteredDeals.length&&<p role="status" className="text-sm text-blue-900">{mapped.length} / {filteredDeals.length} · {t('mapMode')} <button className="min-h-11 px-3 underline" onClick={()=>setViewMode('grid')}>{t('gridMode')}</button></p>}
+        {viewMode === 'map' && mapped.length ? (
           <div className="w-full">
             <React.Suspense fallback={<p role="status">{t('loading')}</p>}>
               <DealsMap

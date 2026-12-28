@@ -1538,13 +1538,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const [services] = useState<FindMeService[]>(initialFindMeServices);
 
   // User Geolocation & Proximity State
-  const [userLocation, setUserLocation] = useState<{ lat: number; lng: number } | null>(() => {
-    const saved = safeStorage.getItem('spotera_user_location');
-    if (saved) {
-      try { return JSON.parse(saved); } catch (e) { /* ignore */ }
-    }
-    return null;
-  });
+  const [userLocation, setUserLocation] = useState<{ lat:number; lng:number }|null>(null);
+  useEffect(()=>{safeStorage.removeItem('spotera_user_location')},[]);
 
   const requestUserLocation = async (): Promise<boolean> => {
     return new Promise((resolve) => {
@@ -1556,7 +1551,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         (pos) => {
           const loc = { lat: pos.coords.latitude, lng: pos.coords.longitude };
           setUserLocation(loc);
-          safeStorage.setItem('spotera_user_location', JSON.stringify(loc));
+
           resolve(true);
         },
         (err) => {

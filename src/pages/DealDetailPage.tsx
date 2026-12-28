@@ -1,3 +1,4 @@
+import {mapsLink} from '../lib/outing';
 import {confirmedOffer} from '../utils/catalogTrust';
 import {customerText,localizedAED,localizedNumber,localizedPhotoLabel,localizedAgeLabel,localizedOpeningHours} from '../lib/customerLocale';
 import {expeditionImage,safeImageUrl} from '../utils/expeditionImages';
@@ -368,7 +369,7 @@ export const DealDetailPage: React.FC<DealDetailPageProps> = ({ onClaimCoupon, o
 
             {!venueConfirmed&&<div role="status" className="rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900"><strong><LocaleText value="Preview listing"/></strong><p><LocaleText value="Price is indicative. Booking opens after the venue confirms the offer and arrangements."/></p><button className="mt-2 font-bold underline" onClick={()=>setActiveView('requests')}><LocaleText value="Find experiences within your budget"/></button></div>}
             {(eligibleRating||ratingMessage)&&<section className="rounded-2xl border border-slate-200 bg-white p-4"><h3 className="font-bold"><LocaleText value="Rate your verified visit"/></h3>{eligibleRating&&<div className="flex flex-wrap gap-2 mt-2">{[1,2,3,4,5].map(n=><button key={n} disabled={ratingBusy} aria-label={n+' out of 5 stars'} onClick={()=>void rateBooking(n)} className="min-w-11 min-h-11 border rounded-xl flex items-center justify-center gap-1 text-blue-800"><Star className="w-4 h-4"/>{n}</button>)}</div>}{ratingMessage&&<p role="status" className="mt-2 text-sm"><LocaleText value={ratingMessage}/></p>}</section>}
-            <PaymentAvailability access={access}/>
+            {venueConfirmed&&<PaymentAvailability access={access}/>}
             {/* 4. WHAT'S INCLUDED CARD */}
             <div className="bg-white rounded-2xl border border-[#E8EEF5] p-4 sm:p-5 shadow-2xs space-y-3">
               <h3 className="text-xs font-bold tracking-tight uppercase text-slate-400">
@@ -428,7 +429,7 @@ export const DealDetailPage: React.FC<DealDetailPageProps> = ({ onClaimCoupon, o
               </div>
 
               {/* Row 3: Location & Distance */}
-              <div className="flex items-center justify-between text-xs sm:text-sm font-medium text-[#0D1B3E]">
+              <a href={mapsLink({name:deal.businessName,area:venueLocation,city:deal.city})} target="_blank" rel="noopener noreferrer" className="flex items-center justify-between text-xs sm:text-sm font-medium text-[#0D1B3E]">
                 <div className="flex items-center gap-2.5">
                   <div className="w-7 h-7 sm:w-8 sm:h-8 rounded-lg bg-[#F0F6FE] text-[#1060E2] flex items-center justify-center shrink-0">
                     <MapPin className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
@@ -436,13 +437,18 @@ export const DealDetailPage: React.FC<DealDetailPageProps> = ({ onClaimCoupon, o
                   <span>{venueLocation.split(',').map(part=>translateLiteral(part.trim(),language)).join(language==='ar'||language==='ur'?'، ':', ')}</span>
                 </div>
                 <ChevronRight className="w-4 h-4 text-slate-300 rtl:rotate-180" />
-              </div>
+              </a>
             </div>
 
           </div>
 
           {/* RIGHT COLUMN: Desktop Sticky Booking Widget (Visible on Desktop) */}
-          <div className="hidden lg:block lg:col-span-5 sticky top-20">
+          {!venueConfirmed?<aside className="hidden lg:block lg:col-span-5 sticky top-20 bg-white border rounded-3xl p-6 space-y-4">
+            <h2 className="font-bold text-xl">{deal.businessName}</h2>
+            <p>{venueLocation}</p>
+            <p role="status" className="text-amber-900"><LocaleText value="Awaiting venue confirmation"/></p>
+            <button className="w-full min-h-12 rounded-xl bg-blue-900 text-white font-bold px-4" onClick={()=>setActiveView('requests')}>{customerText('Plan within your budget',language)}</button>
+          </aside>:<div className="hidden lg:block lg:col-span-5 sticky top-20">
             <div className="bg-white rounded-3xl border border-[#E8EEF5] p-6 shadow-sm space-y-5">
               <div className="flex items-baseline justify-between border-b border-slate-100 pb-4">
                 <div>
@@ -564,7 +570,7 @@ export const DealDetailPage: React.FC<DealDetailPageProps> = ({ onClaimCoupon, o
               </div>
               <PaymentPolicy language={language}/>
             </div>
-          </div>
+          </div>}
         </div>
       </div>
 
@@ -578,7 +584,7 @@ export const DealDetailPage: React.FC<DealDetailPageProps> = ({ onClaimCoupon, o
             <div className="text-[10px] font-semibold text-[#8D98AA]">{t('totalPrice')}</div>
           </div>
 
-          <button
+          {!venueConfirmed?<button type="button" className="min-h-12 rounded-xl bg-blue-900 text-white font-bold px-4 text-sm" onClick={()=>setActiveView('requests')}>{customerText('Plan within your budget',language)}</button>:<button
             onClick={() => {
               setShowBookingModal(true);
             }}
@@ -596,7 +602,7 @@ export const DealDetailPage: React.FC<DealDetailPageProps> = ({ onClaimCoupon, o
               : isDealUpcoming
               ? t('offerStartsSoon')
               : t('bookNow')}
-          </button>
+          </button>}
         </div>
       </div>
 
@@ -677,7 +683,7 @@ export const DealDetailPage: React.FC<DealDetailPageProps> = ({ onClaimCoupon, o
               </div>
             </div>
 
-            <PaymentAvailability access={access}/>
+            {venueConfirmed&&<PaymentAvailability access={access}/>}
             <button
               onClick={() => {
                 requireUserAuth(t('signInToBook') || 'Sign in or register to book your tickets.', () => {

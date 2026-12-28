@@ -1,3 +1,4 @@
+import {customerText} from '../lib/customerLocale';
 import {LocaleText} from './LocaleText';
 import React, { useEffect, useRef, useState, useMemo } from 'react';
 import L from 'leaflet';
@@ -13,7 +14,7 @@ import {
   Calendar,
   X,
   Crosshair,
-  Layers,
+
   Filter,
 } from 'lucide-react';
 import { Deal } from '../types';
@@ -39,7 +40,7 @@ export const DealsMap: React.FC<DealsMapProps> = ({
   selectedDealId,
   onCloseMap,
 }) => {
-  const { userLocation, requestUserLocation, setSelectedDealId, setActiveView } = useApp();
+  const { businesses, language, userLocation, requestUserLocation, setSelectedDealId, setActiveView } = useApp();
 
   const mapContainerRef = useRef<HTMLDivElement>(null);
   const mapInstanceRef = useRef<L.Map | null>(null);
@@ -50,7 +51,7 @@ export const DealsMap: React.FC<DealsMapProps> = ({
   const [activeDealId, setActiveDealId] = useState<string | null>(selectedDealId || null);
   const [proximityRadius, setProximityRadius] = useState<ProximityFilter>('all');
   const [isLocating, setIsLocating] = useState<boolean>(false);
-  const [mapStyle, setMapStyle] = useState<'streets' | 'voyager'>('voyager');
+
 
   // Fallback default center: Dubai Marina / JBR hub if user location not granted
   const effectiveUserCoords = useMemo(() => {
@@ -60,21 +61,13 @@ export const DealsMap: React.FC<DealsMapProps> = ({
 
   // Compute deal items with coordinates and distance
   const dealsWithDistance = useMemo(() => {
-    return deals.map((deal) => {
-      const coords = getDealCoordinates(deal);
-      const distance = calculateHaversineKm(
-        effectiveUserCoords.lat,
-        effectiveUserCoords.lng,
-        coords.lat,
-        coords.lng
-      );
-      return {
-        ...deal,
-        coords,
-        distanceKm: distance,
-      };
+    return deals.flatMap(deal=>{
+      const coords=getDealCoordinates(deal,businesses);
+      if(!coords)return [];
+      const distanceKm=userLocation?calculateHaversineKm(userLocation.lat,userLocation.lng,coords.lat,coords.lng):undefined;
+      return [{...deal,coords,distanceKm}];
     });
-  }, [deals, effectiveUserCoords]);
+  },[deals,businesses,userLocation]);
 
   // Filter deals based on proximity radius if set
   const filteredDeals = useMemo(() => {
@@ -88,8 +81,8 @@ export const DealsMap: React.FC<DealsMapProps> = ({
 
   const activeDeal = useMemo(() => {
     if (!activeDealId) return null;
-    return dealsWithDistance.find((d) => d.id === activeDealId) || null;
-  }, [activeDealId, dealsWithDistance]);
+    return filteredDeals.find((d) => d.id === activeDealId) || null;
+  }, [activeDealId, filteredDeals]);
 
   // Initialize Map
   useEffect(() => {
@@ -108,7 +101,7 @@ export const DealsMap: React.FC<DealsMapProps> = ({
       scrollWheelZoom: true,
     });
 
-    // Elegant CartoDB Voyager tile layer (crisp, beautiful colors for attractions/venues)
+    // Load the map layer only once.
     const tileUrl = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
 
     const tiles = L.tileLayer(tileUrl, {
@@ -148,23 +141,6 @@ export const DealsMap: React.FC<DealsMapProps> = ({
       mapInstanceRef.current = null;
     };
   }, []);
-
-  // Update Tile Layer if style changes
-  useEffect(() => {
-    if (!mapInstanceRef.current) return;
-    const map = mapInstanceRef.current;
-    map.eachLayer((layer) => {
-      if (layer instanceof L.TileLayer) {
-        map.removeLayer(layer);
-      }
-    });
-    const tileUrl = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
-
-    L.tileLayer(tileUrl, {
-      maxZoom: 19,
-      attribution: '&copy; OpenStreetMap contributors',
-    }).addTo(map);
-  }, [mapStyle]);
 
   // Update user location pin and proximity circle
   useEffect(() => {
@@ -228,6 +204,7 @@ export const DealsMap: React.FC<DealsMapProps> = ({
     layer.clearLayers();
 
     const bounds = L.latLngBounds([]);
+    const pins:L.Marker[]=[];
 
     filteredDeals.forEach((deal) => {
       const isSelected = deal.id === activeDealId;
@@ -235,18 +212,18 @@ export const DealsMap: React.FC<DealsMapProps> = ({
       bounds.extend([lat, lng]);
 
       // Category / price custom HTML pin
-      const priceText = `AED ${deal.discountPrice}`;
+      const priceText = `${deal.merchantConfirmed===true?'':'≈ '}AED ${Number(deal.discountPrice)}`;
       const bgClass = isSelected
         ? 'bg-gradient-to-r from-[#0D9CFD] to-[#0284C7] text-white ring-4 ring-blue-300 scale-110 shadow-lg'
         : 'bg-white text-[#0D1B3E] hover:bg-slate-50 border border-slate-200 shadow-md';
 
       const iconHtml = `
-        <div class="group cursor-pointer select-none transition-all duration-200 -translate-x-1/2 -translate-y-full">
+        <div class="group cursor-pointer select-none transition-all duration-200">
           <div class="relative flex flex-col items-center">
             <div class="flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-black tracking-tight ${bgClass}">
               <span>${priceText}</span>
               ${
-                deal.discountPercent >= 25
+                deal.merchantConfirmed===true && Number.isFinite(deal.discountPercent) && deal.discountPercent >= 25
                   ? `<span class="${isSelected ? 'bg-white/20 text-white' : 'bg-orange-100 text-orange-600'} text-[9px] font-bold px-1 rounded-full">-${deal.discountPercent}%</span>`
                   : ''
               }
@@ -268,6 +245,7 @@ export const DealsMap: React.FC<DealsMapProps> = ({
 
       const marker = L.marker([lat, lng], {
         icon: customIcon,
+        title: [deal.businessName,deal.merchantConfirmed?'':customerText('Offer previews',language)].filter(Boolean).join(' · '),
         zIndexOffset: isSelected ? 900 : 100,
       });
 
@@ -278,16 +256,42 @@ export const DealsMap: React.FC<DealsMapProps> = ({
       });
 
       marker.addTo(layer);
+      pins.push(marker);
     });
 
+    // Shift overlapping labels in screen space only. A line retains the true anchor.
+    const arrange=()=>{
+      const occupied:L.Point[]=[];
+      for(const pin of pins){
+        const el=pin.getElement();
+        if(!el)continue;
+        const anchor=map.latLngToContainerPoint(pin.getLatLng());
+        let offset=0;
+        while(occupied.some(p=>Math.abs(p.x-anchor.x)<108&&Math.abs(p.y-anchor.y-offset)<42)){
+          offset+=anchor.y>map.getSize().y/2?-44:44;
+        }
+        occupied.push(L.point(anchor.x,anchor.y+offset));
+        el.style.marginTop=(offset-36)+'px';
+        el.querySelector('[data-stem]')?.remove();
+        if(offset){
+          const line=document.createElement('span');
+          line.dataset.stem='true';
+          line.style.cssText=`pointer-events:none;position:absolute;left:39px;top:${offset>0?36-offset:31}px;height:${Math.abs(offset)}px;border-left:1px dashed #195994;z-index:-1`;
+          el.appendChild(line);
+        }
+      }
+    };
+    map.on('zoomend moveend resize',arrange);
     // If initial load or radius changed and bounds are valid, fit view
     if (filteredDeals.length > 0 && !activeDealId && mapInstanceRef.current) {
       map.fitBounds(bounds, {
-        padding: [50, 50],
+        paddingTopLeft: [55, 130], paddingBottomRight: [78, 118],
         maxZoom: 14,
       });
     }
-  }, [filteredDeals, activeDealId]);
+    arrange();
+    return ()=>{map.off('zoomend moveend resize',arrange)};
+  }, [filteredDeals, activeDealId,language]);
 
   // When active deal changes, smoothly center
   useEffect(() => {
@@ -298,47 +302,29 @@ export const DealsMap: React.FC<DealsMapProps> = ({
     });
   }, [activeDeal]);
 
+  const [denied,setDenied]=useState(false);
   const handleLocateMe = async () => {
     setIsLocating(true);
-    try {
-      const granted = await requestUserLocation();
-      if (granted && userLocation && mapInstanceRef.current) {
-        mapInstanceRef.current.setView([userLocation.lat, userLocation.lng], 13, {
-          animate: true,
-        });
-      } else if (navigator.geolocation && mapInstanceRef.current) {
-        navigator.geolocation.getCurrentPosition(
-          (pos) => {
-            const loc = { lat: pos.coords.latitude, lng: pos.coords.longitude };
-            mapInstanceRef.current?.setView([loc.lat, loc.lng], 13, { animate: true });
-            setIsLocating(false);
-          },
-          () => {
-            setIsLocating(false);
-          }
-        );
-      }
-    } finally {
-      setTimeout(() => setIsLocating(false), 800);
-    }
+    try { const ok=await requestUserLocation(); setDenied(!ok); return ok; }
+    finally {setIsLocating(false)}
   };
+  useEffect(()=>{if(userLocation)mapInstanceRef.current?.setView([userLocation.lat,userLocation.lng],13)},[userLocation]);
 
   const handleFitAll = () => {
     if (!mapInstanceRef.current || filteredDeals.length === 0) return;
     const bounds = L.latLngBounds(filteredDeals.map((d) => [d.coords.lat, d.coords.lng]));
-    mapInstanceRef.current.fitBounds(bounds, { padding: [40, 40], maxZoom: 14 });
+    mapInstanceRef.current.fitBounds(bounds, { paddingTopLeft: [55, 130], paddingBottomRight: [78, 118], maxZoom: 14 });
     setActiveDealId(null);
   };
 
   const openGoogleDirections = (deal: Deal & { coords: { lat: number; lng: number } }) => {
-    const url = `https://www.google.com/maps/dir/?api=1&destination=${deal.coords.lat},${deal.coords.lng}&destination_place_id=${encodeURIComponent(
-      deal.title
-    )}`;
+    const url = `https://www.google.com/maps/dir/?api=1&destination=${deal.coords.lat},${deal.coords.lng}`;
     window.open(url, '_blank', 'noopener,noreferrer');
   };
 
   return (
     <div className="relative w-full h-[calc(100vh-210px)] sm:h-[calc(100vh-230px)] min-h-[500px] rounded-3xl overflow-hidden border border-[#E7EBF2] shadow-sm bg-slate-100 flex flex-col">
+      {denied&&<p role="status" className="absolute z-[500] top-16 left-3 right-3 bg-white p-2 rounded-xl text-sm">{customerText('Location unavailable. Choose a city instead.',language)}</p>}
       {/* 1. Floating Top Bar with Proximity Controls & Info */}
       <div className="absolute top-3 left-3 right-14 z-[400] flex items-center gap-2 overflow-x-auto no-scrollbar pointer-events-none">
         {/* Proximity Radius Selector */}
@@ -353,7 +339,7 @@ export const DealsMap: React.FC<DealsMapProps> = ({
               <button
                 key={r}
                 type="button"
-                onClick={() => setProximityRadius(r)}
+                disabled={isLocating} onClick={async()=>{if(r==='all'||userLocation||await handleLocateMe())setProximityRadius(r)}}
                 className={`px-3 py-1 text-[11px] font-bold rounded-full transition-all cursor-pointer select-none ${
                   isSelected
                     ? 'bg-[#0D9CFD] text-white shadow-xs'
@@ -397,15 +383,6 @@ export const DealsMap: React.FC<DealsMapProps> = ({
           <Maximize2 className="w-4 h-4" />
         </button>
 
-        {/* Style toggle */}
-        <button
-          type="button"
-          onClick={() => setMapStyle(mapStyle === 'voyager' ? 'streets' : 'voyager')}
-          title="Switch map theme"
-          className="w-10 h-10 rounded-2xl bg-white text-slate-700 hover:text-[#0D9CFD] hover:bg-slate-50 border border-slate-200 shadow-md flex items-center justify-center transition-transform active:scale-95 cursor-pointer"
-        >
-          <Layers className="w-4 h-4" />
-        </button>
       </div>
 
       {/* 3. The Leaflet Map Canvas */}
@@ -474,9 +451,7 @@ export const DealsMap: React.FC<DealsMapProps> = ({
                   <span className="text-base font-black text-[#0D9CFD]">
                     AED {activeDeal.discountPrice}
                   </span>
-                  <span className="text-xs text-slate-400 line-through">
-                    AED {activeDeal.originalPrice}
-                  </span>
+                  {activeDeal.merchantConfirmed&&<span className="text-xs text-slate-400 line-through">AED {activeDeal.originalPrice}</span>}
                 </div>
               </div>
             </div>
@@ -510,9 +485,11 @@ export const DealsMap: React.FC<DealsMapProps> = ({
       {!activeDeal && filteredDeals.length > 0 && (
         <div className="absolute bottom-3 left-3 right-3 z-[400] pointer-events-none">
           <div className="flex items-center gap-2.5 overflow-x-auto no-scrollbar py-1 pointer-events-auto">
-            {filteredDeals.slice(0, 10).map((deal) => (
+            {filteredDeals.map((deal) => (
               <div
                 key={deal.id}
+                role="button" tabIndex={0}
+                onKeyDown={e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();setActiveDealId(deal.id)}}}
                 onClick={() => setActiveDealId(deal.id)}
                 className="bg-white/95 backdrop-blur-md rounded-2xl p-2 border border-slate-200 shadow-lg flex items-center gap-2.5 shrink-0 w-64 hover:border-[#0D9CFD] cursor-pointer transition-all active:scale-98"
               >
@@ -528,7 +505,7 @@ export const DealsMap: React.FC<DealsMapProps> = ({
                   <div className="text-xs font-bold text-slate-900 truncate">{deal.title}</div>
                   <div className="text-xs font-black text-slate-800">
                     AED {deal.discountPrice}{' '}
-                    <span className="text-[10px] text-slate-400 line-through">AED {deal.originalPrice}</span>
+                    {deal.merchantConfirmed?<span className="text-[10px] text-slate-400 line-through">AED {deal.originalPrice}</span>:<LocaleText value="Indicative price"/>}
                   </div>
                 </div>
               </div>
