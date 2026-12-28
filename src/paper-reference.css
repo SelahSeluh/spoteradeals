@@ -210,3 +210,20 @@ nav[data-testid=tab-bar].spotera-responsive-tabs{display:none!important}
  .fn-home .fn-category-grid{grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:12px 6px!important}
  .fn-home .fn-category-grid button{font-size:11px!important;overflow-wrap:normal;word-break:normal;min-width:0}
 }
+
+/* Keep the guest action visible independently of the desktop tabs. */
+.spotera-clean-header .spotera-sign-in{
+ display:inline-flex;align-items:center;justify-content:center;flex:none;
+ min-height:44px;max-width:100%;padding:8px 17px;border:0;border-radius:24px;
+ background:#12468c;color:#fff;font:750 15px/1.25 'Nunito Sans',sans-serif;
+ cursor:pointer;overflow-wrap:anywhere;touch-action:manipulation;
+}
+.spotera-clean-header .spotera-sign-in:hover{background:#08346f}
+@media(max-width:1023px){
+ .spotera-clean-header .spotera-sign-in{margin-inline-start:auto}
+ .spotera-clean-header .spotera-sign-in+.paper-nav-actions{margin-inline-start:0!important}
+}
+@media(max-width:560px){
+ .spotera-clean-header .spotera-sign-in{padding:8px 14px;font-size:14px}
+ .spotera-clean-header .spotera-sign-in+.paper-nav-actions{flex-basis:100%;justify-content:space-between!important}
+}
