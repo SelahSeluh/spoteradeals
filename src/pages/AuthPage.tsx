@@ -291,7 +291,7 @@ export const AuthPage: React.FC = () => {
 `}</style>
     <main className="fn-auth-main">
       <header className="sd-auth-hero" aria-label="Spotera Deals">
-        <picture className="sd-auth-crisp-picture"><source media="(min-width:768px) and (min-resolution:1.5dppx)" srcSet="/find-your-next/map-4k.webp"/><img className="sd-auth-crisp-backdrop" src="/find-your-next/map-1920.webp" alt="Dubai and UAE illustrated coastline" decoding="async" fetchPriority="high"/></picture>
+        <picture className="sd-auth-crisp-picture"><source media="(min-width:768px) and (min-resolution:1.5dppx)" srcSet="/blue-atlas/coast-wide.webp"/><img className="sd-auth-crisp-backdrop" src="/blue-atlas/coast-mobile.webp" alt="" decoding="async" fetchPriority="high"/></picture>
         <div className="sd-auth-crisp-brand"><img src="/spotera-mark.svg" alt="" width="48" height="48"/><strong>Spotera<span>Deals</span></strong></div>
       </header>
       <section className="sd-auth-form">

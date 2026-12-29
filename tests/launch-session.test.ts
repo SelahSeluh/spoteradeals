@@ -70,7 +70,7 @@ test('first paint preloads exactly the selected intro image and explicit guest H
   dom.window.eval(dom.window.document.querySelector('#spotera-prepaint')!.textContent!);
   const links=dom.window.document.querySelectorAll('link[rel="preload"]');
   assert.equal(links.length,1);
-  assert.equal(links[0].getAttribute('href'),wide?'/find-your-next/map-4k.webp':'/find-your-next/map-1920.webp');
+  assert.equal(links[0].getAttribute('href'),wide?'/blue-atlas/coast-wide.webp':'/blue-atlas/coast-mobile.webp');
   dom.window.close();
  }
 });
