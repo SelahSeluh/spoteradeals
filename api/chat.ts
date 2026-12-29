@@ -3,6 +3,7 @@ import {venueDirectory} from '../src/lib/venueDirectory.js';
 import type { IncomingMessage,ServerResponse } from 'node:http';
 import {generateText} from 'ai';
 import {readPublished} from '../src/server/cms.js';
+import {consumeQuota,usingPostgres} from '../src/server/postgresCommerce.js';
 import {isOfferAvailable} from '../src/utils/offerAvailability.js';
 import type {Deal} from '../src/types.js';
 type CatalogOffer={title:string;venue:string;city:string;category:string;price:number;priceMode:string;indoor:boolean;outdoor:boolean};
@@ -99,6 +100,11 @@ const handler=async(req:IncomingMessage & {body?:unknown},res:ServerResponse)=>{
   // Explicit opt-in enables the gateway. Its SDK resolves the request-scoped Vercel OIDC token (not just a build-time environment variable).
   if(process.env.SPOTERA_AI_ENABLED!=='true'||Date.now()<providerRetryAfter)return reply(200,{reply:helpReply(question,locale,offers),mode:'help'});
   try{
+   if(usingPostgres()){
+    const configured=Number(process.env.SPOTERA_AI_DAILY_REQUEST_CAP||500);
+    const cap=Number.isSafeInteger(configured)&&configured>0?Math.min(configured,10000):500;
+    if(!await consumeQuota('ai-ip:'+ip,8,60000)||!await consumeQuota('ai-global',cap,86400000))return reply(200,{reply:helpReply(question,locale,offers),mode:'help'});
+   }
    const {text}=await generateText({
     model:'google/gemini-2.5-flash-lite',
     providerOptions:{gateway:{models:['openai/gpt-5-mini']}},

@@ -1,0 +1,110 @@
+import {Pool,type PoolClient} from 'pg';
+import {createHash} from 'node:crypto';
+import type {Commerce} from './commerce.js';
+
+export const tables={
+ users:'users',bookings:'bookings',auditLogs:'audit_logs',pointsLedger:'points_ledger',familyRequests:'family_requests',familyQuotes:'family_quotes',verifiedRatings:'verified_ratings',merchantApplications:'merchant_applications',partnerTickets:'partner_tickets',paymentReversals:'payment_reversals',
+} as const;
+export type Collection=keyof typeof tables;
+type Condition={field:string;value:string};
+export type Filter={where?:Condition[];limit?:number;related?:{collection:Collection;field:string;targetField?:string;match:Condition[]}};
+export type Scope=Partial<Record<Collection,Filter>>;
+type Row={id:string;data:any};
+export interface Queryable {query(sql:string,params?:any[]):Promise<{rows:any[];rowCount?:number|null}>}
+const keys=Object.keys(tables) as Collection[];
+const appendOnly=new Set<Collection>(['auditLogs','pointsLedger','paymentReversals','verifiedRatings']);
+const fields=new Set(['id','email','userId','businessId','ownerId','bookingId','requestId','intent','eventId','paymentIntentId','checkoutSessionId','bookingCode','dealId','date','timeSlot','status','city','actorId']);
+export const envName=()=>process.env.VERCEL_ENV==='production'?'production':'sandbox';
+export const usingPostgres=()=>process.env.SPOTERA_COMMERCE_BACKEND==='postgres';
+export const eq=(field:string,value:unknown):Condition=>{if(!fields.has(field)||typeof value!=='string'||value.length>512)throw new Error('INVALID_DATABASE_FILTER');return {field,value}};
+export const by=(...where:Condition[]):Filter=>({where});
+export const append=():Filter=>({limit:0});
+export const fullScope:Scope=Object.fromEntries(keys.map(k=>[k,{}]));
+let pool:Pool|undefined;
+export function dbPool(){
+ const connectionString=process.env.SPOTERA_DATABASE_URL||process.env.DATABASE_URL;
+ if(!connectionString)throw new Error('DATABASE_URL_MISSING');
+ if(!pool)pool=new Pool({connectionString,ssl:{rejectUnauthorized:true},max:3,connectionTimeoutMillis:7000,idleTimeoutMillis:10000,statement_timeout:12000,application_name:'spotera-commerce'});
+ return pool;
+}
+function fieldSql(field:string,alias:string){if(!fields.has(field))throw new Error('INVALID_DATABASE_FIELD');return field==='id'?alias+'.id':field==='email'?'lower('+alias+".data->>'email')":alias+".data->>'"+field+"'"}
+function empty():Commerce{return {users:[],bookings:[],auditLogs:[]}}
+function identifier(k:Collection,d:any){const id=k==='verifiedRatings'?d.bookingId:k==='paymentReversals'?d.eventId:d.id;if(typeof id!=='string'||!id||id.length>256)throw new Error('INVALID_ROW_ID');return id}
+export function recordCounts(state:Commerce){return Object.fromEntries(keys.map(k=>[k,(state[k]||[]).length]))}
+export function canonicalChecksum(state:Commerce){
+ const records=keys.map(k=>[k,(state[k]||[]).map((d:any)=>[identifier(k,d),canonical(d)]).sort((a,b)=>String(a[0]).localeCompare(String(b[0])))]);
+ return createHash('sha256').update(JSON.stringify(records)).digest('hex');
+}
+function canonical(value:any):any{if(Array.isArray(value))return value.map(canonical);if(value&&typeof value==='object')return Object.fromEntries(Object.keys(value).sort().filter(k=>value[k]!==undefined).map(k=>[k,canonical(value[k])]));return value}
+async function selected(client:Queryable,k:Collection,filter:Filter,environment:string):Promise<Row[]>{
+ if(filter.limit===0)return [];
+ const args:any[]=[environment];let query='select r.id,r.data from spotera.'+tables[k]+' r where r.environment=$1';
+ for(const c of filter.where||[]){args.push(c.value);query+=' and '+fieldSql(c.field,'r')+'=$'+args.length}
+ if(filter.related){
+  const rel=filter.related;query+=' and '+fieldSql(rel.targetField||'id','r')+' in (select '+fieldSql(rel.field,'z')+' from spotera.'+tables[rel.collection]+' z where z.environment=$1';
+  for(const c of rel.match){args.push(c.value);query+=' and '+fieldSql(c.field,'z')+'=$'+args.length}query+=')';
+ }
+ query+=" order by coalesce(r.data->>'createdAt',r.data->>'at','') desc,r.id";
+ if(filter.limit!==undefined){if(!Number.isInteger(filter.limit)||filter.limit<0||filter.limit>10000)throw new Error('INVALID_LIMIT');args.push(filter.limit);query+=' limit $'+args.length}
+ return (await client.query(query,args)).rows;
+}
+export async function readRows(client:Queryable,scope:Scope,environment=envName()){
+ const state=empty();for(const k of keys){if(scope[k]!==undefined)(state as any)[k]=(await selected(client,k,scope[k]!,environment)).map(r=>r.data)}return state;
+}
+export async function ensureImported(client:Queryable,environment=envName()){
+ if(!(await client.query('select 1 from spotera.migration_state where environment=$1',[environment])).rows.length)throw new Error('DATABASE_NOT_IMPORTED');
+}
+export async function readPostgres(scope=fullScope){const c=await dbPool().connect();try{await c.query('begin isolation level repeatable read read only');await ensureImported(c);const state=await readRows(c,scope);await c.query('commit');return state}catch(e){await c.query('rollback').catch(()=>{});throw e}finally{c.release()}}
+export async function writeChanges(client:Queryable,before:Commerce,after:Commerce,scope:Scope,environment=envName()){
+ for(const k of keys){
+  const old=new Map((before[k]||[]).map((d:any)=>[identifier(k,d),JSON.stringify(canonical(d))]));
+  const next=(after[k]||[]) as any[];
+  if(scope[k]===undefined&&next.length)throw new Error('UNDECLARED_WRITE_SCOPE:'+k);
+  const seen=new Set<string>();
+  for(const d of next){const id=identifier(k,d);if(seen.has(id))throw new Error('DUPLICATE_ROW');seen.add(id);const json=JSON.stringify(canonical(d));if(old.get(id)===json)continue;
+   if(old.has(id)){if(appendOnly.has(k))throw new Error('IMMUTABLE_RECORD');await client.query('update spotera.'+tables[k]+' set data=$3::jsonb where environment=$1 and id=$2',[environment,id,json])}
+   else await client.query('insert into spotera.'+tables[k]+'(environment,id,data) values($1,$2,$3::jsonb)',[environment,id,json]);
+  }
+  for(const id of old.keys())if(!seen.has(id)){if(appendOnly.has(k))throw new Error('IMMUTABLE_RECORD');await client.query('delete from spotera.'+tables[k]+' where environment=$1 and id=$2',[environment,id])}
+ }
+}
+export async function transactPostgres<T>(change:(state:Commerce)=>T,scope=fullScope){
+ const pool=dbPool();
+ for(let attempt=0;attempt<5;attempt++){
+  let client:PoolClient|undefined;
+  try{client=await pool.connect();await client.query('begin isolation level serializable');await ensureImported(client);const before=await readRows(client,scope);const after=structuredClone(before);const value=change(after);await writeChanges(client,before,after,scope);await client.query('commit');return value}
+  catch(e){if(client)await client.query('rollback').catch(()=>{});const code=(e as {code?:string}).code;if(!['40001','40P01'].includes(code||'')||attempt===4)throw e;await new Promise(r=>setTimeout(r,15+Math.random()*50*(attempt+1)))}
+  finally{client?.release()}
+ }
+ throw new Error('TRANSACTION_RETRY_LIMIT');
+}
+// Migration imports into an empty namespace exactly once, and validates every row by canonical hash before marking ready.
+export async function importSnapshot(client:Queryable,state:Commerce,environment=envName()){
+ if(Object.keys(state).some(k=>!keys.includes(k as Collection)))throw new Error('UNKNOWN_SOURCE_COLLECTION');
+ const checksum=canonicalChecksum(state);const counts=recordCounts(state);
+ const ready=(await client.query('select source_checksum,source_counts from spotera.migration_state where environment=$1',[environment])).rows[0];
+ if(ready){if(ready.source_checksum!==checksum)throw new Error('SOURCE_CHANGED_AFTER_IMPORT');return {checksum,counts,alreadyImported:true}}
+ const existing=await readRows(client,fullScope,environment);if(Object.values(recordCounts(existing)).some(n=>n!==0))throw new Error('TARGET_NOT_EMPTY');
+ await writeChanges(client,empty(),state,fullScope,environment);
+ const imported=await readRows(client,fullScope,environment);
+ if(canonicalChecksum(imported)!==checksum)throw new Error('IMPORT_VERIFICATION_FAILED');
+ await client.query('insert into spotera.migration_state(environment,source_checksum,source_counts) values($1,$2,$3::jsonb)',[environment,checksum,JSON.stringify(counts)]);
+ return {checksum,counts,alreadyImported:false}
+}
+export async function importBlobSnapshot(state:Commerce){
+ const c=await dbPool().connect();try{await c.query('begin isolation level serializable');const result=await importSnapshot(c,state);await c.query('commit');return result}catch(e){await c.query('rollback').catch(()=>{});throw e}finally{c.release()}
+}
+export async function postgresRatingSummary(){
+ const p=dbPool();await ensureImported(p);const {rows}=await p.query(`select r.data->>'dealId' as id,round(avg((r.data->>'rating')::numeric),1) as rating,count(*) as count
+ from spotera.verified_ratings r join spotera.bookings b on b.environment=r.environment and b.id=r.id
+ where r.environment=$1 and b.data->>'dealId'=r.data->>'dealId' and b.data->>'status' in ('redeemed','completed') and b.data->>'paymentStatus' in ('paid','paid_points') and b.data->>'redeemedAt' is not null and r.data->>'rating' in ('1','2','3','4','5') group by 1`,[envName()]);
+ return new Map(rows.map(r=>[r.id,{rating:Number(r.rating),reviewCount:Number(r.count)}]));
+}
+export async function consumeQuota(key:string,limit:number,periodMs:number,now=Date.now()){
+ const p=dbPool();const window=Math.floor(now/periodMs)*periodMs;const bucket=createHash('sha256').update(key).digest('hex');
+ const {rows}=await p.query(`insert into spotera.request_limits(environment,bucket,window_start,hits) values($1,$2,$3,1)
+ on conflict(environment,bucket,window_start) do update set hits=spotera.request_limits.hits+1 where spotera.request_limits.hits<$4 returning hits`,[envName(),bucket,window,limit]);
+ // Bounded housekeeping; expiry uses milliseconds for every quota.
+ if(Math.random()<0.01)await p.query('delete from spotera.request_limits where window_start<$1',[now-2*86400000]).catch(()=>{});
+ return rows.length>0;
+}
