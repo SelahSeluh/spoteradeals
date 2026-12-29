@@ -47,14 +47,14 @@ test('reset filters clears an impossible search, city, category and date range a
  function Harness(){app=useApp();return <ExplorePage onClaimCoupon={()=>{}} onBookNow={()=>{}}/>}
  const root=createRoot(document.getElementById('app')!);
  try{await act(async()=>{root.render(<ToastProvider><AppProvider><Harness/></AppProvider></ToastProvider>)});
-  const initial=document.querySelectorAll('[role="link"]').length;assert.ok(initial>0);
+  const initial=document.querySelectorAll('a[data-deal-link]').length;assert.ok(initial>0);
   await act(async()=>{app.setSelectedCity('Ajman');app.setSelectedCategory('Parks')});
   const input=document.querySelector('.fn-explore-search input') as HTMLInputElement;
   await act(async()=>{Object.getOwnPropertyDescriptor(dom.window.HTMLInputElement.prototype,'value')!.set!.call(input,'Impossible search');input.dispatchEvent(new dom.window.Event('input',{bubbles:true}));});
   const custom=[...document.querySelectorAll('button')].find(b=>b.textContent==='Custom Range')!;await act(async()=>custom.click());
   assert.equal(document.querySelectorAll('input[type="date"]').length,2);
   const reset=[...document.querySelectorAll('button')].find(b=>b.textContent==='Reset All Filters')!;assert.ok(reset);
-  await act(async()=>reset.click());assert.equal(app.selectedCity,'All');assert.equal(app.selectedCategory,'All');assert.equal(input.value,'');assert.equal(document.querySelectorAll('input[type="date"]').length,0);assert.equal(document.querySelectorAll('[role="link"]').length,initial);
+  await act(async()=>reset.click());assert.equal(app.selectedCity,'All');assert.equal(app.selectedCategory,'All');assert.equal(input.value,'');assert.equal(document.querySelectorAll('input[type="date"]').length,0);assert.equal(document.querySelectorAll('a[data-deal-link]').length,initial);
   await act(async()=>app.setLanguage('ar'));assert.equal(document.documentElement.dir,'rtl');assert.equal(document.documentElement.lang,'ar');
   await act(async()=>app.setLanguage('ur'));assert.equal(document.documentElement.dir,'rtl');
   await act(async()=>app.setLanguage('fr'));assert.equal(document.documentElement.dir,'ltr');

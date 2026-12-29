@@ -104,10 +104,6 @@ export const DealCard: React.FC<DealCardProps> = ({
 
   return (
     <div
-      role="link"
-      tabIndex={0}
-      aria-label={`${customerText("View offer",language)}: ${displayTitle}`}
-      onKeyDown={(e) => { if(e.target===e.currentTarget && e.key==='Enter') handleCardClick(); }}
       onClick={handleCardClick}
       className={`paper-deal-card group bg-white rounded-2xl border border-[#E7EBF2] hover:border-[#0D9CFD]/40 shadow-[0_2px_10px_rgba(13,27,62,0.05)] hover:shadow-[0_6px_20px_rgba(13,27,62,0.09)] transition-all duration-200 flex flex-col font-sans select-none cursor-pointer overflow-hidden relative ${
         compact ? 'w-[230px] sm:w-[245px] shrink-0' : 'w-full'
@@ -135,7 +131,7 @@ export const DealCard: React.FC<DealCardProps> = ({
         {/* Top-Left: Discount Badge in Brand Orange + Availability */}
         <div className="deal-badges absolute top-2.5 left-2.5 z-10 flex items-center gap-1.5 flex-wrap">
           <span className="bg-[#F5820A] text-white text-[11px] font-extrabold px-2.5 py-0.5 rounded-full shadow-xs tracking-tight">
-            {confirmedOffer(deal)?<>{localizedNumber(deal.discountPercent,language)}% {customerText("Discount",language)}</>:<LocaleText value="Preview"/>}</span>
+            {confirmedOffer(deal)?<>{localizedNumber(deal.discountPercent,language)}% {customerText("Discount",language)}</>:customerText("Preview",language)}</span>
 
           {confirmedOffer(deal)&&deal.availability === 'limited' && (
             <span className="bg-amber-500 text-white text-[9px] font-black px-2 py-0.5 rounded-full shadow-xs tracking-tight uppercase"><LocaleText value={"Limited"}/></span>
@@ -180,6 +176,7 @@ export const DealCard: React.FC<DealCardProps> = ({
             className={`w-8 h-8 rounded-full bg-white/90 hover:bg-white backdrop-blur-xs flex items-center justify-center shadow-xs hover:scale-105 active:scale-95 transition-all cursor-pointer ${
               isPopping ? 'animate-heart-pop' : ''
             }`}
+            aria-pressed={isFavorite}
             title={customerText('Save Deal',language)}
             aria-label={customerText('Save Deal',language)}
           >
@@ -211,7 +208,7 @@ export const DealCard: React.FC<DealCardProps> = ({
         <div>
           {/* Title (max 2 lines, bold, readable) */}
           <h3 className="text-[14px] font-bold text-[#0D1B3E] leading-snug line-clamp-2 group-hover:text-[#0C5CAB] transition-colors">
-            <a href={`/deal/${encodeURIComponent(deal.id)}`} onClick={e=>{e.stopPropagation();if(e.metaKey||e.ctrlKey||e.shiftKey||e.altKey)return;e.preventDefault();handleCardClick()}}>{displayTitle}</a>
+            <a data-deal-link aria-label={`${customerText("View offer",language)}: ${displayTitle}`} href={`/deal/${encodeURIComponent(deal.id)}`} onClick={e=>{e.stopPropagation();if(e.metaKey||e.ctrlKey||e.shiftKey||e.altKey)return;e.preventDefault();handleCardClick()}}>{displayTitle}</a>
           </h3>
 
           {/* Location Indicator */}
