@@ -42,7 +42,7 @@ test('the Paper Picnic intro keeps text as sharp HTML and has a working skip con
   try{const html=renderToStaticMarkup(<ToastProvider><AppProvider><OpeningAnimation/></AppProvider></ToastProvider>);const doc=new JSDOM(html).window.document;
    assert.equal(doc.querySelector('h1')?.textContent,'SpoteraDeals');
    assert.ok(doc.querySelector('.story-brand img[src="/spotera-mark.svg"]'));
-   assert.ok(doc.querySelector('.story-backdrop img[src="/find-your-next/map-1920.webp"]'));
+   assert.ok(doc.querySelector('.story-backdrop img[src="/blue-atlas/coast-mobile.webp"]'));
    assert.equal(doc.querySelector('.story-copy p')?.textContent,designText(code,'tagline'));
    assert.ok(doc.querySelector('button')?.textContent?.includes(designText(code,'skip')));
    assert.equal(doc.querySelector('nav[aria-label="Main navigation"]'),null);

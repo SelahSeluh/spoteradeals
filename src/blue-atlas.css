@@ -1,0 +1,143 @@
+/* Blue Atlas: isolated visual layer. Keep the earlier styles and application contracts
+   intact so a theme-only revert restores the previous release without touching data. */
+:root{
+ --atlas-ocean:#083c61;--atlas-deep:#062c4e;--atlas-ink:#123453;
+ --atlas-blue:#096ca4;--atlas-sky:#d9edf7;--atlas-paper:#edf5fa;--atlas-card:#f7fbfd;
+ --atlas-line:#c9dce9;--atlas-muted:#4e6578;--atlas-orange:#ff8a36;--atlas-accent:#a63c06;
+ --fn-blue:var(--atlas-ocean);--fn-orange:var(--atlas-orange);--fn-ivory:var(--atlas-paper);
+ --pp-paper:var(--atlas-card);--pp-border:var(--atlas-line);
+ --color-spotera-bg:var(--atlas-paper);--color-spotera-blue:var(--atlas-blue);--color-spotera-navy:var(--atlas-deep);
+ --font-heading:system-ui,sans-serif!important;--font-body:'Nunito Sans',system-ui,sans-serif!important;--font-button:'Nunito Sans',system-ui,sans-serif!important;
+}
+html[data-spotera-theme=blue-atlas],html[data-spotera-theme=blue-atlas] body,html[data-spotera-theme=blue-atlas] #root{
+ background:var(--atlas-paper)!important;background-image:none!important;color:var(--atlas-ink)!important;
+}
+html[data-spotera-theme=blue-atlas] :is(h1,h2,h3,h4){font-family:var(--font-heading)!important;letter-spacing:-.025em;color:inherit}
+html[data-spotera-theme=blue-atlas] :is(button,input,select,textarea){font-family:var(--font-body)!important}
+html[data-spotera-theme=blue-atlas][dir=rtl] :is(h1,h2,h3,h4,button,input,select,textarea){font-family:'Cairo','Noto Sans Arabic',Tahoma,sans-serif!important;letter-spacing:normal}
+html[data-spotera-theme=blue-atlas] main[data-paper-page]{background:var(--atlas-paper)!important;color:var(--atlas-ink)}
+html[data-spotera-theme=blue-atlas] :focus-visible{outline:3px solid #e96a14;outline-offset:3px}
+html[data-spotera-theme=blue-atlas] :is(.spotera-clean-header,.paper-nav){background:var(--atlas-deep)!important;border-bottom:1px solid #ffffff2b!important;color:#fff!important;box-shadow:none!important}
+html[data-spotera-theme=blue-atlas] .paper-nav-inner{max-width:1240px!important;min-height:66px!important;padding:10px 22px!important}
+html[data-spotera-theme=blue-atlas] .paper-wordmark{transform:none!important}
+html[data-spotera-theme=blue-atlas] .paper-nav .wordmark-name{font:800 27px/1 system-ui,sans-serif!important;letter-spacing:-1.1px!important;color:#fff!important}
+html[data-spotera-theme=blue-atlas] .paper-nav .wordmark-name>span{color:#ff9d53!important}
+html[data-spotera-theme=blue-atlas] .spotera-desktop-nav button{background:none!important;color:#d9edf7!important;border-radius:9px!important;font-weight:700}
+html[data-spotera-theme=blue-atlas] .spotera-desktop-nav button.selected{background:#d9edf7!important;color:var(--atlas-deep)!important}
+html[data-spotera-theme=blue-atlas] .paper-nav :is(.fn-icon,.fn-account,.fn-language,.fn-city,.spotera-compact-select){color:#e8f5ff!important;background:#ffffff17!important;border-color:#ffffff30!important;border-radius:9px!important}
+html[data-spotera-theme=blue-atlas] .paper-nav :is(.spotera-select-caption,svg){color:inherit!important}
+html[data-spotera-theme=blue-atlas] .paper-nav select{color:inherit!important}
+html[data-spotera-theme=blue-atlas] .paper-nav select option{background:#f7fbfd;color:var(--atlas-ink)}
+html[data-spotera-theme=blue-atlas] .paper-menu{background:var(--atlas-card)!important;color:var(--atlas-ink)!important}
+html[data-spotera-theme=blue-atlas] .spotera-responsive-tabs{background:var(--atlas-deep)!important;border-color:#ffffff30!important;box-shadow:0 -6px 24px #062c4e25!important}
+html[data-spotera-theme=blue-atlas] .spotera-responsive-tabs button{min-height:50px!important;color:#d8e8f3!important}
+html[data-spotera-theme=blue-atlas] .spotera-responsive-tabs button :is(svg,span:not([class*=absolute])){color:inherit!important}
+html[data-spotera-theme=blue-atlas] .spotera-responsive-tabs button[aria-current=page]{color:#ffad71!important}
+html[data-spotera-theme=blue-atlas] .spotera-responsive-tabs button[aria-current=page] svg{stroke-width:2.5}
+html[data-spotera-theme=blue-atlas] .spotera-responsive-tabs button>span{font-size:11px!important;font-weight:750}
+html[data-spotera-theme=blue-atlas] .fn-home{max-width:1200px!important;padding:18px 24px 38px!important;gap:12px}
+html[data-spotera-theme=blue-atlas] .fn-home .fn-hero{display:flex!important;flex-direction:column;gap:13px;margin:0!important;padding:0!important;background:none!important}
+html[data-spotera-theme=blue-atlas] .fn-home .fn-hero[hidden]{display:none!important}
+html[data-spotera-theme=blue-atlas] .fn-home .atlas-search{margin:0!important;max-width:none!important;border:1px solid var(--atlas-line)!important;border-radius:13px!important;background:#f9fcfe!important;min-height:48px!important;box-shadow:none!important;color:var(--atlas-ocean)!important}
+.atlas-search input{min-width:0}
+.atlas-hero-panel{position:relative;display:flex;align-items:center;isolation:isolate;min-height:clamp(275px,32vw,385px);overflow:hidden;border-radius:18px;background:var(--atlas-ocean);color:white;box-shadow:0 12px 34px #06477622}
+.atlas-hero-art{position:absolute;inset:0;z-index:-2;display:block}
+.atlas-hero-art img{display:block;width:100%;height:100%;object-fit:cover;object-position:62% center}
+.atlas-hero-panel:before{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(90deg,#052d51f2 0%,#052d51d5 32%,#052d5175 61%,#052d5115 100%)}
+[dir=rtl] .atlas-hero-panel:before{background:linear-gradient(270deg,#052d51f5 0%,#052d51e5 40%,#052d5175 80%,#052d5145 100%)}
+html[data-spotera-theme=blue-atlas] .atlas-hero-panel .fn-hero-copy{display:flex;flex-direction:column;align-items:flex-start;max-width:590px!important;width:60%;padding:clamp(24px,4.5vw,62px)!important;margin:0!important;gap:12px;color:#fff!important}
+html[data-spotera-theme=blue-atlas] .atlas-hero-panel .fn-greeting{font:700 13px/1.3 var(--font-body)!important;color:#c9e3f5!important;margin:0!important}
+html[data-spotera-theme=blue-atlas] .atlas-hero-panel h1{font:700 clamp(34px,4.4vw,61px)/1.08 Georgia,'Times New Roman',serif!important;letter-spacing:-.055em!important;color:#fff!important;max-width:none!important;margin:0!important;text-wrap:balance;width:auto!important}
+html[data-spotera-theme=blue-atlas][dir=rtl] .atlas-hero-panel h1{font-family:'Cairo','Noto Sans Arabic',Tahoma,sans-serif!important;letter-spacing:normal!important;line-height:1.25!important}
+html[data-spotera-theme=blue-atlas] .atlas-hero-panel h1:after{display:none!important}
+.atlas-hero-description{max-width:400px;font-size:15px;line-height:1.5;color:#eaf5ff;margin:0}
+.atlas-hero-cta{display:inline-flex;align-items:center;gap:12px;padding:11px 17px;min-height:44px;color:#092e4e;background:#ffad71;border:0;border-radius:9px;font-weight:850;cursor:pointer}
+[dir=rtl] .atlas-hero-cta svg{transform:scaleX(-1)}
+html[data-spotera-theme=blue-atlas] .fn-home .fn-category-grid{max-width:none!important;grid-template-columns:repeat(5,minmax(0,1fr))!important;gap:10px!important;margin:0!important;padding:0!important;align-items:stretch!important}
+html[data-spotera-theme=blue-atlas] .fn-home .fn-category-grid button{background:#dceef7!important;border:1px solid #c7deee!important;border-radius:13px!important;min-height:80px!important;color:#123d60!important;font-size:12px!important;font-weight:800;padding:8px 4px!important;gap:5px!important}
+html[data-spotera-theme=blue-atlas] .fn-home .fn-category-grid .pp-category-icon{width:43px!important;height:43px!important;border-radius:10px!important;background:transparent!important;color:#135b8a!important}
+html[data-spotera-theme=blue-atlas] .fn-home .fn-category-grid button:hover{background:#c4e4f4!important}
+html[data-spotera-theme=blue-atlas] .fn-section-heading{margin:9px 0 13px!important}
+html[data-spotera-theme=blue-atlas] .fn-section-heading h2{font:800 clamp(20px,2.3vw,28px)/1.25 system-ui,sans-serif!important;color:var(--atlas-deep)!important}
+html[data-spotera-theme=blue-atlas] .fn-section-heading button{font-size:13px!important;color:var(--atlas-blue)!important;min-height:44px}
+html[data-spotera-theme=blue-atlas] .paper-deal-card{background:var(--atlas-card)!important;border:1px solid var(--atlas-line)!important;border-radius:13px!important;box-shadow:0 4px 14px #174b6410!important;overflow:hidden}
+html[data-spotera-theme=blue-atlas] .paper-deal-card>div:first-child{clip-path:none!important;border-radius:0!important}
+html[data-spotera-theme=blue-atlas] .paper-deal-card h3{font:800 15px/1.35 var(--font-body)!important;color:var(--atlas-ink)!important}
+html[data-spotera-theme=blue-atlas] .paper-deal-card .deal-photo-note{color:var(--atlas-muted)!important}
+html[data-spotera-theme=blue-atlas] .paper-deal-card .font-black{color:var(--atlas-accent)!important}
+html[data-spotera-theme=blue-atlas] .paper-deal-card .deal-badges>span:first-child{background:#075783!important;color:white!important}
+html[data-spotera-theme=blue-atlas] .paper-deal-card .deal-actions button{background:#f7fbfde8!important}
+html[data-spotera-theme=blue-atlas] :is(.paper-explore,.paper-passes,.paper-profile,.paper-experience,.paper-booking,.fn-narrow,.fn-empty,.fn-settings,.paper-partner,.fn-admin-shell,.fn-admin-layout,.spotera-admin-shell,.fn-footer){background:var(--atlas-paper)!important;background-image:none!important;color:var(--atlas-ink)!important}
+html[data-spotera-theme=blue-atlas] :is(.sd-controls,.sd-filter-panel,.sd-panel-inner,.sd-map-wrap,.fn-menu-card,.fn-dialog,.fn-family-card,.paper-points-credit,.paper-points-activity,.paper-points-empty,.fn-cart-card,.fn-settings-card){background:var(--atlas-card)!important;border-color:var(--atlas-line)!important;border-radius:13px!important}
+html[data-spotera-theme=blue-atlas] :is(.sd-title,.fn-page-title) h1{font:800 clamp(24px,3vw,32px)/1.2 system-ui,sans-serif!important;color:var(--atlas-deep)!important}
+html[data-spotera-theme=blue-atlas] :is(.sd-cats,.sd-segment) button[aria-pressed=true],html[data-spotera-theme=blue-atlas] :is(.sd-cats,.sd-segment) button.selected{background:var(--atlas-ocean)!important;color:#fff!important}
+html[data-spotera-theme=blue-atlas] :is(.sd-search,.fn-explore-search){background:var(--atlas-card)!important;border:1px solid var(--atlas-line)!important;border-radius:12px!important}
+html[data-spotera-theme=blue-atlas] :is(.sd-filter-btn,.fn-primary,.atlas-primary){background:var(--atlas-orange)!important;color:#082c46!important;border-color:transparent!important;border-radius:10px!important;font-weight:850}
+html[data-spotera-theme=blue-atlas] :is(.fn-outline,.fn-guest){background:var(--atlas-card)!important;color:var(--atlas-ocean)!important;border:1px solid var(--atlas-line)!important;border-radius:10px!important}
+html[data-spotera-theme=blue-atlas] .fn-profile-card{background:var(--atlas-ocean)!important;border:0!important;border-radius:15px!important;color:#fff!important;padding:20px!important;margin-bottom:14px!important}
+html[data-spotera-theme=blue-atlas] .fn-profile-card :is(h1,h2,h3,p,small){color:#fff!important}
+html[data-spotera-theme=blue-atlas] .fn-profile-card .fn-avatar{background:#d6eafa!important;color:#0a446a!important}
+html[data-spotera-theme=blue-atlas] .fn-profile-map{background:var(--atlas-sky)!important;border-color:var(--atlas-line)!important}
+html[data-spotera-theme=blue-atlas] .paper-points-hero{background:var(--atlas-ocean)!important;border-radius:16px!important;color:#fff!important}
+html[data-spotera-theme=blue-atlas] .paper-points-hero:before,html[data-spotera-theme=blue-atlas] .paper-points-hero:after{display:none!important}
+html[data-spotera-theme=blue-atlas] .paper-points-actions button{background:#e0eff8!important;color:var(--atlas-deep)!important;border-radius:9px!important}
+html[data-spotera-theme=blue-atlas] :is(.spotera-workspace-header,.fn-admin-header){background:var(--atlas-ocean)!important;color:#fff!important;border-radius:16px!important;padding:20px!important}
+html[data-spotera-theme=blue-atlas] :is(.spotera-workspace-header,.fn-admin-header) :is(h1,h2,p,small){color:#f1f8ff!important}
+html[data-spotera-theme=blue-atlas] :is(.spotera-workspace-nav,.spotera-partner-tabs){background:#d9eaf5!important;border:1px solid var(--atlas-line)!important;border-radius:12px!important;padding:9px!important}
+html[data-spotera-theme=blue-atlas] :is(.spotera-admin-app,.paper-partner) :is(.bg-white,.bg-slate-50){background:var(--atlas-card)!important;border-color:var(--atlas-line)!important}
+html[data-spotera-theme=blue-atlas] :is(.spotera-admin-app,.paper-partner) :is(.spotera-workspace-header,.spotera-workspace-actions) button{border-radius:10px!important}
+html[data-spotera-theme=blue-atlas] .atlas-planner>section{border-color:var(--atlas-line)!important;background:var(--atlas-card)!important;border-radius:15px!important}
+html[data-spotera-theme=blue-atlas] .atlas-planner>section:first-child{border-top:5px solid var(--atlas-ocean)!important}
+html[data-spotera-theme=blue-atlas] .atlas-planner fieldset :is(input,select){border-color:var(--atlas-line)!important;background:#eef6fb!important}
+html[data-spotera-theme=blue-atlas] .atlas-planner .atlas-budget-summary{background:var(--atlas-ocean)!important;color:white!important;border:0!important;border-radius:11px!important}
+html[data-spotera-theme=blue-atlas] .atlas-planner .atlas-budget-summary *{color:inherit!important}
+html[data-spotera-theme=blue-atlas] .fn-footer{background:#d8eaf5!important;border-top:1px solid var(--atlas-line)!important}
+html[data-spotera-theme=blue-atlas] #spotera-auth-screen,html[data-spotera-theme=blue-atlas] .pp-auth{background:var(--atlas-paper)!important;background-image:none!important}
+html[data-spotera-theme=blue-atlas] .pp-auth:before,html[data-spotera-theme=blue-atlas] .pp-auth:after{display:none!important}
+html[data-spotera-theme=blue-atlas] .pp-auth .fn-auth-main{background:var(--atlas-paper)!important}
+html[data-spotera-theme=blue-atlas] .pp-auth .sd-auth-hero{background:var(--atlas-ocean)!important;border-radius:0!important;isolation:isolate}
+html[data-spotera-theme=blue-atlas] .pp-auth .sd-auth-hero:after{content:"";position:absolute;inset:0;pointer-events:none;z-index:1;background:linear-gradient(180deg,#062c4eee,#062c4e50 55%,transparent)}
+html[data-spotera-theme=blue-atlas] .pp-auth .sd-auth-crisp-backdrop{object-position:65% 50%!important}
+html[data-spotera-theme=blue-atlas] .pp-auth .sd-auth-crisp-brand{z-index:2!important;color:#fff!important;background:transparent!important}
+html[data-spotera-theme=blue-atlas] .pp-auth .sd-auth-crisp-brand strong{color:#fff!important;text-shadow:0 1px 5px #052d51}
+html[data-spotera-theme=blue-atlas] .pp-auth .sd-auth-crisp-brand strong span{color:#ffad71!important}
+html[data-spotera-theme=blue-atlas] .pp-auth .sd-auth-form{background:var(--atlas-paper)!important;color:var(--atlas-ink)!important}
+html[data-spotera-theme=blue-atlas] .pp-auth .sd-auth-heading h1{font:800 26px/1.2 system-ui,sans-serif!important;color:var(--atlas-deep)!important}
+html[data-spotera-theme=blue-atlas] .pp-auth .sd-auth-tabs{background:#d2e7f4!important;border-color:#c4dceb!important;border-radius:11px!important}
+html[data-spotera-theme=blue-atlas] .pp-auth .sd-auth-tabs button[aria-selected=true]{background:var(--atlas-ocean)!important;color:#fff!important}
+html[data-spotera-theme=blue-atlas] .pp-auth .sd-auth-fields input:not([type=checkbox]){background:#f7fbfd!important;border-color:var(--atlas-line)!important;color:var(--atlas-ink)!important}
+html[data-spotera-theme=blue-atlas] .pp-auth .sd-auth-submit{background:#ffad71!important;color:var(--atlas-deep)!important;border-radius:11px!important;font-weight:850}
+html[data-spotera-theme=blue-atlas] .pp-auth .sd-auth-guest{background:#dcecf6!important;color:var(--atlas-ocean)!important;border-color:var(--atlas-line)!important}
+html[data-spotera-theme=blue-atlas] .pp-auth .sd-auth-legal{color:var(--atlas-muted)!important}
+html[data-spotera-theme=blue-atlas] .spotera-launch{background:var(--atlas-deep)!important;color:#fff!important}
+html[data-spotera-theme=blue-atlas] .spotera-launch .story-backdrop{inset:0!important}
+html[data-spotera-theme=blue-atlas] .spotera-launch:not(.spotera-custom-intro) .story-backdrop:after{background:linear-gradient(180deg,#062b4ff2 0%,#062b4f90 36%,#05294322 74%,#052943aa 100%)!important}
+html[data-spotera-theme=blue-atlas] .spotera-launch .story-brand h1,html[data-spotera-theme=blue-atlas] .spotera-launch .story-copy p{color:#fff!important}
+html[data-spotera-theme=blue-atlas] .spotera-launch .spotera-deal-intro-line{background:#06355bde!important;border-color:#ffffff35!important;color:#e1f3ff!important}
+html[data-spotera-theme=blue-atlas] .spotera-launch button{background:#e3f1fa!important;color:var(--atlas-deep)!important}
+@media(max-width:767px){
+ html[data-spotera-theme=blue-atlas] .paper-nav-inner{min-height:56px!important;padding:8px 13px!important}
+ html[data-spotera-theme=blue-atlas] .paper-nav .wordmark-name{font-size:clamp(20px,6vw,25px)!important}
+ html[data-spotera-theme=blue-atlas] .fn-home{padding:12px 12px 30px!important;gap:13px}
+ .atlas-hero-panel{min-height:244px;border-radius:15px;align-items:center}
+ .atlas-hero-art img{object-position:69% center}
+ .atlas-hero-panel:before{background:linear-gradient(90deg,#052d51f5 0%,#052d51d0 39%,#052d5170 72%,#052d5135 100%)}
+ html[data-spotera-theme=blue-atlas] .atlas-hero-panel .fn-hero-copy{width:75%;padding:24px 17px!important;gap:8px}
+ html[data-spotera-theme=blue-atlas] .atlas-hero-panel h1{font-size:clamp(29px,8vw,38px)!important}
+ .atlas-hero-description{font-size:13px;line-height:1.45}
+ .atlas-hero-cta{padding:9px 13px;min-height:40px;font-size:13px}
+ html[data-spotera-theme=blue-atlas] .fn-home .fn-category-grid{gap:5px!important}
+ html[data-spotera-theme=blue-atlas] .fn-home .fn-category-grid button{min-height:75px!important;font-size:10px!important;padding:7px 2px!important}
+ html[data-spotera-theme=blue-atlas] .fn-home .fn-category-grid .pp-category-icon{width:35px!important;height:35px!important}
+ html[data-spotera-theme=blue-atlas] .fn-home .fn-category-grid svg{width:23px;height:23px}
+ html[data-spotera-theme=blue-atlas] .fn-home .fn-deal-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:9px!important}
+ html[data-spotera-theme=blue-atlas] .fn-home .paper-deal-card>div:first-child{height:clamp(112px,34vw,160px)!important}
+ html[data-spotera-theme=blue-atlas] .paper-deal-card h3{font-size:13px!important}
+ html[data-spotera-theme=blue-atlas] .spotera-responsive-tabs button>span{font-size:10px!important}
+}
+@media(max-width:359px){
+ html[data-spotera-theme=blue-atlas] .fn-home .fn-category-grid{grid-template-columns:repeat(3,minmax(0,1fr))!important}
+ html[data-spotera-theme=blue-atlas] .fn-home .fn-category-grid button{font-size:11px!important}
+ html[data-spotera-theme=blue-atlas] .atlas-hero-panel .fn-hero-copy{width:90%;padding:20px 14px!important}
+}
+@media(prefers-reduced-motion:reduce){.atlas-hero-panel *{animation:none!important;transition:none!important}}
