@@ -15,14 +15,7 @@ interface SearchHistoryDropdownProps {
   isRtl?: boolean;
 }
 
-const DEFAULT_POPULAR = [
-  'Kids Play Areas Dubai',
-  'AquaPlay Splash Pass',
-  'Cheeky Monkeys Birthday',
-  'Waterparks Abu Dhabi',
-  'Family Brunch Offers',
-  'Soft Play Sharjah',
-];
+const DEFAULT_POPULAR = ['Dining', 'Attractions', 'Waterparks', 'Dubai', 'Abu Dhabi'];
 
 export const SearchHistoryDropdown: React.FC<SearchHistoryDropdownProps> = ({
   history,
@@ -96,7 +89,7 @@ export const SearchHistoryDropdown: React.FC<SearchHistoryDropdownProps> = ({
         </div>
       ) : null}
 
-      {/* Popular Trending Suggestions Section */}
+      {popularSearches.length > 0 && (
       <div className="p-3 bg-slate-50/70">
         <div className="flex items-center gap-1.5 px-2 pb-2 text-xs font-bold text-slate-500 uppercase tracking-wider">
           <Sparkles className="w-3.5 h-3.5 text-amber-500" />
@@ -116,6 +109,7 @@ export const SearchHistoryDropdown: React.FC<SearchHistoryDropdownProps> = ({
           ))}
         </div>
       </div>
+      )}
     </div>
   );
 };

@@ -224,7 +224,7 @@ export const DealCard: React.FC<DealCardProps> = ({
         <div className="deal-price-rating flex items-center justify-between pt-2 border-t border-[#F0F4F8]">
           {/* Price with clear 'From' label and struck-through original */}
           <div className="flex flex-col">
-            <span className="text-[10px] font-semibold text-[#8D98AA] leading-none"><LocaleText value={confirmedOffer(deal)?"From":"Indicative price"}/></span>
+            <span className="text-[10px] font-semibold text-[#8D98AA] leading-none">{confirmedOffer(deal)?<LocaleText value="From"/>:customerText("Indicative price",language)}</span>
             <div className="deal-prices flex items-baseline gap-1.5 mt-0.5">
               <span className="text-[15px] font-black text-[#0C5CAB] leading-none">
                 {localizedAED(deal.discountPrice,language)}

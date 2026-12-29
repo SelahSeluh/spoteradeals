@@ -82,3 +82,26 @@ test('every default offer has translated title and description and can be search
  assert.equal(getLocalizedDescription({...source,description:'Edited venue content'},'ar'),'Edited venue content');
  assert.equal(getLocalizedTitle({...source,title:'New venue offer'},'fr'),'New venue offer');
 });
+
+test('age controls stay inside optional family settings on both discovery screens',async()=>{
+ const dom=new JSDOM('',{url:'https://spoteradeals.com/#explore'});
+ Object.assign(globalThis,{window:dom.window,document:dom.window.document});
+ const {ExplorePage}=await import('../src/pages/ExplorePage');
+ const {SearchPage}=await import('../src/pages/SearchPage');
+ try{
+  for(const {code} of SUPPORTED_LANGUAGES){
+   dom.window.localStorage.setItem('spotera_lang',code);
+   for(const screen of [<ExplorePage onClaimCoupon={()=>{}} onBookNow={()=>{}}/>,<SearchPage/>]){
+     const html=renderToStaticMarkup(<ToastProvider><AppProvider>{screen}</AppProvider></ToastProvider>);
+     const doc=new JSDOM(html).window.document;
+     const ages=doc.querySelector('details.sd-family-options:not([open]) select');
+     assert.ok(ages?.closest('dialog:not([open]),details.sd-search-options:not([open])'),code);
+     assert.equal(doc.querySelectorAll('.pp-city-chips,.pp-map-shortcut').length,0);
+     if(doc.querySelector('.sd-discovery')){
+       assert.equal(doc.querySelectorAll('.sd-segment').length,1);
+       assert.equal(doc.querySelectorAll('.sd-filter-btn').length,1);
+     }
+   }
+  }
+ }finally{dom.window.close()}
+});

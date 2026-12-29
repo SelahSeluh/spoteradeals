@@ -3,6 +3,7 @@ import {literalUi} from './literalUi';
 import type {Language} from '../types';
 // English source followed by Arabic, Russian, French, Urdu, Afrikaans, Chinese.
 export const customerRows = [
+["Indicative price","سعر تقديري","Ориентировочная цена","Prix indicatif","تخمینی قیمت","Geskatte prys","参考价格"],
 ["View my outing", "عرض خطتي", "Мой маршрут", "Voir ma sortie", "میرا منصوبہ دیکھیں", "Sien my uitstappie", "查看行程"],
 ["Add to outing", "أضف إلى خطتي", "В маршрут", "Ajouter à la sortie", "منصوبے میں شامل کریں", "Voeg by uitstappie", "加入行程"],
 ["My outing", "خطتي", "Мой маршрут", "Ma sortie", "میرا منصوبہ", "My uitstappie", "我的行程"],

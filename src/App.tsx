@@ -248,8 +248,7 @@ const MainAppContent: React.FC<{onReady?:()=>void;onFailure?:()=>void}> = ({onRe
         }}
       />
 
-      {/* WhatsApp Floating Contact Button */}
-      <PaperChat />
+      {renderedView!=='explore'&&<PaperChat />}
 
       {/* Global QR Code Scanner Modal */}
       {scanner}
