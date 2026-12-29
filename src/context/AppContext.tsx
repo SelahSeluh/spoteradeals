@@ -2,6 +2,7 @@ import {publicDealTrust,publicBusinessTrust} from '../utils/catalogTrust';
 import {isLaunchLocation} from '../utils/launchLocation';
 import {readLaunchSession,readInitialLaunchSession,launchDestination} from '../utils/launchSession';
 import {initialDiscoveryFilters} from '../lib/publicSeo';
+import {appNavigationTarget,discoveryCity} from '../utils/discoveryNavigation';
 import {bookingTimeSlots} from '../utils/bookingSchedule';
 import React, { createContext, useContext, useState, useEffect, useRef, useCallback } from 'react';
 import {
@@ -911,13 +912,20 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const [selectedBookingId, setSelectedBookingId] = useState<string | null>(null);
   const [selectedBusinessId, setSelectedBusinessId] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState<string>('');
-  const [selectedCity, setSelectedCity] = useState<City | 'All'>(()=>initialDiscoveryFilters(typeof window==='undefined'?'/':window.location.pathname).city);
+  const [selectedCity, setSelectedCity] = useState<City | 'All'>(()=>discoveryCity(typeof window==='undefined'?'/':window.location.pathname,safeSessionStorage.getItem('spotera_selected_city')));
   const [selectedCategory, setSelectedCategory] = useState<Category | 'All'>(()=>initialDiscoveryFilters(typeof window==='undefined'?'/':window.location.pathname).category);
+
+  useEffect(()=>{safeSessionStorage.setItem('spotera_selected_city',selectedCity)},[selectedCity]);
+
+  const navigateApp=(view:ViewMode,id?:string|null)=>{
+    const target=appNavigationTarget(view,window.location.pathname,id);
+    if(window.location.pathname+window.location.search+window.location.hash!==target)window.history.pushState(null,'',target);
+  };
 
   const setSelectedDealId = (id: string | null) => {
     setSelectedDealIdState(id);
     if (id) {
-      window.location.hash = `#deal/${id}`;
+      navigateApp('deal-detail',id);
       setActiveViewState('deal-detail');
     }
   };
@@ -937,7 +945,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       return view;
     });
     const linkedDeal=view==='deal-detail'?(parseDealIdFromLocation()||selectedDealId):null;
-    window.location.hash = linkedDeal?`#deal/${linkedDeal}`:`#${view}`;
+    navigateApp(view,linkedDeal);
   };
 
   const goBack = () => {
@@ -960,6 +968,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   useEffect(() => {
     const handleLocationChange = () => {
       const matched = parseViewFromLocation();
+      if(['/dubai','/abu-dhabi','/dining'].includes(window.location.pathname)){const filters=initialDiscoveryFilters(window.location.pathname);setSelectedCity(filters.city);setSelectedCategory(filters.category);}
       // Back from Terms or Privacy can restore the bare launch URL without a hash.
       if (isLaunchLocation(window.location)) {
         setActiveViewState(launchDestination('home',isLoggedIn ? user.role : undefined,false,false,false));

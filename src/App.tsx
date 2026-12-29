@@ -248,7 +248,7 @@ const MainAppContent: React.FC<{onReady?:()=>void;onFailure?:()=>void}> = ({onRe
         }}
       />
 
-      {renderedView!=='explore'&&<PaperChat />}
+      <PaperChat />
 
       {/* Global QR Code Scanner Modal */}
       {scanner}

@@ -2,7 +2,8 @@ import {LocaleText} from '../components/LocaleText';
 import React, { useState } from 'react';
 import { Mail, Phone, MapPin, Send, HelpCircle, ShieldCheck, FileText, CheckCircle2, Building2 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
-import { SpoteraLogo } from '../components/SpoteraLogo';
+import { PaperWordmark } from '../components/Navbar';
+import {PaymentPolicy} from '../components/PaymentPolicy';
 
 export const AboutPage: React.FC = () => (
   <div className="max-w-4xl mx-auto px-4 py-8 space-y-8">
@@ -17,7 +18,7 @@ export const AboutPage: React.FC = () => (
     <div className="bg-white p-8 rounded-3xl border border-blue-100 shadow-sm space-y-6 text-xs text-slate-700 leading-relaxed">
       <div className="flex items-center justify-between border-b border-slate-100 pb-4">
         <h2 className="text-base font-bold text-slate-900"><LocaleText value={"Find your next great day out in the UAE"}/></h2>
-        <SpoteraLogo size="sm" withIcon={true} />
+        <PaperWordmark/>
       </div>
 
       <p><LocaleText value={"SpoteraDeals helps you discover family-friendly dining, attractions, activities and experiences across the United Arab Emirates. Whether you are exploring on your own, planning time as a couple, meeting friends or taking the family out, browse offers and check each venue’s current prices, availability and booking terms."}/></p>
@@ -32,8 +33,8 @@ export const AboutPage: React.FC = () => (
           <div className="text-slate-600"><LocaleText value={"Eligible confirmed bookings include a digital pass. Paid offers require verified payment before a redeemable QR is issued."}/></div>
         </div>
         <div className="p-4 bg-blue-50/60 rounded-2xl border border-blue-100 space-y-1">
-          <div className="font-extrabold text-amber-600 text-sm"><LocaleText value={"7 Emirates Support"}/></div>
-          <div className="text-slate-600"><LocaleText value={"Deals available in Dubai, Abu Dhabi, Sharjah, Ajman, RAK, and Fujairah."}/></div>
+          <div className="font-extrabold text-amber-600 text-sm"><LocaleText value={"UAE expansion"}/></div>
+          <div className="text-slate-600"><LocaleText value={"Currently previewing Dubai and Abu Dhabi. Sharjah, Ajman, Ras Al Khaimah, Fujairah and Umm Al Quwain are planned; confirmed offers will be added as venues join."}/></div>
         </div>
       </div>
     </div>
@@ -91,7 +92,9 @@ export const PrivacyPage: React.FC = () => (
     </div>
 
     <div className="bg-white p-8 rounded-3xl border border-blue-100 shadow-sm space-y-4 text-xs text-slate-700 leading-relaxed font-medium">
-      <p><LocaleText value={"At SpoteraDeals, we prioritize the privacy and security of UAE families. This Privacy Policy outlines how we handle user data."}/></p>
+      <p><LocaleText value={"Last updated: 29 December 2026. SpoteraDeals is currently a pre-launch discovery and offer preview service."}/></p>
+      <p><LocaleText value={"This Privacy Policy outlines how we handle user data."}/></p>
+      <p><a className="underline text-blue-800" href="/contact"><LocaleText value={"Contact support"}/></a> · <LocaleText value={"Privacy questions, access and deletion requests can be submitted through our support form."}/></p>
       <h3 className="font-bold text-slate-900 text-sm"><LocaleText value={"1. Information We Collect"}/></h3>
       <p><LocaleText value={"We collect personal information such as name, email, phone number, and city preferences when you create an account or claim coupons."}/></p>
       <h3 className="font-bold text-slate-900 text-sm"><LocaleText value={"2. Data Usage & Protection"}/></h3>
@@ -101,7 +104,8 @@ export const PrivacyPage: React.FC = () => (
   </div>
 );
 
-export const TermsPage: React.FC = () => (
+export const TermsPage: React.FC = () => <TermsContent/>;
+const TermsContent:React.FC=()=>{const {language}=useApp();return (
   <div className="max-w-4xl mx-auto px-4 py-8 space-y-8">
     <div className="bg-gradient-to-r from-[#0C5CAB] via-[#1067BE] to-[#0A4D92] text-white p-8 rounded-3xl shadow-lg space-y-2">
       <span className="text-blue-100 font-bold text-xs uppercase tracking-widest flex items-center gap-1">
@@ -110,11 +114,14 @@ export const TermsPage: React.FC = () => (
     </div>
 
     <div className="bg-white p-8 rounded-3xl border border-blue-100 shadow-sm space-y-4 text-xs text-slate-700 leading-relaxed font-medium">
-      <p><LocaleText value={"By using SpoteraDeals, you agree to comply with our marketplace terms and venue redemption rules."}/></p>
+      <p><LocaleText value={"Last updated: 29 December 2026. SpoteraDeals is currently a pre-launch discovery and offer preview service."}/></p>
+      <p><LocaleText value={"Preview prices are indicative and do not represent an active reservation or confirmed venue partnership. Paid checkout remains disabled until activated."}/></p>
+      <h3 className="font-bold text-slate-900 text-sm"><LocaleText value={"Cancellation and refund points"}/></h3>
+      <PaymentPolicy language={language}/>
+      <p><LocaleText value={"Check the individual offer’s cancellation and expiry terms before booking."}/> <a className="underline text-blue-800" href="/contact"><LocaleText value={"Contact support"}/></a></p>
       <h3 className="font-bold text-slate-900 text-sm"><LocaleText value={"1. Coupon Redemption"}/></h3>
       <p><LocaleText value={"Coupons must be presented at partner venues before expiry. Venues reserve the right to verify QR code validity upon arrival."}/></p>
       <h3 className="font-bold text-slate-900 text-sm">2. Budget planning and venue quotes</h3><p>Budget results are calculated from listed per-guest prices, not guaranteed availability or final booking costs. A venue quote is an offer for consideration. Selecting it records interest only, and does not constitute a reservation or payment. Confirm inclusions, eligibility, availability and final terms with Spotera support before relying on a quote.</p>
     </div>
   </div>
-);
-
+);};

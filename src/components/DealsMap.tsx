@@ -1,4 +1,7 @@
-import {customerText} from '../lib/customerLocale';
+import {customerText,localizedAED,localizedNumber} from '../lib/customerLocale';
+import {getLocalizedTitle} from '../utils/i18nHelper';
+import {translateLiteral} from './LocaleText';
+import {offerImages,offerImageFallback,isIllustrativeImage} from '../utils/expeditionImages';
 import {LocaleText} from './LocaleText';
 import React, { useEffect, useRef, useState, useMemo } from 'react';
 import L from 'leaflet';
@@ -212,7 +215,7 @@ export const DealsMap: React.FC<DealsMapProps> = ({
       bounds.extend([lat, lng]);
 
       // Category / price custom HTML pin
-      const priceText = `${deal.merchantConfirmed===true?'':'≈ '}AED ${Number(deal.discountPrice)}`;
+      const priceText = `${deal.merchantConfirmed===true?'':'≈ '}${localizedAED(Number(deal.discountPrice),language)}`;
       const bgClass = isSelected
         ? 'bg-gradient-to-r from-[#0D9CFD] to-[#0284C7] text-white ring-4 ring-blue-300 scale-110 shadow-lg'
         : 'bg-white text-[#0D1B3E] hover:bg-slate-50 border border-slate-200 shadow-md';
@@ -403,8 +406,9 @@ export const DealsMap: React.FC<DealsMapProps> = ({
                 className="w-24 h-24 rounded-2xl overflow-hidden shrink-0 bg-slate-100 relative cursor-pointer group"
               >
                 <img
-                  src={activeDeal.images?.[0] || 'https://images.unsplash.com/photo-1511882150382-421056c89033?auto=format&fit=crop&q=80&w=300'}
-                  alt={activeDeal.title}
+                  src={offerImages(activeDeal)[0]}
+                  alt={isIllustrativeImage(offerImages(activeDeal)[0])?customerText('Illustrative category photo',language):getLocalizedTitle(activeDeal,language)}
+                  onError={e=>{const fallback=offerImageFallback(activeDeal);if(e.currentTarget.getAttribute('src')!==fallback){e.currentTarget.src=fallback;e.currentTarget.alt=customerText('Illustrative category photo',language)}else e.currentTarget.style.visibility='hidden'}}
                   className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
                 />
                 <div className="absolute top-1.5 left-1.5 bg-[#FD9302] text-white text-[10px] font-black px-1.5 py-0.5 rounded-md shadow-xs">
@@ -415,16 +419,15 @@ export const DealsMap: React.FC<DealsMapProps> = ({
               {/* Info Column */}
               <div className="flex-1 min-w-0 pr-6">
                 <div className="flex items-center gap-1 text-[11px] font-bold text-[#0D9CFD] truncate">
-                  <span>{activeDeal.category}</span>
-                  <span>•</span>
-                  <span>{activeDeal.district || activeDeal.city}</span>
+                  <span>{translateLiteral(activeDeal.category,language)}</span>
+                  {Boolean(activeDeal.district||activeDeal.city)&&<><span>•</span><span>{translateLiteral(activeDeal.district||activeDeal.city,language)}</span></>}
                 </div>
 
                 <h4
                   onClick={() => onSelectDeal(activeDeal)}
                   className="text-sm font-black text-slate-900 line-clamp-1 hover:text-[#0D9CFD] cursor-pointer transition-colors mt-0.5"
                 >
-                  {activeDeal.title}
+                  {getLocalizedTitle(activeDeal,language)}
                 </h4>
 
                 {/* Proximity Distance & Rating */}
@@ -442,9 +445,9 @@ export const DealsMap: React.FC<DealsMapProps> = ({
                 {/* Price Row */}
                 <div className="flex items-baseline gap-2 mt-1.5">
                   <span className="text-base font-black text-[#0D9CFD]">
-                    AED {activeDeal.discountPrice}
+                    {localizedAED(activeDeal.discountPrice,language)}
                   </span>
-                  {activeDeal.merchantConfirmed&&<span className="text-xs text-slate-400 line-through">AED {activeDeal.originalPrice}</span>}
+                  {activeDeal.merchantConfirmed&&<span className="text-xs text-slate-400 line-through">{localizedAED(activeDeal.originalPrice,language)}</span>}
                 </div>
               </div>
             </div>
@@ -477,7 +480,7 @@ export const DealsMap: React.FC<DealsMapProps> = ({
       {/* 5. Horizontal Deal Mini Carousel on Map Bottom (When no single card is expanded) */}
       {!activeDeal && filteredDeals.length > 0 && (
         <div className="absolute bottom-3 left-3 right-3 z-[400] pointer-events-none">
-          <div className="flex items-center gap-2.5 overflow-x-auto no-scrollbar py-1 pointer-events-auto">
+          <div className="flex items-center gap-2.5 overflow-x-auto no-scrollbar p-1 scroll-p-1 pointer-events-auto">
             {filteredDeals.map((deal) => (
               <div
                 key={deal.id}
@@ -487,18 +490,19 @@ export const DealsMap: React.FC<DealsMapProps> = ({
                 className="bg-white/95 backdrop-blur-md rounded-2xl p-2 border border-slate-200 shadow-lg flex items-center gap-2.5 shrink-0 w-64 hover:border-[#0D9CFD] cursor-pointer transition-all active:scale-98"
               >
                 <img
-                  src={deal.images?.[0] || 'https://images.unsplash.com/photo-1511882150382-421056c89033?auto=format&fit=crop&q=80&w=150'}
-                  alt={deal.title}
+                  src={offerImages(deal)[0]}
+                  alt={isIllustrativeImage(offerImages(deal)[0])?customerText('Illustrative category photo',language):getLocalizedTitle(deal,language)}
+                  onError={e=>{const fallback=offerImageFallback(deal);if(e.currentTarget.getAttribute('src')!==fallback){e.currentTarget.src=fallback;e.currentTarget.alt=customerText('Illustrative category photo',language)}else e.currentTarget.style.visibility='hidden'}}
                   className="w-12 h-12 rounded-xl object-cover shrink-0"
                 />
                 <div className="flex-1 min-w-0 text-left">
                   <div className="text-[10px] font-bold text-[#0D9CFD] truncate">
-                    {deal.district || deal.city} • {deal.distanceKm !== undefined ? `${deal.distanceKm} km` : ''}
+                    {translateLiteral(deal.district || deal.city,language)}{deal.distanceKm!==undefined?` · ${localizedNumber(deal.distanceKm,language)} km`:''}
                   </div>
-                  <div className="text-xs font-bold text-slate-900 truncate">{deal.title}</div>
+                  <div className="text-xs font-bold text-slate-900 truncate">{getLocalizedTitle(deal,language)}</div>
                   <div className="text-xs font-black text-slate-800">
-                    AED {deal.discountPrice}{' '}
-                    {deal.merchantConfirmed?<span className="text-[10px] text-slate-400 line-through">AED {deal.originalPrice}</span>:<LocaleText value="Indicative price"/>}
+                    {localizedAED(deal.discountPrice,language)}{' '}
+                    {deal.merchantConfirmed?<span className="text-[10px] text-slate-400 line-through">{localizedAED(deal.originalPrice,language)}</span>:<LocaleText value="Indicative price"/>}
                   </div>
                 </div>
               </div>

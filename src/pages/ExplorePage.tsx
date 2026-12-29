@@ -9,9 +9,8 @@ import {offerSearchText} from '../utils/i18nHelper';
 import {translateLiteral} from '../components/LocaleText';
 import {useDesignText} from '../components/DesignPrimitives';
 import React, { useState, useMemo } from 'react';
-import { Search, SlidersHorizontal, Heart, Map, LayoutGrid, X, Utensils, Landmark, Waves, Compass } from 'lucide-react';
+import { Search, SlidersHorizontal, Heart, Map, LayoutGrid, X, Utensils, Landmark, Waves, Compass, ShoppingBag } from 'lucide-react';
 import { useApp } from '../context/AppContext';
-import {PaperChat} from '../components/PaperChat';
 import {FamilyOptions,useDiscoveryLabels} from '../components/DiscoveryControls';
 import { DealCard } from '../components/DealCard';
 import { EmptyState } from '../components/EmptyState';
@@ -146,6 +145,9 @@ export const ExplorePage: React.FC<ExplorePageProps> = ({ onClaimCoupon, onBookN
   }, [businesses,userLocation,deals, selectedCategory, selectedCity, query, filter, onlyFavorites, availabilityFilter, dateFilter, sort, savedDealIds, childrenAges]);
 
   const mapped=filteredDeals.filter(deal=>getDealCoordinates(deal,businesses));
+  const unmapped=filteredDeals.filter(deal=>!getDealCoordinates(deal,businesses));
+  const hasVerifiedDiscount=filteredDeals.some(deal=>deal.merchantConfirmed===true&&deal.discountPercent>0);
+  React.useEffect(()=>{if(sort==='discount'&&!hasVerifiedDiscount)setSort('recommended')},[sort,hasVerifiedDiscount]);
   const mapOpen=viewMode==='map'&&mapped.length>0;
   const viewBar=React.useRef<HTMLDivElement>(null);
   React.useEffect(()=>{
@@ -158,7 +160,8 @@ export const ExplorePage: React.FC<ExplorePageProps> = ({ onClaimCoupon, onBookN
     {id:'All',title:t('filterAll'),icon:Compass},
     {id:'Restaurants',title:labels.dining,icon:Utensils},
     {id:'Attractions',title:d('attractions'),icon:Landmark},
-    {id:'Waterparks',title:discoveryCopy('Waterparks',language),icon:Waves}
+    {id:'Waterparks',title:discoveryCopy('Waterparks',language),icon:Waves},
+    {id:'Kids Play Areas',title:discoveryCopy('Indoor Play',language),icon:ShoppingBag}
   ];
   function reset(){
     panel.current?.querySelectorAll('details').forEach(section=>section.open=false);
@@ -171,7 +174,7 @@ export const ExplorePage: React.FC<ExplorePageProps> = ({ onClaimCoupon, onBookN
   return (
     <div className="paper-explore sd-discovery" dir={isRtl?'rtl':'ltr'}>
       <section className="sd-controls">
-        <div className="sd-title"><h1>{d('explore')}</h1><PaperChat/></div>
+        <div className="sd-title"><h1>{d('explore')}</h1></div>
         <div className="fn-explore-search sd-search">
           <label><Search size={20}/><input type="search" aria-label={labels.search} placeholder={labels.search} value={query} onChange={e=>setQuery(e.target.value)}/></label>
           <button type="button" aria-haspopup="dialog" className="sd-filter-btn" onClick={()=>panel.current?.showModal()}><SlidersHorizontal size={17}/>{labels.filters}{count>0&&<b>{count}</b>}</button>
@@ -188,7 +191,7 @@ export const ExplorePage: React.FC<ExplorePageProps> = ({ onClaimCoupon, onBookN
                 <option value="recommended">{labels.recommended}</option>
                 <option value="low">{t('sortPriceLow')}</option>
                 <option value="high">{t('sortPriceHigh')}</option>
-                <option value="discount">{t('sortDiscount')}</option>
+                {hasVerifiedDiscount&&<option value="discount">{t('sortDiscount')}</option>}
               </select></label>
               <div className="sd-options">
                 {filters.map(item=><button key={item} type="button" aria-pressed={filter===item} disabled={locating} onClick={async()=>{
@@ -250,6 +253,10 @@ export const ExplorePage: React.FC<ExplorePageProps> = ({ onClaimCoupon, onBookN
                 onCloseMap={() => setViewMode('grid')}
               />
             </React.Suspense>
+            {unmapped.length>0&&<section className="mt-5 space-y-3" aria-label={discoveryCopy('Offers without a verified map location',language)}>
+              <h2 className="text-lg font-bold">{discoveryCopy('Offers without a verified map location',language)}</h2>
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">{unmapped.map(deal=><DealCard key={deal.id} deal={deal}/>)}</div>
+            </section>}
           </div>
         ) : (
           /* Responsive Deals Grid (1 col mobile, 2 col tablet, 3-4 col desktop) */
