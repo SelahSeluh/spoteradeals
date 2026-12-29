@@ -16,7 +16,7 @@ export const OpeningAnimation:React.FC<OpeningAnimationProps>=({previewConfig,on
  const video=custom&&config.backgroundType==='video'?safeMediaUrl(config.videoUrl):undefined;
  const image=custom&&config.backgroundType==='image'?safeMediaUrl(config.backgroundImageUrl):slides[slide%Math.max(1,slides.length)];
  const slogan=custom?(language==='ar'?config.textAr:language==='fr'?config.textFr:language==='ru'?config.textRu:undefined)||config.text||d('tagline'):d('tagline');
- const skyline='/blue-atlas/coast-mobile.webp';
+ const skyline='/find-your-next/map-1920.webp';
  useEffect(()=>{if(slides.length<2||reduced)return;const timer=setInterval(()=>setSlide(n=>n+1),Math.max(1000,(config.slideshowIntervalSeconds||2)*1000));return()=>clearInterval(timer)},[JSON.stringify(slides),config.slideshowIntervalSeconds,reduced]);
  const logo=(config.logoUrl==='/spoteradeals-logo.png'?undefined:safeMediaUrl(config.logoUrl))||'/spotera-mark.svg';
  useEffect(()=>{const id=window.setTimeout(()=>close.current(),config.enabled===false?0:duration*1000);return()=>clearTimeout(id)},[config.enabled,duration]);
@@ -34,7 +34,7 @@ export const OpeningAnimation:React.FC<OpeningAnimationProps>=({previewConfig,on
 .spotera-launch .story-content{animation:spoteraSoftAppear .16s ease-out both!important}
 @media(prefers-reduced-motion:reduce){.spotera-launch .story-content{animation:none!important}}
 `}</style><section className="spotera-launch" style={{...(embedded?{position:'absolute',zIndex:1}:{}),'--story-duration':duration+'s'} as React.CSSProperties} aria-label="SpoteraDeals introduction">
- <div className="story-backdrop" aria-hidden="true">{video&&!reduced?<video src={video} autoPlay muted playsInline loop={config.videoLoop} poster={skyline}/>:image?<img src={image} onError={e=>{e.currentTarget.src=skyline}} alt=""/>:<picture><source media="(min-width: 900px) and (min-resolution: 2dppx), (min-width: 1200px) and (min-resolution: 1.5dppx), (min-width: 1921px)" srcSet="/blue-atlas/coast-wide.webp"/><img src={skyline} alt="" fetchPriority="high" width={1920} height={1080}/></picture>}</div>
+ <div className="story-backdrop" aria-hidden="true">{video&&!reduced?<video src={video} autoPlay muted playsInline loop={config.videoLoop} poster={skyline}/>:image?<img src={image} onError={e=>{e.currentTarget.src=skyline}} alt=""/>:<picture><source media="(min-width: 900px) and (min-resolution: 2dppx), (min-width: 1200px) and (min-resolution: 1.5dppx), (min-width: 1921px)" srcSet="/find-your-next/map-4k.webp"/><img src={skyline} alt="" fetchPriority="high" width={1920} height={1080}/></picture>}</div>
  <div className="story-content"><div className="story-brand" dir="ltr"><img className="story-logo" src={logo} onError={e=>{e.currentTarget.src='/spotera-mark.svg'}} alt="" width={142} height={142}/><h1>Spotera<span>Deals</span></h1></div><div className="story-copy"><p>{slogan}</p></div></div>
    <div className="story-controls"><div className="story-track" aria-hidden="true"><i/></div><button type="button" onClick={()=>close.current()}>{d('skip')}</button></div>
  </section></>
