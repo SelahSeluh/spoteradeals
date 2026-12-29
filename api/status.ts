@@ -49,7 +49,7 @@ export default async function handler(req:Request,res:ServerResponse){
     if(origin && origin!==`https://${host}` && !(host?.startsWith('localhost:')&&origin===`http://${host}`))return send(403,{error:'CROSS_ORIGIN_REQUEST'});
     if(!req.headers['content-type']?.startsWith('application/json'))return send(415,{error:'JSON_REQUIRED'});
   }
-  if(path==='/api/health'){let databaseReady=false;if(usingPostgres()){try{await ensureImported(dbPool());databaseReady=true}catch{}}return send(usingPostgres()&&!databaseReady?503:200,{status:usingPostgres()&&!databaseReady?'degraded':'ok',release:'scale-hardening-2026-12-29',commerceBackend:usingPostgres()?'postgres':'blob',databaseReady,adminConfigured:configured,accountsConfigured:configured,paymentsConfigured:paymentsConfigured()});}
+  if(path==='/api/health'){let databaseReady=false,databaseReachable=false;if(process.env.SPOTERA_DATABASE_URL||usingPostgres()){try{await dbPool().query('select 1 from spotera.migration_state limit 1');databaseReachable=true;await ensureImported(dbPool());databaseReady=true}catch{}}return send(usingPostgres()&&!databaseReady?503:200,{status:usingPostgres()&&!databaseReady?'degraded':'ok',release:'scale-hardening-2026-12-29',commerceBackend:usingPostgres()?'postgres':'blob',databaseReachable,databaseReady,adminConfigured:configured,accountsConfigured:configured,paymentsConfigured:paymentsConfigured()});}
   if(path==='/api/auth/status')return send(200,{adminConfigured:configured,accountsConfigured:configured});
   if(path==='/api/auth/logout' && req.method==='POST'){res.setHeader('Set-Cookie',['spotera_admin=; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age=0','spotera_account=; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age=0']);return send(200,{success:true})}
   try{
