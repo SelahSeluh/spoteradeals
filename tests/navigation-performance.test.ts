@@ -16,7 +16,7 @@ test('frequent customer routes are included in the initial app bundle, not lazy 
 });
 test('startup has the requested 2.6-second intro only on fresh root launches, with no font render block',()=>{
  const entry=read('src/main.tsx');
- assert.match(entry,/reduced\?0:Math\.max\(0,2600-\(performance\.now\(\)-introStarted\)\)/);
+ assert.match(entry,/gate\.minimumElapsed\(\)/);
  assert.match(entry,/isLaunchLocation\(location\)/);
  assert.match(entry,/fonts\.media = 'print'/);
  assert.match(entry,/fonts\.onload/);

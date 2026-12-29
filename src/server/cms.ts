@@ -1,5 +1,5 @@
 import {readStoredJson} from './storedJson.js';
-import {get, put, BlobPreconditionFailedError} from '@vercel/blob';
+import {get, put, del, BlobPreconditionFailedError} from '@vercel/blob';
 import {createHmac, timingSafeEqual} from 'node:crypto';
 
 export const CMS_SCOPES = ['homepage','branding','footer','intro','deals','categories','locations','media','businesses','holidays','loyaltyRules','loyaltyTiers'] as const;
@@ -21,11 +21,13 @@ export async function readPublished() {
   return current;
 }
 export async function readContent(scope:string) { return (await readPublished()).data[scope] ?? null; }
-export async function writeContents(patch:Record<string,unknown>) {
+export class ContentConflict extends Error {}
+export async function writeContents(patch:Record<string,unknown>,expectedVersion?:string|null) {
   for(let attempt=0;attempt<4;attempt++){
     const current=await readPublished();
+    if(expectedVersion!==undefined&&(current.etag??null)!==expectedVersion)throw new ContentConflict('Content has changed since it was loaded. Review the latest version before publishing.');
     try{
-      await put('cms/published.json',JSON.stringify({...current.data,...patch}),{access:'private',allowOverwrite:!!current.etag,addRandomSuffix:false,contentType:'application/json',cacheControlMaxAge:0,...(current.etag?{ifMatch:current.etag}:{})});return;
+      const saved=await put('cms/published.json',JSON.stringify({...current.data,...patch}),{access:'private',allowOverwrite:!!current.etag,addRandomSuffix:false,contentType:'application/json',cacheControlMaxAge:0,...(current.etag?{ifMatch:current.etag}:{})});return saved.etag.replace(/^W\//,'');
     }catch(error){ if(attempt===3)throw error; if(!(error instanceof BlobPreconditionFailedError) && current.etag)throw error; }
   }
 }
@@ -56,15 +58,16 @@ export function verifyAdminSession(token:string|undefined,now=Date.now(),hash?:s
   }catch{return false}
 }
 // Atomic create-only slots: concurrent requests cannot evade the five-attempt limit.
-export async function consumeLoginAttempt(ip:string,now=Date.now()){
+export async function reserveLoginAttempt(ip:string,now=Date.now(),limit=5){
   const fingerprint=createHmac('sha256',signingKey()).update(ip).digest('hex').slice(0,32);
-  for(let slot=0;slot<5;slot++){
+  for(let slot=0;slot<limit;slot++){
     const name=`auth-attempts/${Math.floor(now/900000)}/${fingerprint}-${slot}`;
-    try{await put(name,'1',{access:'private',addRandomSuffix:false,allowOverwrite:false,contentType:'text/plain'});return true}
+    try{await put(name,'1',{access:'private',addRandomSuffix:false,allowOverwrite:false,contentType:'text/plain'});return {release:async()=>{await del(name).catch(()=>{})}}}
     catch(error){const existing=await get(name,{access:'private',useCache:false});if(!existing)throw error}
   }
-  return false;
+  return null;
 }
+export async function consumeLoginAttempt(ip:string,now=Date.now(),limit=5){return Boolean(await reserveLoginAttempt(ip,now,limit))}
 export function safeContent(data:unknown,depth=0):boolean{
   if(depth>25)return false;
   if(!data||typeof data!=='object')return true;
@@ -83,7 +86,7 @@ export function applyMerchantSchedule(data:Record<string,any>,businessId:string,
  if(!businessId||!data.businesses?.some((b:any)=>b.id===businessId&&b.status==='approved'))return null;
  const deal=data.deals?.find((d:any)=>d.id===dealId&&d.businessId===businessId&&d.isPublished!==false);
  if(!deal)return null;
- return data.deals.map((d:any)=>d.id===dealId?{...d,...schedule}:d);
+ return data.deals.map((d:any)=>d.id===dealId?{...d,...schedule,bookingUnlimited:schedule.bookingUnlimited===true}:d);
 }
 export async function updateMerchantSchedule(businessId:string,dealId:string,schedule:import('../utils/merchantSchedule.js').MerchantSchedule){
  for(let attempt=0;attempt<4;attempt++){

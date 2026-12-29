@@ -7,6 +7,7 @@ import {defineConfig} from 'vite';
 export default defineConfig(() => {
   return {
     plugins: [react(), tailwindcss(), publicPages()],
+    build:{rollupOptions:{output:{manualChunks(id){if(id.includes('/node_modules/react/')||id.includes('/node_modules/react-dom/')||id.includes('/node_modules/scheduler/'))return 'framework';if(id.includes('/src/lib/')&&/(translations|customerLocale|extraLanguages|literalUi|findNextCopy|catalogTranslations|discoveryTranslations)\.ts$/i.test(id))return 'locale-data';}}}},
     resolve: {
       alias: {
         '@': path.resolve(__dirname, '.'),

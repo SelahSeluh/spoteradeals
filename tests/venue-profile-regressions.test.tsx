@@ -7,7 +7,7 @@ import {AppProvider} from '../src/context/AppContext';
 import {ToastProvider} from '../src/context/ToastContext';
 import {PublicBusinessProfile} from '../src/components/BusinessOperations';
 import {directVenueVideo,venueCoverPhoto} from '../src/utils/venueMedia';
-import {initialBusinesses} from '../src/lib/mockData';
+import {initialBusinesses,initialDeals} from '../src/lib/mockData';
 import {translateLiteral} from '../src/components/LocaleText';
 test('venue video rejects web pages and accepts direct video and uploaded media',()=>{
  assert.equal(directVenueVideo('https://www.youtube.com/watch?v=dQw4w9WgXcQ'),undefined);
@@ -21,7 +21,7 @@ test('Arabic venue profile shows photo instead of legacy non-video, localized to
  dom.window.localStorage.setItem('spotera_lang','ar');
  dom.window.localStorage.setItem('spotera_businesses',JSON.stringify(initialBusinesses.map(b=>b.id==='biz_kidzania_dubai'?{...b,videoUrl:'https://www.youtube.com/watch?v=dQw4w9WgXcQ'}:b)));
  try{
-  const html=renderToStaticMarkup(<ToastProvider><AppProvider><PublicBusinessProfile businessId="biz_kidzania_dubai" onClose={()=>{}}/></AppProvider></ToastProvider>);
+  const html=renderToStaticMarkup(<ToastProvider><AppProvider initialCatalog={{deals:initialDeals,businesses:initialBusinesses.map(b=>b.id==='biz_kidzania_dubai'?{...b,videoUrl:'https://www.youtube.com/watch?v=dQw4w9WgXcQ'}:b)}}><PublicBusinessProfile businessId="biz_kidzania_dubai" onClose={()=>{}}/></AppProvider></ToastProvider>);
   const doc=new JSDOM(html).window.document;assert.ok(doc.querySelector('img'));assert.equal(doc.querySelector('video'),null);assert.match(html,/أفضل العروض/);assert.match(html,/تذكرة جونيور/);assert.doesNotMatch(html,/All-Day Junior Pass/);assert.match(html,/درهم/);
  }finally{dom.window.close()}
 });

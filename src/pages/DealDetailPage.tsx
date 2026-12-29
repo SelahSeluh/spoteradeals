@@ -1,3 +1,4 @@
+import {capacityConfirmed} from '../utils/merchantSchedule';
 import {mapsLink} from '../lib/outing';
 import {confirmedOffer} from '../utils/catalogTrust';
 import {customerText,localizedAED,localizedNumber,localizedPhotoLabel,localizedAgeLabel,localizedOpeningHours} from '../lib/customerLocale';
@@ -101,6 +102,7 @@ export const DealDetailPage: React.FC<DealDetailPageProps> = ({ onClaimCoupon, o
   const [availabilityError,setAvailabilityError]=useState('');
   const availabilityKey=(deal?.id||'')+':'+bookingDate;
   const venueConfirmed=confirmedOffer(deal);
+  const capacityReady=Boolean(deal&&capacityConfirmed(deal));
   const capacityTracked=venueConfirmed&&deal?.bookingSlotCapacity!=null;
   useEffect(()=>{
     if(!deal?.id||!bookingDate||!capacityTracked)return;
@@ -113,8 +115,8 @@ export const DealDetailPage: React.FC<DealDetailPageProps> = ({ onClaimCoupon, o
   const access=useCheckoutAccess((deal?.discountPrice ?? 0)*quantityNeeded);
   const paymentBlocked=isLoggedIn && access.blocked;
   const slotUnavailable=(slot:string)=>Boolean(capacityTracked&&currentAvailability&&(!currentAvailability.some(s=>s.slot===slot)||currentAvailability.some(s=>s.slot===slot&&s.remaining!==null&&s.remaining<quantityNeeded)));
-  const availabilityBlocked=!venueConfirmed||Boolean(deal&&!validBookingSchedule(deal,bookingDate,bookingTime))||capacityTracked&&(!currentAvailability||slotUnavailable(bookingTime));
-  const availabilityMessage=!venueConfirmed?'Indicative offer only. The venue has not confirmed its price or booking arrangements.':capacityTracked?(availabilityError===availabilityKey?'Could not check availability. Choose another date or refresh.':!currentAvailability?'Checking availability…':slotUnavailable(bookingTime)?'Not enough availability. Choose another time or quantity.':'Availability checked. Final confirmation requires payment.'): 'Capacity is not tracked online. Confirm availability with the venue.';
+  const availabilityBlocked=!venueConfirmed||!capacityReady||Boolean(deal&&!validBookingSchedule(deal,bookingDate,bookingTime))||capacityTracked&&(!currentAvailability||slotUnavailable(bookingTime));
+  const availabilityMessage=!venueConfirmed?'Indicative offer only. The venue has not confirmed its price or booking arrangements.':!capacityReady?'Online reservations are paused until the venue confirms capacity.':capacityTracked?(availabilityError===availabilityKey?'Could not check availability. Choose another date or refresh.':!currentAvailability?'Checking availability…':slotUnavailable(bookingTime)?'Not enough availability. Choose another time or quantity.':'Availability checked. Final confirmation requires payment.'): 'The venue confirms unlimited capacity for this offer.';
 
 
   const fallbackImage=offerImageFallback(deal||{});
@@ -189,7 +191,7 @@ export const DealDetailPage: React.FC<DealDetailPageProps> = ({ onClaimCoupon, o
 
   const [showBusiness,setShowBusiness]=useState(false);
   const handleConfirmBooking = async () => {
-    if (paymentBlocked||!deal||bookingInFlight.current||!venueConfirmed) return;
+    if (paymentBlocked||!deal||bookingInFlight.current||!venueConfirmed||!capacityReady) return;
 
     // Strict validation: Reject expired or not-started deals
     const validation = validateDealBooking(deal);
@@ -587,7 +589,7 @@ export const DealDetailPage: React.FC<DealDetailPageProps> = ({ onClaimCoupon, o
             onClick={() => {
               setShowBookingModal(true);
             }}
-            disabled={!venueConfirmed || isDealExpired || isDealUpcoming || isUnavailable}
+            disabled={!venueConfirmed || isDealExpired || isDealUpcoming || isUnavailable || !capacityReady}
             className={`flex-1 max-w-[200px] py-3.5 px-6 rounded-2xl text-sm font-bold text-center transition-transform active:scale-95 shadow-md ${
               isDealExpired
                 ? 'bg-slate-200 text-slate-500 cursor-not-allowed shadow-none'
