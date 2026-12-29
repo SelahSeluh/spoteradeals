@@ -1,3 +1,4 @@
+import {usingPostgres,readPostgres,transactPostgres,importBlobSnapshot,dbPool,type Scope,by,eq} from './postgresCommerce.js';
 import {cancellationAllowed} from '../utils/cancellationPolicy.js';
 import type {FamilyRequest,FamilyQuote} from './familyRequests.js';
 import {get,put,BlobPreconditionFailedError} from '@vercel/blob';
@@ -15,10 +16,24 @@ export function publicAccount(account:Account,includeFamily=false){const {hash,f
 export function commercePath(){
  return process.env.VERCEL_ENV==='production'?'operations/state.json':'sandbox/operations/state.json';
 }
-export async function readCommerce(){const current=await readStoredJson<Commerce>(commercePath(),emptyCommerce);if(!Array.isArray(current.data.users)||!Array.isArray(current.data.bookings)||!Array.isArray(current.data.auditLogs))throw new Error('INVALID_COMMERCE_DATA');return current}
+export async function readBlobCommerce(){const current=await readStoredJson<Commerce & {migrationFrozen?:boolean}>(commercePath(),emptyCommerce);if(!Array.isArray(current.data.users)||!Array.isArray(current.data.bookings)||!Array.isArray(current.data.auditLogs))throw new Error('INVALID_COMMERCE_DATA');return current}
 // Each mutation rereads after a conflict. A failed write never reports a successful redemption.
-export async function transact<T>(change:(state:Commerce)=>T){for(let attempt=0;attempt<6;attempt++){const current=await readCommerce();const result=change(current.data);try{await put(commercePath(),JSON.stringify(current.data),{access:'private',addRandomSuffix:false,allowOverwrite:!!current.etag,contentType:'application/json',cacheControlMaxAge:0,...(current.etag?{ifMatch:current.etag}:{})});return result}catch(error){if(attempt===5||(!(error instanceof BlobPreconditionFailedError)&&current.etag))throw error}}throw new Error('CONFLICT')}
+export async function readCommerce(scope?:Scope){if(usingPostgres())return {data:await readPostgres(scope),etag:undefined};return readBlobCommerce()}
+export async function transact<T>(change:(state:Commerce)=>T,scope?:Scope){if(usingPostgres())return transactPostgres(change,scope);for(let attempt=0;attempt<6;attempt++){const current=await readBlobCommerce();if(current.data.migrationFrozen)throw new CommerceError(503,'Account maintenance in progress. Please try again shortly.');const result=change(current.data);try{await put(commercePath(),JSON.stringify(current.data),{access:'private',addRandomSuffix:false,allowOverwrite:!!current.etag,contentType:'application/json',cacheControlMaxAge:0,...(current.etag?{ifMatch:current.etag}:{})});return result}catch(error){if(attempt===5||(!(error instanceof BlobPreconditionFailedError)&&current.etag))throw error}}throw new Error('CONFLICT')}
 export class CommerceError extends Error{constructor(public status:number,message:string){super(message)}}
+export function sessionAccountId(token:string):string|null{try{if(token.length>2048)return null;const id=JSON.parse(Buffer.from(token.split('.')[0],'base64url').toString()).id;return typeof id==='string'&&id.length<=256?id:null}catch{return null}}
+export async function findSessionAccount(token:string){const id=sessionAccountId(token);if(!id)return null;return verifyAccountCookie(token,(await readCommerce({users:by(eq('id',id))})).data.users)}
+export async function prepareDatabaseMigration(){
+ // Freeze is an ETag-guarded transition on the original store; old Blob transactions cannot overwrite it.
+ await dbPool().query('select 1 from spotera.migration_state limit 1');
+ const current=await readBlobCommerce();
+ if(!current.data.migrationFrozen){
+   await put(commercePath(),JSON.stringify({...current.data,migrationFrozen:true}),{access:'private',addRandomSuffix:false,allowOverwrite:!!current.etag,contentType:'application/json',cacheControlMaxAge:0,...(current.etag?{ifMatch:current.etag}:{})});
+ }
+ const frozen=await readBlobCommerce();if(!frozen.data.migrationFrozen)throw new Error('SOURCE_NOT_FROZEN');
+ const {migrationFrozen,...snapshot}=frozen.data;
+ return importBlobSnapshot(snapshot);
+}
 export function accountCookie(account:Account,now=Date.now()){if(!process.env.ADMIN_SESSION_SECRET||!account.hash)throw new Error('SESSION_NOT_CONFIGURED');const payload=Buffer.from(JSON.stringify({id:account.id,exp:now+28800000})).toString('base64url');return `${payload}.${createHmac('sha256',`${process.env.ADMIN_SESSION_SECRET}:${account.hash}`).update(payload).digest('base64url')}`}
 export function verifyAccountCookie(token:string,users:Account[],now=Date.now()){try{if(!process.env.ADMIN_SESSION_SECRET||token.length>2048)return null;const [payload,sig,...extra]=token.split('.');if(extra.length||!sig)return null;const data=JSON.parse(Buffer.from(payload,'base64url').toString());const account=users.find(u=>u.id===data.id&&!u.disabled);if(!account||typeof data.exp!=='number'||!Number.isFinite(data.exp)||data.exp<=now||data.exp>now+28800000)return null;const expected=accountCookie(account,data.exp-28800000).split('.')[1];const a=Buffer.from(sig),b=Buffer.from(expected);return a.length===b.length&&timingSafeEqual(a,b)?account:null}catch{return null}}
 export function visibleBookings(state:Commerce,actor:{id:string;role:string;businessId?:string},now=Date.now()){return state.bookings.filter(b=>actor.role==='ADMIN'||actor.role==='PARTNER'&&!!actor.businessId&&b.businessId===actor.businessId||actor.role==='CUSTOMER'&&b.userId===actor.id).map(b=>{const noShow=b.status==='confirmed'&&['paid','paid_points'].includes(b.paymentStatus)&&b.date<new Date(now+4*3600000).toISOString().slice(0,10);return {...b,status:noShow?'no_show':b.status==='confirmed'&&!['paid','paid_points'].includes(b.paymentStatus)?'pending_payment':b.status,...(noShow||!['paid','paid_points'].includes(b.paymentStatus)||b.status!=='confirmed'?{bookingCode:'',qrCodeData:''}:{})}})}

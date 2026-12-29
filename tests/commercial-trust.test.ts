@@ -25,7 +25,7 @@ test('only a paid and redeemed booking owned by the customer may be rated once',
 test('unconfirmed offers are preview-only in API and mobile booking',()=>{
  const api=readFileSync('api/status.ts','utf8'),detail=readFileSync('src/pages/DealDetailPage.tsx','utf8');
  assert.match(api,/if\(!confirmedOffer\(deal\)\|\|!capacityConfirmed\(deal\)\)return send\(409/);
- assert.ok(api.indexOf("if(!confirmedOffer(deal)||!capacityConfirmed(deal))",api.indexOf("if(path==='/api/bookings'&&req.method==='POST')"))<api.indexOf('reserve(state,account,deal,input)'));
+ assert.ok(api.indexOf("if(!confirmedOffer(deal)||!capacityConfirmed(deal))",api.indexOf("if(path==='/api/bookings'&&req.method==='POST')"))<api.indexOf('reserve(state,current,deal,input)'));
  assert.match(detail,/const availabilityBlocked=!venueConfirmed/);
  assert.match(detail,/disabled=\{!venueConfirmed \|\| isDealExpired/);
 });

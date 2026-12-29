@@ -1,3 +1,4 @@
+import {by,eq,append} from './postgresCommerce.js';
 import Stripe from 'stripe';
 import {CommerceError,confirmPaidBooking,transact} from './commerce.js';
 
@@ -53,5 +54,5 @@ export async function settleCheckout(session:Stripe.Checkout.Session,persist:typ
  return persist(state=>confirmPaidBooking(state,session.metadata!.bookingId,{
    sessionId:session.id,amountMinor:session.amount_total!,currency:session.currency!,paymentStatus:session.payment_status,
    paymentIntent:typeof session.payment_intent==='string'?session.payment_intent:session.payment_intent?.id,
- }));
+ }),{bookings:by(eq('id',session.metadata!.bookingId)),users:{related:{collection:'bookings',field:'userId',match:[eq('id',session.metadata!.bookingId)]}},auditLogs:append(),pointsLedger:append(),paymentReversals:by(eq('intent',intent))});
 }
