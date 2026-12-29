@@ -4,11 +4,13 @@ import {readFileSync} from 'node:fs';
 import {offerImages,offerImageFallback,isIllustrativeImage} from '../src/utils/expeditionImages.ts';
 import {appNavigationTarget,discoveryCity} from '../src/utils/discoveryNavigation.ts';
 const source=(p:string)=>readFileSync(p,'utf8');
-test('unverified mismatched stock photos use clearly identified local category illustrations',()=>{
+test('unverified mismatched stock photos use clearly identified local category photographs',()=>{
  for(const id of ['deal_yas_waterworld_1','deal_kidz_climbing','deal_kidzania_1']){
   const deal={id,images:['https://images.unsplash.com/photo-example']};
   assert.equal(offerImages(deal)[0],offerImageFallback(deal));
   assert.ok(isIllustrativeImage(offerImages(deal)[0]));
+  assert.match(offerImages(deal)[0], /\.jpg$/);
+  assert.equal(offerImages({id,merchantConfirmed:true,images:['/expedition/play.svg','https://example.com/animation.gif']})[0],offerImageFallback(deal));
   const owned='https://example.com/venue.jpg';
   assert.equal(offerImages({...deal,imageUrl:owned})[0],owned);
   assert.equal(offerImages({...deal,merchantConfirmed:true})[0],deal.images[0]);
