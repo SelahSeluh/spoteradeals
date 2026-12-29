@@ -296,7 +296,7 @@ export const AuthPage: React.FC = () => {
       </header>
       <section className="sd-auth-form">
         <div className="sd-auth-language"><span>{d('language')}</span><div className="fn-auth-toolbar"><LanguagePicker/></div></div>
-        {!resetMode&&!resetToken&&<div className="sd-auth-tabs" role="tablist" aria-label="Authentication"><button type="button" role="tab" aria-selected={activeTab==='login'} onClick={()=>{setActiveTab('login');setErrorMsg(null)}}>{d('login')}</button><button type="button" role="tab" aria-selected={activeTab==='register'} onClick={()=>{setActiveTab('register');setErrorMsg(null)}}>{d('register')}</button></div>}
+        {!resetMode&&!resetToken&&<div className="sd-auth-tabs" role="tablist" aria-label={customerText("Authentication",language)}><button type="button" role="tab" aria-selected={activeTab==='login'} onClick={()=>{setActiveTab('login');setErrorMsg(null)}}>{d('login')}</button><button type="button" role="tab" aria-selected={activeTab==='register'} onClick={()=>{setActiveTab('register');setErrorMsg(null)}}>{d('register')}</button></div>}
         <div className="sd-auth-heading"><h1>{resetToken?d('choosePassword'):resetMode?d('reset'):activeTab==='login'?d('welcomeBack'):d('createAccount')}</h1>{resetToken ? <p>{d('passwordRule')}</p> : resetMode ? <p>{customerText('Enter your email to recover your account',language)}</p> : activeTab==='register' ? <p>{d('passwordRule')}</p> : null}</div>
         {targetDeal&&<p className="fn-notice">{targetDeal.title}</p>}{!fromProfile&&authModalReason&&<p className="fn-notice">{customerText(authModalReason,language)}</p>}{errorMsg&&<p role="alert" className="fn-error">{customerText(errorMsg,language)}</p>}
         {(resetMode||resetToken)?<form className="sd-auth-recovery sd-auth-fields" onSubmit={handlePasswordRecovery}>{!resetToken?<label>{d('email')}<input type="email" required autoComplete="email" value={email} onChange={e=>setEmail(e.target.value)}/></label>:<label>{d('newPassword')}<input type="password" required minLength={12} maxLength={128} autoComplete="new-password" value={resetPassword} onChange={e=>setResetPassword(e.target.value)}/></label>}<button className="sd-auth-submit" disabled={isSubmitting}>{isSubmitting?d('wait'):resetToken?d('reset'):d('resetLink')}</button><button type="button" className="sd-auth-back" onClick={()=>{setResetMode(false);setResetToken('');setErrorMsg(null)}}>{d('back')}</button></form>:
@@ -309,7 +309,7 @@ export const AuthPage: React.FC = () => {
           <button className="sd-auth-submit" type="submit" disabled={isSubmitting}>{isSubmitting?d('wait'):activeTab==='login'?d('login'):d('register')}</button>
         </form>}
         {!resetMode&&!resetToken&&<button className="sd-auth-guest" type="button" onClick={handleGuest}>{d('guest')} →</button>}
-        <div className="sd-auth-legal">By continuing, you agree to our <button type="button" onClick={()=>setActiveView('terms')}>{d('terms')}</button> & <button type="button" onClick={()=>setActiveView('privacy')}>{d('privacy')}</button>.</div>
+        <div className="sd-auth-legal">{customerText("By continuing, you agree to our",language)} <button type="button" onClick={()=>setActiveView('terms')}>{d('terms')}</button> {customerText('and',language)} <button type="button" onClick={()=>setActiveView('privacy')}>{d('privacy')}</button>{language==='ur'?' سے اتفاق کرتے ہیں۔':language==='zh'?'。':'.'}</div>
       </section>
     </main>
   </div>;

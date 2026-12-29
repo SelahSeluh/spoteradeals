@@ -226,3 +226,8 @@ nav[data-testid=tab-bar].spotera-responsive-tabs{display:none!important}
  .spotera-clean-header .spotera-compact-language svg{display:none}
  .spotera-clean-header .spotera-compact-city .spotera-select-caption{max-width:57px}
 }
+
+/* Keep the decorative stroke below right-to-left lettering, never over the glyphs. */
+[dir=rtl] .fn-hero h1{max-width:100%!important;line-height:1.22!important;letter-spacing:normal!important}
+[dir=rtl] .fn-hero h1:after{inset-inline-start:0!important;bottom:-9px;width:70%;height:3px;transform:none}
+.paper-deal-card:focus-within{outline:2px solid #1356ae;outline-offset:2px}

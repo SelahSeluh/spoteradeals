@@ -3,6 +3,11 @@ import {literalUi} from './literalUi';
 import type {Language} from '../types';
 // English source followed by Arabic, Russian, French, Urdu, Afrikaans, Chinese.
 export const customerRows = [
+["Preview","معاينة","Предпросмотр","Aperçu","پیش منظر","Voorskou","预览"],
+["Authentication","تسجيل الدخول وإنشاء الحساب","Вход и регистрация","Connexion et inscription","لاگ ان اور رجسٹریشن","Aanmelding en registrasie","登录与注册"],
+["By continuing, you agree to our","بالمتابعة، فإنك توافق على","Продолжая, вы принимаете","En continuant, vous acceptez nos","جاری رکھنے سے آپ ہماری","Deur voort te gaan, stem jy in tot ons","继续即表示您同意我们的"],
+["and","و","и","et","اور","en","与"],
+
 ["Offers without a verified map location", "عروض بدون موقع مؤكد على الخريطة", "Предложения без подтверждённого места на карте", "Offres sans emplacement vérifié", "نقشے پر غیر مصدقہ مقام والی آفرز", "Aanbiedinge sonder bevestigde kaartligging", "尚无已核实地图位置的优惠"],
 ["UAE expansion", "التوسع في الإمارات", "Расширение в ОАЭ", "Expansion aux Émirats", "متحدہ عرب امارات میں توسیع", "VAE-uitbreiding", "阿联酋业务扩展"],
 ["Currently previewing Dubai and Abu Dhabi. Sharjah, Ajman, Ras Al Khaimah, Fujairah and Umm Al Quwain are planned; confirmed offers will be added as venues join.", "نعرض حالياً دبي وأبوظبي. نخطط للتوسع إلى الشارقة وعجمان ورأس الخيمة والفجيرة وأم القيوين؛ وستضاف العروض المؤكدة عند انضمام الأماكن.", "Сейчас доступны предварительные предложения в Дубае и Абу-Даби. Планируется расширение в Шарджу, Аджман, Рас-эль-Хайму, Фуджейру и Умм-эль-Кайвайн; подтверждённые предложения будут добавляться по мере подключения заведений.", "Aperçu actuel à Dubaï et Abou Dabi. Charjah, Ajman, Ras al-Khaïmah, Fujaïrah et Oumm al-Qaïwaïn sont prévus ; les offres confirmées seront ajoutées à mesure que les établissements rejoindront la plateforme.", "فی الحال دبئی اور ابوظہبی کے پیش نظارے دستیاب ہیں۔ شارجہ، عجمان، راس الخیمہ، فجیرہ اور ام القیوین منصوبے میں ہیں؛ مقامات شامل ہونے پر تصدیق شدہ آفرز شامل ہوں گی۔", "Tans is voorbeelde vir Dubai en Abu Dhabi beskikbaar. Sharjah, Ajman, Ras Al Khaimah, Fujairah en Umm Al Quwain word beplan; bevestigde aanbiedinge volg wanneer plekke aansluit.", "目前提供迪拜和阿布扎比的优惠预览。计划扩展至沙迦、阿治曼、哈伊马角、富查伊拉和乌姆盖万；商家加入后将添加已确认优惠。"],

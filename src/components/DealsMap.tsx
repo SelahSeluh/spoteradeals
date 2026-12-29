@@ -412,7 +412,7 @@ export const DealsMap: React.FC<DealsMapProps> = ({
                   className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
                 />
                 <div className="absolute top-1.5 left-1.5 bg-[#FD9302] text-white text-[10px] font-black px-1.5 py-0.5 rounded-md shadow-xs">
-                  {activeDeal.merchantConfirmed===true?`-${activeDeal.discountPercent}%`:"Preview"}
+                  {activeDeal.merchantConfirmed===true?`-${localizedNumber(activeDeal.discountPercent,language)}%`:customerText("Preview",language)}
                 </div>
               </div>
 
