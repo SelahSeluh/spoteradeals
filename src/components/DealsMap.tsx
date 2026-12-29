@@ -40,7 +40,7 @@ export const DealsMap: React.FC<DealsMapProps> = ({
   selectedDealId,
   onCloseMap,
 }) => {
-  const { businesses, language, userLocation, requestUserLocation, setSelectedDealId, setActiveView } = useApp();
+  const { businesses, language, t, userLocation, requestUserLocation, setSelectedDealId, setActiveView } = useApp();
 
   const mapContainerRef = useRef<HTMLDivElement>(null);
   const mapInstanceRef = useRef<L.Map | null>(null);
@@ -218,7 +218,7 @@ export const DealsMap: React.FC<DealsMapProps> = ({
         : 'bg-white text-[#0D1B3E] hover:bg-slate-50 border border-slate-200 shadow-md';
 
       const iconHtml = `
-        <div class="group cursor-pointer select-none transition-all duration-200">
+        <div class="group cursor-pointer select-none transition-all duration-200 whitespace-nowrap">
           <div class="relative flex flex-col items-center">
             <div class="flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-black tracking-tight ${bgClass}">
               <span>${priceText}</span>
@@ -267,8 +267,8 @@ export const DealsMap: React.FC<DealsMapProps> = ({
         if(!el)continue;
         const anchor=map.latLngToContainerPoint(pin.getLatLng());
         let offset=0;
-        while(occupied.some(p=>Math.abs(p.x-anchor.x)<108&&Math.abs(p.y-anchor.y-offset)<42)){
-          offset+=anchor.y>map.getSize().y/2?-44:44;
+        while(occupied.some(p=>Math.abs(p.x-anchor.x)<108&&Math.abs(p.y-anchor.y-offset)<46)){
+          offset+=anchor.y>map.getSize().y/2?-50:50;
         }
         occupied.push(L.point(anchor.x,anchor.y+offset));
         el.style.marginTop=(offset-36)+'px';
@@ -326,7 +326,7 @@ export const DealsMap: React.FC<DealsMapProps> = ({
     <div className="relative w-full h-[calc(100vh-210px)] sm:h-[calc(100vh-230px)] min-h-[500px] rounded-3xl overflow-hidden border border-[#E7EBF2] shadow-sm bg-slate-100 flex flex-col">
       {denied&&<p role="status" className="absolute z-[500] top-16 left-3 right-3 bg-white p-2 rounded-xl text-sm">{customerText('Location unavailable. Choose a city instead.',language)}</p>}
       {/* 1. Floating Top Bar with Proximity Controls & Info */}
-      <div className="absolute top-3 left-3 right-14 z-[400] flex items-center gap-2 overflow-x-auto no-scrollbar pointer-events-none">
+      <div className="sd-map-radius absolute top-3 left-3 right-14 z-[400] flex items-center gap-2 overflow-x-auto no-scrollbar pointer-events-none">
         {/* Proximity Radius Selector */}
         <div className="pointer-events-auto flex items-center bg-white/95 backdrop-blur-md px-1 py-1 rounded-full border border-slate-200/80 shadow-md">
           <div className="px-2.5 text-[11px] font-bold text-slate-500 flex items-center gap-1">
@@ -346,23 +346,16 @@ export const DealsMap: React.FC<DealsMapProps> = ({
                     : 'text-slate-600 hover:bg-slate-100'
                 }`}
               >
-                {r === 'all' ? 'All UAE' : `${r} km`}
+                {r === 'all' ? t('filterAll') : `${r} km`}
               </button>
             );
           })}
         </div>
 
-        {/* Count Chip */}
-        <div className="pointer-events-auto hidden md:flex items-center gap-1.5 px-3 py-1.5 bg-white/90 backdrop-blur-md rounded-full border border-slate-200/80 shadow-md text-xs font-bold text-slate-700 whitespace-nowrap">
-          <MapPin className="w-3.5 h-3.5 text-[#FD9302]" />
-          <span>
-            {filteredDeals.length} {filteredDeals.length === 1 ? 'spot' : 'spots'}
-          </span>
-        </div>
       </div>
 
       {/* 2. Floating Action Controls (Right Side) */}
-      <div className="absolute top-16 right-3 z-[400] flex flex-col gap-2">
+      <div className="sd-map-tools absolute top-24 right-3 z-[400] flex flex-col gap-2">
         {/* Locate Me Button */}
         <button
           type="button"

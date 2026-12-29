@@ -170,7 +170,7 @@ export const AuthPage: React.FC = () => {
     continueAsGuest();
     if(fromProfile)setActiveView(['home','explore','requests','search','categories'].includes(previousView)?previousView:'home');
     else navigateToDestination();
-    showToast.info(customerText('Welcome! Browsing UAE family deals as a Guest.',language));
+
   };
 
   return <div className="fn-auth pp-auth"><style>{`

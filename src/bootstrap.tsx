@@ -12,6 +12,7 @@ import './find-your-next.css';
 import './paper-picnic.css';
 import './paper-picnic-unified.css';
 import './paper-reference.css';
+import './components/discoveryControls.css';
 
 
 // Safely unregister stale service workers in development to prevent caching issues in iframe preview
