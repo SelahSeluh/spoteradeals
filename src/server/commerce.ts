@@ -1,3 +1,4 @@
+import {cancellationAllowed} from '../utils/cancellationPolicy.js';
 import type {FamilyRequest,FamilyQuote} from './familyRequests.js';
 import {get,put,BlobPreconditionFailedError} from '@vercel/blob';
 import {randomBytes,randomUUID,createHmac,timingSafeEqual} from 'node:crypto';
@@ -6,8 +7,8 @@ import {bookingTimeSlots,validBookingSchedule} from '../utils/bookingSchedule.js
 import {isOfferAvailable} from '../utils/offerAvailability.js';
 import type {Booking,FamilyProfile} from '../types.js';
 export type StoredBooking=Booking & {businessId?:string;amountMinor:number;currency:string;refundPolicyVersion:string;refundPolicyAcceptedAt:string;checkoutSessionId?:string};
-export type Account={id:string;email:string;name:string;role:'CUSTOMER'|'PARTNER';businessId?:string;hash:string;phone?:string;disabled?:boolean;refundPoints?:number;familyProfile?:FamilyProfile};
-export type Commerce={verifiedRatings?:import("./verifiedRatings.js").VerifiedRating[];merchantApplications?:import("./merchantApplications.js").MerchantApplication[];partnerTickets?:import("./partnerSupport.js").PartnerTicket[];users:Account[];bookings:any[];auditLogs:any[];pointsLedger?:any[];familyRequests?:FamilyRequest[];familyQuotes?:FamilyQuote[]};
+export type Account={id:string;email:string;name:string;role:'CUSTOMER'|'PARTNER';businessId?:string;hash:string;phone?:string;disabled?:boolean;refundPoints?:number;walletReviewRequired?:boolean;familyProfile?:FamilyProfile};
+export type Commerce={verifiedRatings?:import("./verifiedRatings.js").VerifiedRating[];merchantApplications?:import("./merchantApplications.js").MerchantApplication[];partnerTickets?:import("./partnerSupport.js").PartnerTicket[];users:Account[];bookings:any[];auditLogs:any[];pointsLedger?:any[];familyRequests?:FamilyRequest[];familyQuotes?:FamilyQuote[];paymentReversals?:{intent:string;kind:string;eventId:string;at:string}[]};
 export const emptyCommerce=():Commerce=>({users:[],bookings:[],auditLogs:[]});
 export function publicAccount(account:Account,includeFamily=false){const {hash,familyProfile,...safe}=account;return {...safe,...(includeFamily?{familyProfile:familyProfile||null}:{}),membership:'Free'}}
 // Preview and production can share a Blob store. Never write test bookings into live records.
@@ -20,7 +21,7 @@ export async function transact<T>(change:(state:Commerce)=>T){for(let attempt=0;
 export class CommerceError extends Error{constructor(public status:number,message:string){super(message)}}
 export function accountCookie(account:Account,now=Date.now()){if(!process.env.ADMIN_SESSION_SECRET||!account.hash)throw new Error('SESSION_NOT_CONFIGURED');const payload=Buffer.from(JSON.stringify({id:account.id,exp:now+28800000})).toString('base64url');return `${payload}.${createHmac('sha256',`${process.env.ADMIN_SESSION_SECRET}:${account.hash}`).update(payload).digest('base64url')}`}
 export function verifyAccountCookie(token:string,users:Account[],now=Date.now()){try{if(!process.env.ADMIN_SESSION_SECRET||token.length>2048)return null;const [payload,sig,...extra]=token.split('.');if(extra.length||!sig)return null;const data=JSON.parse(Buffer.from(payload,'base64url').toString());const account=users.find(u=>u.id===data.id&&!u.disabled);if(!account||typeof data.exp!=='number'||!Number.isFinite(data.exp)||data.exp<=now||data.exp>now+28800000)return null;const expected=accountCookie(account,data.exp-28800000).split('.')[1];const a=Buffer.from(sig),b=Buffer.from(expected);return a.length===b.length&&timingSafeEqual(a,b)?account:null}catch{return null}}
-export function visibleBookings(state:Commerce,actor:{id:string;role:string;businessId?:string}){return state.bookings.filter(b=>actor.role==='ADMIN'||actor.role==='PARTNER'&&!!actor.businessId&&b.businessId===actor.businessId||actor.role==='CUSTOMER'&&b.userId===actor.id).map(b=>({...b,status:b.status==='confirmed'&&!['paid','paid_points'].includes(b.paymentStatus)?'pending_payment':b.status,...(!['paid','paid_points'].includes(b.paymentStatus)||b.status!=='confirmed'?{bookingCode:'',qrCodeData:''}:{})}))}
+export function visibleBookings(state:Commerce,actor:{id:string;role:string;businessId?:string},now=Date.now()){return state.bookings.filter(b=>actor.role==='ADMIN'||actor.role==='PARTNER'&&!!actor.businessId&&b.businessId===actor.businessId||actor.role==='CUSTOMER'&&b.userId===actor.id).map(b=>{const noShow=b.status==='confirmed'&&['paid','paid_points'].includes(b.paymentStatus)&&b.date<new Date(now+4*3600000).toISOString().slice(0,10);return {...b,status:noShow?'no_show':b.status==='confirmed'&&!['paid','paid_points'].includes(b.paymentStatus)?'pending_payment':b.status,...(noShow||!['paid','paid_points'].includes(b.paymentStatus)||b.status!=='confirmed'?{bookingCode:'',qrCodeData:''}:{})}})}
 // A checkout that never reached session binding cannot be paid through our UI.
 function staleSetup(b:StoredBooking,now:number){
  return b.status==='pending_payment' && b.paymentStatus==='unpaid' && !b.checkoutSessionId &&
@@ -89,7 +90,8 @@ export function creditRefundPoints(state:Commerce,booking:any){
 export function confirmPaidBooking(state:Commerce,id:string,proof:{sessionId:string;amountMinor:number;currency:string;paymentStatus:string;paymentIntent?:string},now=Date.now()){
  const b=state.bookings.find(b=>b.id===id);if(!b)throw new CommerceError(404,'Booking not found.');
  if(!b.checkoutSessionId||b.checkoutSessionId!==proof.sessionId||b.amountMinor!==proof.amountMinor||proof.currency!=='aed'||proof.paymentStatus!=='paid')throw new CommerceError(409,'Payment verification failed.');
- if(['paid','paid_points','refunded_points'].includes(b.paymentStatus))return b;
+ if(['paid','paid_points','refunded_points','disputed','refunded_card'].includes(b.paymentStatus))return b;
+ if(proof.paymentIntent&&state.paymentReversals?.some(r=>r.intent===proof.paymentIntent)){b.paymentIntentId=proof.paymentIntent;b.paymentStatus='disputed';b.status='cancelled';b.bookingCode='';b.qrCodeData='';return b;}
  b.paymentStatus='paid';b.paymentIntentId=proof.paymentIntent;b.paidAt=new Date(now).toISOString();
  if(b.status==='cancelled'||b.date<new Date(now+4*3600000).toISOString().slice(0,10)){b.status='cancelled';b.bookingCode='';b.qrCodeData='';creditRefundPoints(state,b);return b}
  if(b.status!=='pending_payment')throw new CommerceError(409,'Booking cannot be confirmed.');
@@ -99,11 +101,27 @@ export function confirmPaidBooking(state:Commerce,id:string,proof:{sessionId:str
 export function payWithPoints(state:Commerce,id:string,actor:Account,now=Date.now()){
  const b=state.bookings.find(b=>b.id===id&&b.userId===actor.id);const account=state.users.find(u=>u.id===actor.id);
  if(!b||b.status!=='pending_payment'||b.paymentStatus!=='unpaid'||b.checkoutSessionId)throw new CommerceError(409,'Booking cannot be paid with points.');
+ if(account?.walletReviewRequired)throw new CommerceError(409,'Wallet requires support review before using points.');
  if(!account||!Number.isSafeInteger(account.refundPoints)||!Number.isSafeInteger(b.amountMinor)||b.amountMinor<200||(account.refundPoints||0)<b.amountMinor)throw new CommerceError(409,'Not enough refund points to cover this booking. Choose card payment instead.');
  account.refundPoints!-=b.amountMinor;
  (state.pointsLedger??=[]).unshift({id:randomUUID(),userId:actor.id,bookingId:b.id,type:'booking_debit',points:-b.amountMinor,at:new Date(now).toISOString()});
  b.status='confirmed';b.paymentStatus='paid_points';b.paidAt=new Date(now).toISOString();b.bookingCode=`SP-${randomBytes(18).toString('base64url')}`;b.qrCodeData=b.bookingCode;return b;
 }
-export function cancel(state:Commerce,actor:{id:string;role:string},id:unknown){const booking=state.bookings.find(b=>b.id===id);if(!booking||actor.role!=='ADMIN'&&(actor.role!=='CUSTOMER'||booking.userId!==actor.id))throw new CommerceError(403,'You cannot cancel this booking.');if(booking.status==='cancelled')return booking;if(!['confirmed','pending_payment'].includes(booking.status))throw new CommerceError(409,'Used bookings cannot be cancelled.');booking.status='cancelled';if(['paid','paid_points'].includes(booking.paymentStatus))creditRefundPoints(state,booking);booking.bookingCode='';booking.qrCodeData='';state.auditLogs.unshift({id:randomUUID(),action:'BOOKING_CANCELLED',actorId:actor.id,bookingId:id,at:new Date().toISOString()});return booking}
+export function cancel(state:Commerce,actor:{id:string;role:string},id:unknown,now=Date.now()){const booking=state.bookings.find(b=>b.id===id);if(!booking||actor.role!=='ADMIN'&&(actor.role!=='CUSTOMER'||booking.userId!==actor.id))throw new CommerceError(403,'You cannot cancel this booking.');if(booking.status==='cancelled')return booking;if(!['confirmed','pending_payment'].includes(booking.status))throw new CommerceError(409,'Used bookings cannot be cancelled.');if(!cancellationAllowed(booking,now))throw new CommerceError(409,'Paid bookings can only be cancelled before the booked day begins (UAE time). Contact support for exceptions.'); booking.status='cancelled';if(['paid','paid_points'].includes(booking.paymentStatus))creditRefundPoints(state,booking);booking.bookingCode='';booking.qrCodeData='';state.auditLogs.unshift({id:randomUUID(),action:'BOOKING_CANCELLED',actorId:actor.id,bookingId:id,at:new Date(now).toISOString()});return booking}
 
 
+
+// Signed Stripe reversals are idempotent and never leave a redeemable pass.
+export function recordPaymentReversal(state:Commerce,intent:string,kind:'refund'|'dispute',eventId:string,now=Date.now()){
+ if(!intent.startsWith('pi_')||!eventId)throw new CommerceError(400,'Invalid reversal reference.');
+ const reversals=state.paymentReversals??=[];
+ if(reversals.some(r=>r.eventId===eventId))return;
+ reversals.push({intent,kind,eventId,at:new Date(now).toISOString()});
+ const b=state.bookings.find(b=>b.paymentIntentId===intent);
+ if(!b)return; // An earlier reversal is checked when checkout settlement arrives.
+ if(b.pointsCredited){const account=state.users.find(u=>u.id===b.userId);
+  if(account){account.walletReviewRequired=true;}}
+ if(!['redeemed','completed'].includes(b.status))b.status='cancelled';
+ b.paymentStatus=kind==='refund'?'refunded_card':'disputed';b.bookingCode='';b.qrCodeData='';
+ state.auditLogs.unshift({id:randomUUID(),action:'PAYMENT_REVERSAL_REVIEW',actorId:'stripe',bookingId:b.id,at:new Date(now).toISOString()});
+}

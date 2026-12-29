@@ -8,6 +8,7 @@ import { useApp } from '../context/AppContext';
 import { useToast } from '../context/ToastContext';
 import {PaymentPolicy} from '../components/PaymentPolicy';
 import {hasPaidPass} from '../utils/bookingStatus';
+import {cancellationAllowed} from '../utils/cancellationPolicy';
 import {paymentCopy} from '../utils/paymentPolicy';
 
 export const BookingsPage: React.FC = () => {
@@ -27,7 +28,7 @@ export const BookingsPage: React.FC = () => {
     if (!isLoggedIn) return [];
     return bookings.filter((booking) => {
       if (activeTab === 'upcoming') return booking.status === 'confirmed'||booking.status==='pending_payment';
-      if (activeTab === 'completed') return booking.status === 'completed' || booking.status === 'redeemed';
+      if (activeTab === 'completed') return booking.status === 'completed' || booking.status === 'redeemed' || booking.status === 'no_show';
       return booking.status === activeTab;
     });
   }, [activeTab, bookings, isLoggedIn]);
@@ -130,7 +131,7 @@ export const BookingsPage: React.FC = () => {
                             ? (t('confirmed') || 'Confirmed')
                             : booking.status==='pending_payment'||booking.status==='confirmed'
                             ? customerText('Awaiting payment — no ticket issued',language)
-                            : booking.status === 'redeemed' ? customerText('Redeemed',language) : booking.status === 'completed'
+                            : booking.status === 'no_show' ? customerText('No-show',language) : booking.status === 'redeemed' ? customerText('Redeemed',language) : booking.status === 'completed'
                             ? (t('completedTab') || 'Completed')
                             : (t('cancelledTab') || 'Cancelled')}
                         </span>
@@ -156,7 +157,7 @@ export const BookingsPage: React.FC = () => {
                         <span>{booking.status==='pending_payment'?customerText('Payment required',language):t('viewVoucher') || 'View QR'}</span>
                       </button>
 
-                      {activeTab === 'upcoming' && (
+                      {activeTab === 'upcoming' && cancellationAllowed(booking) && (
                         <button
                           onClick={() => handleCancel(booking.id)}
                           className="px-2.5 py-1.5 rounded-full text-xs font-semibold text-[#EF4444] hover:bg-red-50 transition-colors cursor-pointer"

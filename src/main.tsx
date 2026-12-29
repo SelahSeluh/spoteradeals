@@ -36,9 +36,7 @@ if(earlySkip){
   if(skip){skip.disabled=true;skip.textContent=designText(language,'wait')}
   gate.skip();
 }else if(introVisible){
-  const reduced=window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-  const introStarted=performance.getEntriesByName('spotera-intro-start')[0]?.startTime??performance.now();
-  introTimer=window.setTimeout(()=>gate.minimumElapsed(),reduced?0:Math.max(0,2600-(performance.now()-introStarted)));
+  gate.minimumElapsed();
 }
 skip?.addEventListener('click',()=>{
   clearTimeout(introTimer);

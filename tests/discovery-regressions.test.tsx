@@ -41,7 +41,8 @@ test('weekend uses the UAE Saturday/Sunday even at time-zone and year boundaries
 test('reset filters clears an impossible search, city, category and date range and restores results',async()=>{
  const dom=new JSDOM('<div id="app"></div>',{url:'https://spoteradeals.com/#explore',pretendToBeVisual:true});
  Object.assign(globalThis,{window:dom.window,document:dom.window.document,IS_REACT_ACT_ENVIRONMENT:true});
- const originalFetch=globalThis.fetch;globalThis.fetch=async()=>Response.json({success:true,configured:false});
+ const {initialDeals,initialBusinesses}=await import('../src/lib/mockData');
+ const originalFetch=globalThis.fetch;globalThis.fetch=async()=>Response.json({success:true,configured:false,deals:initialDeals,businesses:initialBusinesses});
  const {ExplorePage}=await import('../src/pages/ExplorePage');let app:any;
  function Harness(){app=useApp();return <ExplorePage onClaimCoupon={()=>{}} onBookNow={()=>{}}/>}
  const root=createRoot(document.getElementById('app')!);

@@ -1,4 +1,3 @@
-import {publicDealTrust,publicBusinessTrust} from '../utils/catalogTrust';
 import {isLaunchLocation} from '../utils/launchLocation';
 import {readLaunchSession,readInitialLaunchSession,launchDestination} from '../utils/launchSession';
 import {initialDiscoveryFilters} from '../lib/publicSeo';
@@ -41,7 +40,6 @@ import {
 } from '../types';
 import {useCmsSync} from '../hooks/useCmsSync';
 import {paymentCopy,REFUND_POLICY_VERSION} from '../utils/paymentPolicy';
-import { expeditionCatalog } from '../utils/expeditionImages';
 import { defaultIntroConfig } from '../lib/defaultConfigs';
 import {
   defaultUaeHolidays,
@@ -51,8 +49,6 @@ import {
 import { safeTranslate } from '../utils/i18nHelper';
 import {
   defaultGuestUser,
-  initialBusinesses,
-  initialDeals,
   initialHeroSlides,
   initialCategoriesList,
   initialLocationsList,
@@ -280,7 +276,7 @@ interface AppContextType {
   partnerLogout: () => void;
   // Core domain actions
   claimCoupon: (deal: Deal) => Promise<Coupon>;
-  redeemCoupon: (couponCode: string) => boolean;
+  redeemCoupon: (couponCode: string) => Promise<boolean>;
   redeemCode: (code: string, businessName?: string) => Promise<{
     success: boolean;
     type?: 'booking' | 'coupon';
@@ -408,7 +404,7 @@ interface AppContextType {
 
 const AppContext = createContext<AppContextType | undefined>(undefined);
 
-export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+export const AppProvider: React.FC<{ children: React.ReactNode; initialCatalog?:{deals:Deal[];businesses:Business[]} }> = ({ children,initialCatalog }) => {
   // Helper to reliably check if a user stored in local storage is a genuinely authenticated user
   const getStoredAuthUser = (): User | null => {
     const saved = safeStorage.getItem('spotera_user');
@@ -470,13 +466,11 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const [isQrScannerOpen, setIsQrScannerOpen] = useState<boolean>(false);
 
   const [businesses, setBusinesses] = useState<Business[]>(() => {
-    const saved = safeStorage.getItem('spotera_businesses');
-    return expeditionCatalog(safeJsonParse<Business[]>(saved, initialBusinesses)).map(publicBusinessTrust);
+    return initialCatalog?.businesses??[]; // Venue profiles come from the shared CMS.
   });
 
   const [deals, setDeals] = useState<Deal[]>(() => {
-    const saved = safeStorage.getItem('spotera_deals');
-    return expeditionCatalog(safeJsonParse<Deal[]>(saved, initialDeals)).map(d=>publicDealTrust({...d,merchantConfirmed:false}));
+    return initialCatalog?.deals??[]; // Published offers only; never display sample inventory on failure.
   });
 
   const [coupons,setCoupons]=useState<Coupon[]>([]);
@@ -714,7 +708,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       if(cancelled||epoch!==authEpoch.current)return;
       const initial=!sessionRestored.current;
       if(result.kind==='unavailable'){
-        if(initial)setSessionRestore('unavailable');
+        if(initial){setIsLoggedIn(false);setUser(defaultGuestUser);setIsAdminAuthenticated(false);setIsPartnerAuthenticated(false);setSessionToken(null);setActiveViewState(isLaunchLocation(window.location)?'home':launchDestination(parseViewFromLocation(),undefined,true,true,new URLSearchParams(window.location.search).has('reset_token')));setSessionRestore('ready');}
         return;
       }
       const requested=parseViewFromLocation();
@@ -898,7 +892,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   const setupPartnerAccount = () => {window.alert('Business accounts are created by the administrator in Business accounts & live bookings.');};
   const partnerLoginWithCreds = () => ({success:false,message:'Use the regular email sign-in screen with your administrator-provided business account.'});
-  const changePartnerPassword = () => {window.alert('Ask the administrator to reset your business password.');};
+  const changePartnerPassword = () => {setActiveView('partners');};
   const partnerLogout = () => {
     authEpoch.current++;logoutPending.current=true;
     void authService.logout(sessionToken||'cookie-session').finally(()=>{logoutPending.current=false});
@@ -1164,7 +1158,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const redeemCode = async (code:string,businessName?:string) => {
     try{const data=await apiAction('/api/vouchers/redeem',{code:code.trim()});await refreshBookings();return data}catch(error){return {success:false,message:error instanceof Error?error.message:'Redemption failed.'}}
   };
-  const redeemCoupon = (code:string):boolean => {void redeemCode(code);return false};
+  const redeemCoupon = async (code:string):Promise<boolean> => Boolean((await redeemCode(code)).success);
   const cancelBooking = async (id:string):Promise<boolean> => {try{await apiAction('/api/bookings/cancel',{id});await refreshBookings();return true}catch(error){window.alert(error instanceof Error?error.message:'Cancellation failed.');return false}};
   const updateBookingStatus = (id:string,status:Booking['status']) => {if(status==='cancelled')cancelBooking(id);else if(status==='redeemed'||status==='completed'){const booking=bookings.find(b=>b.id===id);if(booking)void redeemCode(booking.bookingCode).then(result=>{if(!result.success)window.alert(result.message)})}};
 

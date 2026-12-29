@@ -82,3 +82,8 @@ body:has(.sd-filter-panel[open]){overflow:hidden}
 .fn-footer>.pp-discovery-links{border-top:0;margin-top:12px}
 @media(max-width:380px){.sd-cats button{font-size:10px;min-height:64px;padding-inline:1px}}
 .sd-map-wrap .paper-deal-card{min-width:0}
+
+/* Audit: readable microcopy and comfortable primary touch targets. */
+[class~="text-[8px]"],[class~="text-[9px]"],[class~="text-[10px]"]{font-size:12px!important;line-height:1.35}
+.fn-menu-card>button,.spotera-workspace-actions>button,.spotera-partner-tabs>button{min-height:44px}
+@media(pointer:coarse){.fn-icon,.fn-profile-card,.paper-passes button{min-height:44px;min-width:44px}}

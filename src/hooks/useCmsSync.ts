@@ -7,6 +7,7 @@ export function useCmsSync(content:Record<string,any>,setters:Record<string,(val
   const current=useRef(content);current.current=content;
   const settersRef=useRef(setters);settersRef.current=setters;
   const baseline=useRef<Record<string,string>>({});
+  const version=useRef<string|null>(null);
   const ready=useRef(false), saving=useRef(false);
   // Only editors need a full serialized snapshot on render. Visitors never publish content.
   const serialized=isAdmin?JSON.stringify(content):'';
@@ -17,6 +18,7 @@ export function useCmsSync(content:Record<string,any>,setters:Record<string,(val
       try{
         const usePrime=first&&!isAdmin;first=false;
         const data=await (usePrime?readInitialPublicConfig():fetchPublicConfig());if(cancelled)return;
+        version.current=data.contentVersion??null;
         for(const key of Object.keys(current.current)){
           const value=data[key]??current.current[key];
           baseline.current[key]=JSON.stringify(value);
@@ -38,8 +40,9 @@ export function useCmsSync(content:Record<string,any>,setters:Record<string,(val
     const timer=window.setTimeout(async()=>{
       if(saving.current){setRetry(i=>i+1);return}saving.current=true;
       try{
-        const response=await fetch('/api/admin/content',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({data:patch})});
-        const data=await response.json();if(!response.ok||!data.success)throw new Error();
+        const response=await fetch('/api/admin/content',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({data:patch,version:version.current})});
+        const data=await response.json();if(response.status===409){setStatus('Publish conflict: content changed elsewhere. Reload and review before publishing.');return}if(!response.ok||!data.success)throw new Error();
+        version.current=data.contentVersion??null;
         for(const [key,value] of Object.entries(patch))baseline.current[key]=JSON.stringify(value);
         setStatus('Saved everywhere · visitors update within 30 seconds');
       }catch{setStatus('Save failed. Changes are only on this device. Retry publishing.')}finally{saving.current=false}

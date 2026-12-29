@@ -31,12 +31,12 @@ test('refund and redemption are mutually exclusive in either transaction order',
  for(const scanFirst of [true,false]){
   const state=emptyCommerce();
   state.users.push({...customer,refundPoints:5000});
-  const b=reserve(state,customer,offer,input,now);
+  const b=reserve(state,customer,offer,{...input,date:scanFirst?input.date:'2030-01-02'},now);
   payWithPoints(state,b.id,customer,now);
   const code=b.bookingCode;
   const scan=()=>redeem(state,{id:'p',role:'PARTNER',businessId:'m'},code,now);
   if(scanFirst){scan();assert.throws(()=>cancel(state,customer,b.id))}
-  else{cancel(state,customer,b.id);cancel(state,customer,b.id)}
+  else{cancel(state,customer,b.id,now);cancel(state,customer,b.id,now)}
   assert.throws(scan);
   assert.equal(state.users[0].refundPoints,scanFirst?0:5000);
   assert.equal(state.pointsLedger?.length,scanFirst?1:2);

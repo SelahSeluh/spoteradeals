@@ -326,6 +326,7 @@ export interface Deal {
   bookingWeekdays?: number[];
   /** Optional venue-confirmed inventory per offer, UAE date and published time slot. */
   bookingSlotCapacity?: number | null;
+  bookingUnlimited?: boolean;
   /** Owner confirms commercial agreement, price, terms and booking arrangements. */
   merchantConfirmed?: boolean;
   discountPercent: number;
@@ -395,8 +396,8 @@ export interface Booking {
   childrenCount: number;
   packageSelected: string;
   totalPrice: number;
-  status: 'confirmed' | 'completed' | 'cancelled' | 'redeemed' | 'pending_payment';
-  paymentStatus?: 'unpaid' | 'paid' | 'paid_points' | 'refunded_points' | 'failed' | 'expired' | 'pay_at_venue';
+  status: 'confirmed' | 'completed' | 'cancelled' | 'redeemed' | 'pending_payment' | 'no_show';
+  paymentStatus?: 'unpaid' | 'paid' | 'paid_points' | 'refunded_points' | 'disputed' | 'refunded_card' | 'failed' | 'expired' | 'pay_at_venue';
   pointsCredited?: number;
   bookingCode: string;
   qrCodeData?: string;
