@@ -4,7 +4,7 @@ import {translateLiteral} from './LocaleText';
 import {LocaleText} from './LocaleText';
 import React, { useState } from 'react';
 import { Star, Heart, MapPin, Users, Link2 } from 'lucide-react';
-import { expeditionImage, safeImageUrl } from '../utils/expeditionImages';
+import {offerImages,offerImageFallback,isIllustrativeImage} from '../utils/expeditionImages';
 import { Deal } from '../types';
 import { useApp } from '../context/AppContext';
 import { useToast } from '../context/ToastContext';
@@ -37,7 +37,7 @@ export const DealCard: React.FC<DealCardProps> = ({
   const { user, toggleFavoriteDeal, setSelectedDealId, setActiveView, requireUserAuth, language } = useApp();
   const { showToast } = useToast();
   const [isPopping, setIsPopping] = useState(false);
-  const [imageFailed, setImageFailed] = useState(false);
+  const [failedImage,setFailedImage]=useState<string|null>(null);
 
   const isFavorite =
     saved !== undefined ? saved : user.savedDealIds ? user.savedDealIds.includes(deal.id) : false;
@@ -92,8 +92,9 @@ export const DealCard: React.FC<DealCardProps> = ({
 
   const displayTitle = getLocalizedTitle(deal, language);
 
-  const dealImage = imageFailed ? expeditionImage(`${deal.title} ${deal.category}`) : safeImageUrl(deal.imageUrl) || safeImageUrl(deal.images?.[0]) || expeditionImage(`${deal.title} ${deal.category}`);
-  const isCategoryPhoto = dealImage.startsWith('/places/') || dealImage.includes('images.unsplash.com/');
+  const primaryImage=offerImages(deal)[0];
+  const dealImage=failedImage===primaryImage?offerImageFallback(deal):primaryImage;
+  const isCategoryPhoto=isIllustrativeImage(dealImage);
 
   const locationText = deal.district
     ? `${translateLiteral(deal.district,language)}, ${translateLiteral(deal.city,language)}`
@@ -123,7 +124,7 @@ export const DealCard: React.FC<DealCardProps> = ({
           alt={isCategoryPhoto ? `${customerText("Illustrative category photo",language)}: ${translateLiteral(deal.category,language)}` : displayTitle}
           referrerPolicy="no-referrer"
           onError={(e) => {
-            if (!imageFailed) setImageFailed(true);
+            if(dealImage!==offerImageFallback(deal))setFailedImage(primaryImage); else e.currentTarget.style.visibility='hidden';
           }}
           className="w-full h-full object-cover group-hover:scale-104 transition-transform duration-300 ease-out"
           loading={priorityImage?'eager':'lazy'}

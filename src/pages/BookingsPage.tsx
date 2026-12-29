@@ -1,5 +1,6 @@
 import {customerText,localizedAED,localizedNumber,localizedDate} from '../lib/customerLocale';
 import {getLocalizedTitle} from '../utils/i18nHelper';
+import {useDesignText} from '../components/DesignPrimitives';
 import {LocaleText} from '../components/LocaleText';
 import React, { useState, useMemo, useCallback } from 'react';
 import { Calendar, QrCode, ArrowLeft, X, Sparkles, CheckCircle2 } from 'lucide-react';
@@ -10,6 +11,7 @@ import {hasPaidPass} from '../utils/bookingStatus';
 import {paymentCopy} from '../utils/paymentPolicy';
 
 export const BookingsPage: React.FC = () => {
+  const designTextForPasses=useDesignText();
   const { bookings, deals, cancelBooking, setActiveView, setSelectedBookingId, isLoggedIn, requireUserAuth, t, isRtl, user, language } = useApp();
   const { showToast } = useToast();
   const [activeTab, setActiveTab] = useState<'upcoming' | 'completed' | 'cancelled'>('upcoming');
@@ -62,7 +64,7 @@ export const BookingsPage: React.FC = () => {
           >
             <ArrowLeft className={`w-5 h-5 ${isRtl ? 'rotate-180' : ''}`} />
           </button>
-          <h1 className="text-lg font-bold text-[#0D1B3E] tracking-tight">{t('myBookings')}</h1>
+          <h1 className="text-lg font-bold text-[#0D1B3E] tracking-tight">{designTextForPasses('myPasses')}</h1>
           <div className="w-10" />
         </div>
 

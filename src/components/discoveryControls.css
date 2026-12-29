@@ -48,7 +48,7 @@ body:has(.sd-filter-panel[open]){overflow:hidden}
 @media(min-width:1024px){.sd-controls{padding-inline:32px}.sd-controls .sd-search.fn-explore-search{max-width:100%}}
 @media(max-width:639px){
 .sd-filter-panel{width:100vw;margin:auto 0 0;border-radius:22px 22px 0 0}
-.sd-cats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.sd-cats{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
 .sd-cats button{min-height:65px;padding:7px 2px;flex-direction:column;font-size:12px;gap:5px;overflow-wrap:anywhere;background:#f7f9fc;border-color:transparent}
 .sd-cats button svg{width:21px;height:21px;color:#255499}
 .sd-cats button[aria-pressed=true] svg{color:#b34d00}
@@ -78,3 +78,7 @@ body:has(.sd-filter-panel[open]){overflow:hidden}
 .sd-view{scroll-margin-top:82px}
 .sd-map-wrap>div.relative{height:calc(100svh - 230px);min-height:410px}
 @media(max-width:639px){.sd-view{scroll-margin-top:64px}.sd-map-wrap>div.relative{height:calc(100svh - 214px);min-height:380px}}
+
+.fn-footer>.pp-discovery-links{border-top:0;margin-top:12px}
+@media(max-width:380px){.sd-cats button{font-size:10px;min-height:64px;padding-inline:1px}}
+.sd-map-wrap .paper-deal-card{min-width:0}

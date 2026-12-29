@@ -1,7 +1,7 @@
 import {mapsLink} from '../lib/outing';
 import {confirmedOffer} from '../utils/catalogTrust';
 import {customerText,localizedAED,localizedNumber,localizedPhotoLabel,localizedAgeLabel,localizedOpeningHours} from '../lib/customerLocale';
-import {expeditionImage,safeImageUrl} from '../utils/expeditionImages';
+import {offerImages,offerImageFallback,isIllustrativeImage} from '../utils/expeditionImages';
 import {publicDealForId} from '../lib/publicSeo';
 import {PaymentAvailability,useCheckoutAccess} from '../components/PaymentAvailability';
 import {translateLiteral} from '../components/LocaleText';
@@ -117,11 +117,10 @@ export const DealDetailPage: React.FC<DealDetailPageProps> = ({ onClaimCoupon, o
   const availabilityMessage=!venueConfirmed?'Indicative offer only. The venue has not confirmed its price or booking arrangements.':capacityTracked?(availabilityError===availabilityKey?'Could not check availability. Choose another date or refresh.':!currentAvailability?'Checking availability…':slotUnavailable(bookingTime)?'Not enough availability. Choose another time or quantity.':'Availability checked. Final confirmation requires payment.'): 'Capacity is not tracked online. Confirm availability with the venue.';
 
 
-  const fallbackImage=expeditionImage(`${deal?.title||''} ${deal?.category||''}`);
-  const images=(deal?.images||[]).map(safeImageUrl).filter((url):url is string=>Boolean(url));
-  if(!images.length)images.push(safeImageUrl(deal?.imageUrl)||fallbackImage);
+  const fallbackImage=offerImageFallback(deal||{});
+  const images=offerImages(deal||{});
   const activeImage=images[activeImgIndex]||images[0];
-  const categoryPhoto=activeImage.startsWith('/places/')||activeImage.includes('images.unsplash.com/');
+  const categoryPhoto=isIllustrativeImage(activeImage);
   const venueLocation=(deal?.location||[deal?.district,deal?.city].filter(Boolean).join(', ')).replace(/\s*[—–-]\s*\d+(?:\.\d+)?\s*km away\s*$/i,'');
 
   const isSaved = user.savedDealIds?.includes(deal?.id || '');
@@ -292,7 +291,7 @@ export const DealDetailPage: React.FC<DealDetailPageProps> = ({ onClaimCoupon, o
               <div className="relative aspect-[16/10] rounded-3xl overflow-hidden bg-slate-100 shadow-xs">
                 {deal.videoUrl ? <video src={deal.videoUrl} poster={images[0]} className="w-full h-full object-cover" controls playsInline preload="metadata" /> : <img
                   src={activeImage}
-                  onError={e=>{if(e.currentTarget.getAttribute("src")!==fallbackImage)e.currentTarget.src=fallbackImage;}}
+                  onError={e=>{if(e.currentTarget.getAttribute("src")!==fallbackImage){e.currentTarget.src=fallbackImage;e.currentTarget.alt=customerText("Illustrative category photo",language);}else e.currentTarget.style.visibility="hidden";}}
                   alt={categoryPhoto ? customerText("Category inspiration — venue may differ",language) : getLocalizedTitle(deal, language)}
                   className="w-full h-full object-cover"
                 />}
