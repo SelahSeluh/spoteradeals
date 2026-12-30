@@ -67,7 +67,7 @@ export const DealsMap: React.FC<DealsMapProps> = ({
     return deals.flatMap(deal=>{
       const coords=getDealCoordinates(deal,businesses);
       if(!coords)return [];
-      const distanceKm=userLocation?calculateHaversineKm(userLocation.lat,userLocation.lng,coords.lat,coords.lng):undefined;
+      const distanceKm=userLocation?calculateHaversineKm(userLocation.lat,userLocation.lng,coords.lat,coords.lng,false):undefined;
       return [{...deal,coords,distanceKm}];
     });
   },[deals,businesses,userLocation]);
@@ -101,7 +101,7 @@ export const DealsMap: React.FC<DealsMapProps> = ({
       zoom: 12,
       zoomControl: false,
       attributionControl: true,
-      scrollWheelZoom: true,
+      scrollWheelZoom: false,
     });
 
     // Load the map layer only once.
@@ -135,13 +135,16 @@ export const DealsMap: React.FC<DealsMapProps> = ({
     });
 
     // Invalidate size after mount to prevent grey tiles
-    setTimeout(() => {
-      map.invalidateSize();
-    }, 150);
+    const resizeTimer=window.setTimeout(()=>map.invalidateSize({pan:false}),150);
+    const resizeObserver=typeof ResizeObserver!=='undefined'?new ResizeObserver(()=>map.invalidateSize({pan:false})):undefined;
+    resizeObserver?.observe(mapContainerRef.current);
 
     return () => {
+      window.clearTimeout(resizeTimer);
+      resizeObserver?.disconnect();
       map.remove();
       mapInstanceRef.current = null;
+      markersLayerRef.current=null;userMarkerRef.current=null;radiusCircleRef.current=null;
     };
   }, []);
 
@@ -434,7 +437,7 @@ export const DealsMap: React.FC<DealsMapProps> = ({
                 <div className="flex items-center gap-2 text-xs text-slate-500 mt-1">
                   <span className="flex items-center gap-0.5 font-bold text-slate-700 bg-slate-100 px-1.5 py-0.5 rounded-md text-[11px]">
                     <MapPin className="w-3 h-3 text-[#FD9302]" />
-                    {activeDeal.distanceKm !== undefined ? `${activeDeal.distanceKm} km away` : activeDeal.city}
+                    {activeDeal.distanceKm !== undefined ? `${localizedNumber(Number(activeDeal.distanceKm.toFixed(1)),language)} km` : activeDeal.city}
                   </span>
                   {activeDeal.reviewCount>0&&activeDeal.rating>0&&<span className="flex items-center gap-1 font-bold text-slate-800 text-[11px]">
                     <Star className="w-3 h-3 fill-[#FD9302] text-[#FD9302]" />
@@ -497,7 +500,7 @@ export const DealsMap: React.FC<DealsMapProps> = ({
                 />
                 <div className="flex-1 min-w-0 text-left">
                   <div className="text-[10px] font-bold text-[#0D9CFD] truncate">
-                    {translateLiteral(deal.district || deal.city,language)}{deal.distanceKm!==undefined?` · ${localizedNumber(deal.distanceKm,language)} km`:''}
+                    {translateLiteral(deal.district || deal.city,language)}{deal.distanceKm!==undefined?` · ${localizedNumber(Number(deal.distanceKm.toFixed(1)),language)} km`:''}
                   </div>
                   <div className="text-xs font-bold text-slate-900 truncate">{getLocalizedTitle(deal,language)}</div>
                   <div className="text-xs font-black text-slate-800">
