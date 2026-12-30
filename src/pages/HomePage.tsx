@@ -1,3 +1,4 @@
+import {compareDistance} from '../lib/locationPreference';
 import {findDirectoryVenues} from '../lib/venueDirectory';
 import {VenueDirectory} from '../components/VenueDirectory';
 import {customerText} from '../lib/customerLocale';
@@ -11,11 +12,11 @@ import {DealCard} from '../components/DealCard';
 import {isOfferAvailable} from '../utils/offerAvailability';
 import {matchesCategory} from '../utils/categoryMatching';
 export const HomePage:React.FC<{onClaimCoupon:(d:Deal)=>void;onBookNow:(d:Deal)=>void}>=()=>{
- const {homepageConfig,user,isLoggedIn,language,selectedCity,deals,setActiveView,setSearchQuery,setSelectedCategory}=useApp();const d=useDesignText();const [query,setQuery]=useState('');
+ const {homepageConfig,user,isLoggedIn,language,selectedCity,deals,businesses,userLocation,setActiveView,setSearchQuery,setSelectedCategory}=useApp();const d=useDesignText();const [query,setQuery]=useState('');
  const hour=Number(new Intl.DateTimeFormat('en-GB',{hour:'2-digit',hourCycle:'h23',timeZone:'Asia/Dubai'}).format(new Date()));
  const greeting=d(hour<12?'morning':hour<18?'afternoon':'evening');
  const available=deals.filter(x=>isOfferAvailable(x)&&(selectedCity==='All'||x.city===selectedCity));
- const ordered=[...available.filter(x=>x.isFeatured),...available.filter(x=>!x.isFeatured)];
+ const ordered=[...available.filter(x=>x.isFeatured),...available.filter(x=>!x.isFeatured)];if(userLocation)ordered.sort((a,b)=>Number(b.merchantConfirmed===true)-Number(a.merchantConfirmed===true)||compareDistance(a,b,businesses,userLocation));
  const isKidsOffer=(deal:Deal)=>
   ['Kids Play Areas','Kids & Family','Birthday Parties','Summer Camps','Holiday Camps'].includes(deal.category)
   || /\b(?:kids?|kidz\w*|children|child|toddler|junior)\b/i.test(deal.title)

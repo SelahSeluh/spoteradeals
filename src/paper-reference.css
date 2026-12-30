@@ -263,3 +263,31 @@ html,body,#root{background-color:var(--picnic-paper)!important}
 .pp-auth .sd-auth-guest,.pp-auth .sd-auth-fields input:not([type=checkbox]){border-color:var(--picnic-line)!important}
 .pp-auth .sd-auth-divider:before,.pp-auth .sd-auth-divider:after{background:var(--picnic-line)!important}
 .paper-passes .spotera-guest-account h2,.paper-picnic-rewards .spotera-guest-account h2{font-family:'Nunito Sans',system-ui,sans-serif!important}
+
+/* Paper Picnic: cool-white location and wallet, no yellow surface. */
+.spotera-location-dialog{width:min(500px,calc(100vw - 28px));max-height:calc(100dvh - 36px);overflow:auto;border:1px solid #cdddeb;border-radius:22px;padding:0;background:#fff;color:#123968;box-shadow:0 22px 64px #102f5b38}
+.spotera-location-dialog::backdrop{background:#0a254f80}
+.spotera-location-content{padding:20px;display:grid;gap:12px}
+.spotera-location-content header{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
+.spotera-location-content h2{font-size:1.4rem;line-height:1.2;color:#0c3b7e;margin:0 0 5px}
+.spotera-location-content p{font-size:.86rem;margin:0;line-height:1.5;color:#4f6380}
+.spotera-location-content label{display:grid;gap:5px;font-size:.83rem;font-weight:700}
+.spotera-location-content input,.spotera-location-content select{width:100%;padding:11px;border:1px solid #cdddeb;border-radius:10px;background:#f7fbff;color:#123968;min-height:44px}
+.spotera-location-gps,.spotera-location-clear,.spotera-area-list button{display:flex;align-items:center;justify-content:center;gap:8px;min-height:44px;border:1px solid #d3e3f3;background:#f1f7ff;color:#124c92;border-radius:12px;padding:8px 12px;font-weight:650}
+.spotera-area-list{display:flex;flex-wrap:wrap;gap:7px;max-height:136px;overflow:auto}
+.spotera-area-list button[aria-pressed=true]{background:#124786;color:#fff;border-color:#124786}
+.spotera-location-map{height:220px;isolation:isolate;overflow:hidden;border:1px solid #cdddeb;border-radius:12px;background:#eaf4ff}
+.spotera-location-selected{display:flex;align-items:center;gap:6px;color:#124786!important;font-weight:700}
+.spotera-location-confirm{min-height:48px;border:none;border-radius:12px;background:#c64c07;color:white;font-weight:750}
+.spotera-location-confirm:disabled,.spotera-location-gps:disabled{opacity:.5;cursor:not-allowed}
+.spotera-location-clear{background:#fff}
+.spotera-wallet-guide{border:1px solid #d7e3f2;background:#f6faff;border-radius:16px;padding:16px;color:#173e71;margin:14px 0}
+.spotera-wallet-guide summary,.spotera-wallet-guide h2{display:flex;align-items:center;gap:8px;font-weight:750;font-size:1rem;cursor:pointer}
+.spotera-wallet-guide h2{cursor:default;margin:0 0 7px}
+.spotera-wallet-guide dt{font-weight:750;margin-top:12px}.spotera-wallet-guide dd{font-size:.87rem;margin:4px 0 0;line-height:1.5}
+.spotera-wallet-guide p{font-size:.87rem;line-height:1.5;margin:0}
+.spotera-wallet-tabs{display:flex;gap:6px;margin:12px 0;flex-wrap:wrap}
+.spotera-wallet-tabs button{flex:1;min-height:44px;border-radius:10px;background:#f0f6ff;color:#17457e;padding:6px;border:1px solid #d9e5f4;font-size:.84rem;font-weight:700}
+.spotera-wallet-tabs button[aria-pressed=true]{background:#15498b;color:white}
+.paper-points-activity li small{display:block;font-size:.75rem;color:#536784;line-height:1.5}
+.paper-points-activity li .spotera-wallet-debit{color:#173e71}

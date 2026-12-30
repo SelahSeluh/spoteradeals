@@ -1,3 +1,5 @@
+import {readLocationPreference,storeLocationPreference,validatePreference,type LocationPreference} from '../lib/locationPreference';
+import {readWallet,type WalletSnapshot} from '../lib/walletLedger';
 import {isLaunchLocation} from '../utils/launchLocation';
 import {readLaunchSession,readInitialLaunchSession,launchDestination} from '../utils/launchSession';
 import {initialDiscoveryFilters} from '../lib/publicSeo';
@@ -317,6 +319,9 @@ interface AppContextType {
   // Geolocation & Distance
   userLocation: { lat: number; lng: number } | null;
   requestUserLocation: () => Promise<boolean>;
+  savedLocation: LocationPreference|null;
+  saveLocationPreference: (value:LocationPreference|null)=>void;
+  walletSnapshot: WalletSnapshot|null;
   calculateDistanceKm: (lat: number, lng: number) => number | null;
   // Dynamic Homepage & Branding Configuration
   cmsSaveStatus: string;
@@ -906,7 +911,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode; initialCatalog?:
   const [selectedBookingId, setSelectedBookingId] = useState<string | null>(null);
   const [selectedBusinessId, setSelectedBusinessId] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState<string>('');
-  const [selectedCity, setSelectedCity] = useState<City | 'All'>(()=>discoveryCity(typeof window==='undefined'?'/':window.location.pathname,safeSessionStorage.getItem('spotera_selected_city')));
+  const [savedLocation,setSavedLocation]=useState<LocationPreference|null>(readLocationPreference);
+  const [selectedCity, setSelectedCity] = useState<City | 'All'>(()=>discoveryCity(typeof window==='undefined'?'/':window.location.pathname,safeSessionStorage.getItem('spotera_selected_city')||readLocationPreference()?.city||null));
   const [selectedCategory, setSelectedCategory] = useState<Category | 'All'>(()=>initialDiscoveryFilters(typeof window==='undefined'?'/':window.location.pathname).category);
 
   useEffect(()=>{safeSessionStorage.setItem('spotera_selected_city',selectedCity)},[selectedCity]);
@@ -1132,12 +1138,15 @@ export const AppProvider: React.FC<{ children: React.ReactNode; initialCatalog?:
     const response=await fetch(path,input===undefined?{}:{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(input)});
     const data=await response.json();if(!response.ok||data.success===false)throw new Error(data.message||'Could not complete this request.');return data;
   };
-  const refreshBookings = async () => { try{
+  const [walletSnapshot,setWalletSnapshot]=useState<WalletSnapshot|null>(null);
+  const accountKey=isLoggedIn?user.id:'';
+  const accountKeyRef=useRef(accountKey);accountKeyRef.current=accountKey;
+  const refreshBookings = async () => { const requestedAccount=accountKey;try{
     const params=new URLSearchParams(window.location.search),sessionId=params.get('checkout_session_id');
     if(sessionId&&isLoggedIn){try{const verified=await apiAction('/api/payments/verify',{sessionId});if(verified.paid){params.delete('checkout_session_id');window.history.replaceState(null,'',`${window.location.pathname}${params.size?'?'+params:''}#bookings`);setActiveView('bookings')}}catch{/* Keep pending until a verified Stripe event or reconciliation succeeds. */}}
-    const data=await apiAction('/api/bookings');setBookings(data.bookings||[]);setUser(prev=>({...prev,refundPoints:data.refundPoints||0}));
-  }catch{setBookings([])} };
-  useEffect(()=>{if(!isLoggedIn&&!isAdminAuthenticated&&!isPartnerAuthenticated){setBookings([]);setCoupons([]);return}void refreshBookings();const timer=setInterval(()=>{if(!document.hidden)void refreshBookings()},30000);window.addEventListener('focus',refreshBookings);return()=>{clearInterval(timer);window.removeEventListener('focus',refreshBookings)}},[isLoggedIn,isAdminAuthenticated,isPartnerAuthenticated,user.id]);
+    const data=await apiAction('/api/bookings');if(accountKeyRef.current!==requestedAccount)return;setBookings(data.bookings||[]);setUser(prev=>({...prev,refundPoints:data.refundPoints||0}));if(requestedAccount)setWalletSnapshot(readWallet(requestedAccount,data));
+  }catch{if(accountKeyRef.current===requestedAccount){setBookings([]);if(requestedAccount)setWalletSnapshot({userId:requestedAccount,balance:0,entries:[],status:'unavailable'})}} };
+  useEffect(()=>{if(!isLoggedIn&&!isAdminAuthenticated&&!isPartnerAuthenticated){setBookings([]);setCoupons([]);setWalletSnapshot(null);return}void refreshBookings();const timer=setInterval(()=>{if(!document.hidden)void refreshBookings()},30000);window.addEventListener('focus',refreshBookings);return()=>{clearInterval(timer);window.removeEventListener('focus',refreshBookings)}},[isLoggedIn,isAdminAuthenticated,isPartnerAuthenticated,user.id]);
   const createBooking = async (deal:Deal,date:string,timeSlot:string,childrenCount:number,packageName:string,totalPrice:number,pointsOnly=false):Promise<Booking> => {
     const copy=paymentCopy(language);
     if(!window.confirm(copy.policy+'\n\n'+copy.confirm))throw new Error('Checkout cancelled. No payment was taken.');
@@ -1541,9 +1550,12 @@ export const AppProvider: React.FC<{ children: React.ReactNode; initialCatalog?:
   const [services] = useState<FindMeService[]>(initialFindMeServices);
 
   // User Geolocation & Proximity State
-  const [userLocation, setUserLocation] = useState<{ lat:number; lng:number }|null>(null);
+  const [userLocation, setUserLocation] = useState<{ lat:number; lng:number }|null>(()=>readLocationPreference());
   useEffect(()=>{safeStorage.removeItem('spotera_user_location')},[]);
 
+  const saveLocationPreference=(value:LocationPreference|null)=>{
+    const preference=validatePreference(value);setSavedLocation(preference);setUserLocation(preference);storeLocationPreference(preference);if(preference)setSelectedCity(preference.city);
+  };
   const requestUserLocation = async (): Promise<boolean> => {
     return new Promise((resolve) => {
       if (!('geolocation' in navigator)) {
@@ -1888,6 +1900,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode; initialCatalog?:
         toggleTrendingDeal,
         reorderDeals,
         userLocation,
+        savedLocation,
+        saveLocationPreference,
+        walletSnapshot:walletSnapshot?.userId===accountKey?walletSnapshot:null,
         requestUserLocation,
         calculateDistanceKm,
         cmsSaveStatus,
