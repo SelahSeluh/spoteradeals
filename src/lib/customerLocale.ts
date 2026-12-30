@@ -3,6 +3,19 @@ import {literalUi} from './literalUi';
 import type {Language} from '../types';
 // English source followed by Arabic, Russian, French, Urdu, Afrikaans, Chinese.
 export const customerRows = [
+["Discover cafés and dining experiences.","اكتشف المقاهي وتجارب الطعام.","Откройте для себя кафе и рестораны.","Découvrez des cafés et des expériences culinaires.","کیفے اور کھانے کے تجربات دریافت کریں۔","Ontdek kafees en eetervarings.","探索咖啡馆和美食体验。"],
+["Discover new places across the UAE.","اكتشف أماكن جديدة في الإمارات.","Откройте новые места в ОАЭ.","Découvrez de nouveaux lieux aux Émirats.","متحدہ عرب امارات میں نئی جگہیں دریافت کریں۔","Ontdek nuwe plekke regoor die VAE.","探索阿联酋的新去处。"],
+["Find fun indoor experiences.","اكتشف تجارب داخلية ممتعة.","Найдите увлекательные занятия в помещении.","Trouvez des activités ludiques en intérieur.","اندرونی تفریحی سرگرمیاں تلاش کریں۔","Vind prettige binnenshuise ervarings.","寻找有趣的室内体验。"],
+["Find your next day out.","خطط لنزهتك القادمة.","Найдите идею для следующей прогулки.","Trouvez votre prochaine sortie.","اپنی اگلی سیر تلاش کریں۔","Vind jou volgende uitstappie.","寻找下一次出游灵感。"],
+["Featured experiences","تجارب مختارة","Избранные впечатления","Expériences à la une","نمایاں تجربات","Uitgesoekte ervarings","精选体验"],
+["Illustrative footage","فيديو توضيحي","Иллюстративное видео","Vidéo illustrative","مثالی ویڈیو","Illustratiewe beeldmateriaal","示意视频"],
+["Illustrative photo","صورة توضيحية","Иллюстративное фото","Photo illustrative","مثالی تصویر","Illustratiewe foto","示意照片"],
+["Promotion","عرض ترويجي","Промоакция","Promotion","پروموشن","Promosie","推广"],
+["Previous slide","الشريحة السابقة","Предыдущий слайд","Diapositive précédente","پچھلی سلائیڈ","Vorige skyfie","上一张"],
+["Next slide","الشريحة التالية","Следующий слайд","Diapositive suivante","اگلی سلائیڈ","Volgende skyfie","下一张"],
+["Go to slide","انتقل إلى الشريحة","Перейти к слайду","Aller à la diapositive","سلائیڈ پر جائیں","Gaan na skyfie","转到幻灯片"],
+["Play slideshow","تشغيل العرض","Воспроизвести слайд-шоу","Lire le diaporama","سلائیڈ شو چلائیں","Speel skyfievertoning","播放幻灯片"],
+["Pause slideshow","إيقاف العرض مؤقتاً","Приостановить слайд-шоу","Mettre le diaporama en pause","سلائیڈ شو روکیں","Onderbreek skyfievertoning","暂停幻灯片"],
 ["Area name (optional)","اسم المنطقة (اختياري)","Название района (необязательно)","Nom du quartier (facultatif)","علاقے کا نام (اختیاری)","Areanaam (opsioneel)","区域名称（选填）"],
 ["Choose your nearby area","اختر منطقتك القريبة","Выберите район","Choisissez votre quartier","اپنا قریبی علاقہ منتخب کریں","Kies jou nabygeleë area","选择附近区域"],
 ["Discover experiences closer to you.","اكتشف تجارب أقرب إليك.","Находите места рядом с вами.","Découvrez des expériences près de chez vous.","اپنے قریب سرگرمیاں دریافت کریں۔","Ontdek ervarings nader aan jou.","探索离您更近的体验。"],

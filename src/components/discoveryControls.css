@@ -20,7 +20,7 @@
 .sd-filter-btn b{background:white;color:#12377b;min-width:18px;border-radius:10px}
 .sd-cats{align-items:stretch}.sd-cats,.sd-options{flex-wrap:wrap;gap:8px}
 .sd-cats button,.sd-options button{color:#28476d;border-radius:13px;padding:0 14px;background:white;border:1px solid #d4dee9}
-.sd-cats button[aria-pressed=true],.sd-options button[aria-pressed=true]{background:#fff3e8;border-color:#eb8b3b;color:#8f3b00}
+.sd-cats button[aria-pressed=true],.sd-options button[aria-pressed=true]{background:#e8f2ff;border-color:#9bbbe2;color:#174781}
 .sd-view{margin-top:14px;padding:10px 0 4px;border-top:1px solid #e5ebf1;font-size:14px;font-weight:700;color:#46627e;flex-wrap:wrap}
 .sd-segment{padding:3px;gap:0;background:#eff3f9;border-radius:14px}
 .sd-segment button{color:#47607d;padding:0 13px;border-radius:11px}

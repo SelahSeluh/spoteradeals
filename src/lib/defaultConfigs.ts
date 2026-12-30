@@ -35,7 +35,7 @@ export const defaultIntroConfig: IntroAnimationConfig = {
   fontStyle: 'normal',
   accentColor: '#FD9302',
   textSize: 'medium',
-  textColor: '#FFE082',
+  textColor: '#FFFFFF',
   textPosition: 'below-logo',
   textAlignment: 'center',
   textAnimationStyle: 'fade-in',
