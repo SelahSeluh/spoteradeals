@@ -12,22 +12,24 @@ export const AboutPage: React.FC = () => (
         <span><LocaleText value={"Our Story"}/></span>
       </div>
       <h1 className="text-3xl font-black font-sans"><LocaleText value={"About SpoteraDeals"}/></h1>
-      <p className="text-xs text-blue-100/90"><LocaleText value={"Discovering great places, dining offers and experiences across Dubai, Abu Dhabi and the UAE — for individuals, couples, friends and families."}/></p>
+      <p className="text-sm text-blue-100/90"><LocaleText value={"Discovering great places, dining offers and experiences across Dubai, Abu Dhabi and the UAE — for individuals, couples, friends and families."}/></p>
     </div>
 
-    <div className="bg-white p-8 rounded-3xl border border-blue-100 shadow-sm space-y-6 text-xs text-slate-700 leading-relaxed">
+    <div className="bg-white p-8 rounded-3xl border border-blue-100 shadow-sm space-y-6 text-sm sm:text-base text-slate-700 leading-relaxed">
       <div className="flex items-center justify-between border-b border-slate-100 pb-4">
         <h2 className="text-base font-bold text-slate-900"><LocaleText value={"Find your next great day out in the UAE"}/></h2>
         <PaperWordmark/>
       </div>
 
-      <p><LocaleText value={"SpoteraDeals helps you discover family-friendly dining, attractions, activities and experiences across the United Arab Emirates. Whether you are exploring on your own, planning time as a couple, meeting friends or taking the family out, browse offers and check each venue’s current prices, availability and booking terms."}/></p>
+      <p><LocaleText value={"Discovering great places, dining offers and experiences across Dubai, Abu Dhabi and the UAE — for individuals, couples, friends and families."}/></p>
 
-      <section className="rounded-2xl bg-blue-50/60 border border-blue-100 p-5 sm:p-6 space-y-3">
-        <h2 className="text-xl font-bold text-[#123b76]"><LocaleText value="From everyday experiences to something bigger"/></h2>
-        <p className="text-sm leading-relaxed"><LocaleText value="Spotera Deals was inspired by founder Selahadin Bahredin’s experience working in children’s entertainment and managing play-area experiences in Dubai. Seeing the excitement of families celebrating milestones, and the effort it takes to plan a great day out, gave him an idea: make memorable experiences easier to discover, compare and enjoy."/></p>
-        <p className="text-sm leading-relaxed"><LocaleText value="What began with a love of family entertainment has grown into a vision for everyone — friends, couples, adults and families. Spotera Deals brings discovery, savings and planning together, with clear information and a focus on genuine experiences."/></p>
-        <p className="font-bold text-[#123b76]">Selahadin Bahredin · <LocaleText value="Founder, Spotera Deals"/></p>
+      <section className="rounded-2xl overflow-hidden border border-blue-100">
+        <img src="/places/skyline.jpg" alt="" className="w-full aspect-[16/7] object-cover" loading="lazy" decoding="async"/>
+        <div className="bg-blue-50/60 p-5 sm:p-7 space-y-3">
+          <h2 className="text-xl sm:text-2xl font-bold text-[#123b76]"><LocaleText value="More experiences. More savings. More memories."/></h2>
+          <p className="text-sm sm:text-base leading-relaxed"><LocaleText value="Spotera Deals makes it easier to explore the UAE, from everyday dining and shopping to entertainment, adventures and special celebrations. Discover new places, compare offers and make plans that suit your interests and budget."/></p>
+          <p className="text-sm sm:text-base leading-relaxed"><LocaleText value="Our vision is to bring people closer to the experiences they love, with clear offer details, thoughtful discovery and a simpler way to plan every outing."/></p>
+        </div>
       </section>
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4 pt-4 border-t border-slate-100">
         <div className="p-4 bg-blue-50/60 rounded-2xl border border-blue-100 space-y-1">
@@ -35,7 +37,7 @@ export const AboutPage: React.FC = () => (
           <div className="text-slate-600"><LocaleText value={"Review each venue’s published prices, availability and terms before booking."}/></div>
         </div>
         <div className="p-4 bg-blue-50/60 rounded-2xl border border-blue-100 space-y-1">
-          <div className="font-extrabold text-emerald-600 text-sm"><LocaleText value={"Instant Digital Pass"}/></div>
+          <div className="font-extrabold text-[#0C5CAB] text-sm"><LocaleText value={"Instant Digital Pass"}/></div>
           <div className="text-slate-600"><LocaleText value={"Eligible confirmed bookings include a digital pass. Paid offers require verified payment before a redeemable QR is issued."}/></div>
         </div>
         <div className="p-4 bg-blue-50/60 rounded-2xl border border-blue-100 space-y-1">
