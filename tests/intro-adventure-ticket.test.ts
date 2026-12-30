@@ -13,3 +13,5 @@ test('logo-first entertainment intro is identical on initial load and replay',()
 
 
 
+
+test('startup has a pre-module recovery path and a bounded fade fallback',()=>{const early=read('public/storage-bootstrap.js'),main=read('src/main.tsx');assert.match(early,/root\.dataset\.startupIntroHandled/);assert.match(early,/spotera-startup-retry/);assert.match(early,/10000/);assert.match(main,/window\.setTimeout\(fade,200\)/);assert.match(main,/if\(introFinished\)return/);});
