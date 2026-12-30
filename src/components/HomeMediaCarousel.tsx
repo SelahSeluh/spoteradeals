@@ -1,8 +1,8 @@
 import React,{useEffect,useMemo,useRef,useState} from 'react';
-import {ArrowRight,ChevronLeft,ChevronRight,Pause,Play} from 'lucide-react';
+import {ArrowRight,ExternalLink} from 'lucide-react';
 import {useApp} from '../context/AppContext';
 import {customerText} from '../lib/customerLocale';
-import {homeMediaSlides,isEditorialSlide} from '../utils/homeMedia';
+import {homeMediaSlides,isEditorialSlide,officialPromotion} from '../utils/homeMedia';
 import type {Deal,HomepageConfig} from '../types';
 
 export function HomeMediaCarousel({config,deals}:{config:HomepageConfig;deals:Deal[]}){
@@ -10,10 +10,11 @@ export function HomeMediaCarousel({config,deals}:{config:HomepageConfig;deals:De
  const tr=(s:string)=>customerText(s,language);
  const slides=useMemo(()=>homeMediaSlides(config,deals),[config,deals]);
  const [index,setIndex]=useState(0),[paused,setPaused]=useState(false),[reduced,setReduced]=useState(false),[visible,setVisible]=useState(false),[pageVisible,setPageVisible]=useState(true);
+ const [interacting,setInteracting]=useState(false);
  const [failedVideo,setFailedVideo]=useState<string|null>(null),[failedImage,setFailedImage]=useState<string|null>(null);
  const root=useRef<HTMLElement>(null),video=useRef<HTMLVideoElement>(null);
  const active=slides[index%Math.max(1,slides.length)];
- const playing=visible&&pageVisible&&!paused&&!reduced;
+ const playing=visible&&pageVisible&&!paused&&!reduced&&!interacting;
  useEffect(()=>{
   const mq=typeof window.matchMedia==='function'?window.matchMedia('(prefers-reduced-motion: reduce)'):null;
   const update=()=>setReduced(!!mq?.matches||!!(navigator as Navigator&{connection?:{saveData?:boolean}}).connection?.saveData);
@@ -27,20 +28,22 @@ export function HomeMediaCarousel({config,deals}:{config:HomepageConfig;deals:De
  useEffect(()=>{if(video.current){if(playing)void video.current.play().catch(()=>{});else video.current.pause()}},[active?.id,playing]);
  if(!active)return null;
  const target=deals.find(d=>d.id===active.dealId);
- const label=isEditorialSlide(active)?tr(active.mediaType==='video'?'Illustrative footage':'Illustrative photo'):active.sponsored?tr('Sponsored'):target&&target.merchantConfirmed!==true?tr('Preview'):target?tr('Featured'):tr('Promotion');
+ const external=officialPromotion(active);
+ const label=external?tr('Venue offer · illustrative photo'):isEditorialSlide(active)?tr(active.mediaType==='video'?'Illustrative footage':'Illustrative photo'):active.sponsored?tr('Sponsored'):target&&target.merchantConfirmed!==true?tr('Preview'):target?tr('Featured'):tr('Promotion');
  const showVideo=active.mediaType==='video'&&!!active.videoUrl&&failedVideo!==active.id&&playing;
  function navigate(){if(target){setSelectedDealId(target.id);setActiveView('deal-detail');return}const category=active.buttonLink?.startsWith('category:')?active.buttonLink.slice(9):'All';setSelectedCategory(category as any);setActiveView('explore')}
- function move(step:number){setIndex(i=>(i+step+slides.length)%slides.length)}
- return <section ref={root} className="spotera-home-media" aria-label={tr('Featured experiences')} aria-roledescription="carousel">
+ 
+ return <section ref={root} className="spotera-home-media" aria-label={tr('Featured experiences')} aria-roledescription="carousel" onFocusCapture={e=>setInteracting(e.target.matches(":focus-visible"))} onBlurCapture={e=>{if(!e.currentTarget.contains(e.relatedTarget))setInteracting(false)}}>
   <div className="spotera-media-stage">
+   {(external?.badge||(target?.merchantConfirmed===true&&target.discountPercent>0))&&<span className="spotera-promo-banner">{external?tr(external.badge):`${target!.discountPercent}% ${tr("Off")}`}</span>}
    <img className="spotera-media-poster" key={active.id} src={failedImage===active.id?'/places/skyline.jpg':active.imageUrl} alt="" onError={()=>setFailedImage(active.id)} decoding="async"/>
    {showVideo&&<video ref={video} key={active.id} src={active.videoUrl} poster={active.imageUrl} muted autoPlay playsInline preload="none" aria-hidden="true" onError={()=>setFailedVideo(active.id)}/>}
    <div className="spotera-media-caption">
     <span className="spotera-media-label">{label}</span><h2>{tr(active.title)}</h2>
     {active.subtitle&&<p>{tr(active.subtitle)}</p>}
-    {!active.hideButton&&config.postcardButtonEnabled!==false&&<button className="spotera-media-cta" onClick={navigate}>{tr(target?'View offer':active.buttonText||'Explore')}<ArrowRight size={16}/></button>}
+    {!active.hideButton&&config.postcardButtonEnabled!==false&&(external?<a className="spotera-media-cta" href={external.url} target="_blank" rel="noopener noreferrer">{tr("Official venue offer")}<ExternalLink size={16}/></a>:<button className="spotera-media-cta" onClick={navigate}>{tr(target?'View offer':active.buttonText||'Explore')}<ArrowRight size={16}/></button>)}
    </div>
   </div>
-  {slides.length>1&&<div className="spotera-media-controls"><button type="button" aria-label={tr('Previous slide')} onClick={()=>move(-1)}><ChevronLeft size={19}/></button><div className="spotera-media-dots">{slides.map((s,i)=><button key={s.id} type="button" aria-label={tr('Go to slide')+' '+(i+1)} aria-current={i===index%slides.length?'true':undefined} onClick={()=>setIndex(i)}><span/></button>)}</div><button type="button" aria-label={tr('Next slide')} onClick={()=>move(1)}><ChevronRight size={19}/></button>{!reduced&&<button type="button" aria-label={tr(paused?'Play slideshow':'Pause slideshow')} onClick={()=>setPaused(p=>!p)}>{paused?<Play size={17}/>:<Pause size={17}/>}</button>}</div>}
+  {slides.length>1&&<div className="spotera-media-controls"><div className="spotera-media-dots">{slides.map((s,i)=><button key={s.id} type="button" aria-label={tr('Go to slide')+' '+(i+1)} aria-current={i===index%slides.length?'true':undefined} onClick={()=>setIndex(i)}><span/></button>)}</div>{!reduced&&<button className="spotera-media-accessibility" type="button" onClick={()=>setPaused(p=>!p)}>{tr(paused?'Play slideshow':'Pause slideshow')}</button>}</div>}
  </section>
 }

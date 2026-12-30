@@ -1,14 +1,19 @@
 /** Public discovery listings, not Spotera partners or inventory. Sources checked 2026-12-18. */
 export type DirectoryVenue={id:string;name:string;city:'Dubai'|'Abu Dhabi';area:string;category:'Kids Play Areas'|'Attractions'|'Restaurants';description:string;source:string;aliases?:string};
 const entries: [string,string,DirectoryVenue['city'],string,DirectoryVenue['category'],string,string,string?][]=[
-['oktopus','Oktopus Park by We Play','Dubai','Cityland Mall','Kids Play Areas','Soft play, toddler play and interactive activities.','https://weplay.ae/','Octopus park We Play Cityland'],
+['ski-birthday','Ski Dubai','Dubai','Mall of the Emirates','Attractions','Birthday celebrations and snow activities for adults and children. Check official birthday pass eligibility.','https://www.skidxb.com/en-ae/ski-dubai/free-birthday-pass','adult birthday party celebrations couples friends snow'],
+['topgolf-events','Topgolf Dubai','Dubai','Emirates Golf Club','Attractions','Group celebrations, birthday outings, games and dining for adults and families.','https://topgolf.ae/dubai/events/','adult birthday party celebrations golf couples friends'],
+['tiger-strikes','Tiger Strikes Dubai','Dubai','Grand Hyatt, Megaplex','Attractions','Birthday celebrations with bowling, cricket, darts, pool and group dining.','https://dubaigolf.com/tigerstrikes/events-parties/','adult birthday party celebrations friends'],
+['brass-monkey-dubai','Brass Monkey Dubai','Dubai','Dubai','Attractions','Bowling, arcade, dining and birthday celebrations. Check venue age and entry rules.','https://brassmonkeysocial.com/','adult birthday party celebrations friends'],
+['brass-monkey-ad','Brass Monkey Abu Dhabi','Abu Dhabi','The Galleria, Al Maryah Island','Attractions','Bowling, arcade, dining and birthday celebrations. Check venue age and entry rules.','https://brassmonkeysocial.com/abu-dhabi','adult birthday party celebrations friends'],
+['oktopus','Oktopus Park by We Play','Dubai','Cityland Mall','Kids Play Areas','Soft play, toddler play, birthday parties and interactive activities.','https://weplay.ae/','Octopus park We Play Cityland'],
 ['fluffin','Fluffin Dog Café','Dubai','Dubai Creek Harbour','Restaurants','Waterfront café and separate supervised resident-dog experience.','https://fluffin.ae/'],
 ['fluffys','Fluffy’s Arcade & Cats Café','Dubai','Cityland Mall','Kids Play Areas','Kids arcade and cat café; supervision rules apply.','https://fluffys.ae/'],
 ['img','IMG Worlds of Adventure','Dubai','City of Arabia','Attractions','Indoor theme park with rides and themed zones.','https://www.imgworlds.com/about-us','IMG World'],
 ['woohoo','woo-hoo! Children’s Museum','Dubai','Al Quoz','Kids Play Areas','Hands-on learning galleries and creative play.','https://woo-hoo.ae/'],
 ['kids-hq','Kids HQ','Dubai','Al Barsha 2','Kids Play Areas','Indoor soft play, toddler activities and arts studio.','https://kidshq.ae/schools/'],
-['leo-dfc','Leo & Loona','Dubai','Dubai Festival City Mall','Kids Play Areas','Indoor play, workshops and family restaurant.','https://leoloona.ae/dubai/'],
-['leo-yas','Leo & Loona','Abu Dhabi','Yas Mall','Kids Play Areas','Indoor play and celebrations.','https://leoloona.ae/'],
+['leo-dfc','Leo & Loona','Dubai','Dubai Festival City Mall','Kids Play Areas','Indoor play, birthday celebrations, workshops and family restaurant.','https://leoloona.ae/dubai/'],
+['leo-yas','Leo & Loona','Abu Dhabi','Yas Mall','Kids Play Areas','Indoor play and birthday celebrations.','https://leoloona.ae/'],
 ['leo-dalma','Leo & Loona','Abu Dhabi','Dalma Mall','Kids Play Areas','Indoor play and celebrations.','https://leoloona.ae/'],
 ['caboodle','Caboodle','Abu Dhabi','The Galleria, Al Maryah Island','Kids Play Areas','Imaginative play, creative crafts and café.','https://caboodle.ae/'],
 ['play-dxb-mall','Play DXB','Dubai','Dubai Mall','Attractions','Indoor games and virtual reality attractions.','https://entertainment.emaar.com/attraction/play-dxb'],

@@ -81,5 +81,5 @@ export function formatAED(amount: number): string {
 
 /** Search source copy and every supported translation, including catalogue defaults. */
 export function offerSearchText(deal:Deal):string {
- return [deal.title,deal.description,deal.businessName,deal.city,deal.category,deal.district,...(deal.tags||[]),...SUPPORTED_LANGUAGES.flatMap(({code})=>[getLocalizedTitle(deal,code),getLocalizedDescription(deal,code)])].filter(Boolean).join(' ').toLocaleLowerCase();
+ return [deal.title,deal.description,deal.businessName,deal.city,deal.category,deal.district,deal.targetAgeGroup,deal.ageRange,...(deal.tags||[]),...(deal.whatIsIncluded||[]),...(deal.terms||[]),...SUPPORTED_LANGUAGES.flatMap(({code})=>[getLocalizedTitle(deal,code),getLocalizedDescription(deal,code)])].filter(Boolean).join(' ').toLocaleLowerCase();
 }

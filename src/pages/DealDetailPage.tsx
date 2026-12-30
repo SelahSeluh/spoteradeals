@@ -405,6 +405,15 @@ export const DealDetailPage: React.FC<DealDetailPageProps> = ({ onClaimCoupon, o
               )}
             </div>
 
+            <section className="bg-white rounded-2xl border border-[#E8EEF5] p-4 sm:p-5 space-y-3 text-sm">
+              <h3 className="font-bold text-[#123b76]"><LocaleText value="Good to know before you visit"/></h3>
+              <p><LocaleText value={venueConfirmed?'Review the included package, age restrictions, quantity, reservations and expiry before payment. Use only the confirmed QR at the specified venue.':'This is a discovery preview. Confirm current price, availability, inclusions and booking instructions directly with the venue.'}/></p>
+              {deal.importantInfo&&<p>{translateLiteral(deal.importantInfo,language)}</p>}
+              {!!deal.whatToBring?.length&&<div><h4 className="font-semibold"><LocaleText value="What to bring"/></h4><ul className="list-disc ps-5">{deal.whatToBring.map((item,i)=><li key={i}>{translateLiteral(item,language)}</li>)}</ul></div>}
+              <h4 className="font-bold"><LocaleText value="How to redeem your Spotera pass"/></h4>
+              <p><LocaleText value="Only verified paid bookings receive a single-use QR. Visit the correct branch before expiry, reserve if required, and let authorized venue staff validate your pass."/></p>
+              <a className="inline-flex min-h-11 items-center text-blue-800 underline" href="/terms"><LocaleText value="Terms & Conditions"/></a>
+            </section>
             {/* 5. KEY INFO ROWS */}
             <div className="bg-white rounded-2xl border border-[#E8EEF5] p-4 sm:p-5 shadow-2xs space-y-3">
               {/* Row 1: Hours */}

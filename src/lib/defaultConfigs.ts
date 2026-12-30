@@ -2,7 +2,7 @@ import { IntroAnimationConfig } from '../types';
 
 export const defaultIntroConfig: IntroAnimationConfig = {
   enabled: true,
-  durationSeconds: 2.6,
+  durationSeconds: 2,
   animationStyle: 'smooth-combined',
   backgroundType: 'video',
   solidGradient: {

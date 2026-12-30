@@ -1,3 +1,5 @@
+import {PriceRange} from '../components/PriceRange';
+import {emptyPriceRange,filterPrice,hasPriceRange,sortByPrice,invalidPriceRange} from '../utils/priceDiscovery';
 import {compareDistance} from '../lib/locationPreference';
 import {openInRange} from '../utils/catalogDates';
 import {getDealCoordinates,nearVenue} from '../lib/geoUtils';
@@ -63,6 +65,7 @@ export const ExplorePage: React.FC<ExplorePageProps> = ({ onClaimCoupon, onBookN
   const [onlyFavorites, setOnlyFavorites] = useState<boolean>(false);
   const [availabilityFilter, setAvailabilityFilter] = useState<'all' | 'available' | 'limited'>('all');
   const [sort,setSort]=useState('recommended');
+  const [range,setRange]=useState(emptyPriceRange);
   const [filterResetKey,setFilterResetKey]=useState(0);
 
   // Date Range Filter State
@@ -133,8 +136,8 @@ export const ExplorePage: React.FC<ExplorePageProps> = ({ onClaimCoupon, onBookN
       list=list.filter(deal=>openInRange(deal,dateFilter.startDate,dateFilter.endDate));
     }
 
-    if(sort==='low')return list.sort((a,b)=>a.discountPrice-b.discountPrice);
-    if(sort==='high')return list.sort((a,b)=>b.discountPrice-a.discountPrice);
+    list=filterPrice(list,range);
+    if(sort==='low'||sort==='high')return sortByPrice(list,sort);
     if(sort==='discount')return list.sort((a,b)=>Number(b.merchantConfirmed===true)-Number(a.merchantConfirmed===true)||b.discountPercent-a.discountPercent);
     // Rotate categories so the first screen has a mix of experiences.
     const rank=(deal:Deal)=>matchesCategory(deal,'Restaurants')?0:deal.category==='Attractions'?1:deal.category==='Entertainment'?2:3;
@@ -144,7 +147,7 @@ export const ExplorePage: React.FC<ExplorePageProps> = ({ onClaimCoupon, onBookN
       for(const group of buckets)if(group[i])mixed.push(group[i]);
     }
     return mixed.sort((a,b)=>Number(b.merchantConfirmed===true)-Number(a.merchantConfirmed===true)||compareDistance(a,b,businesses,userLocation));
-  }, [businesses,userLocation,deals, selectedCategory, selectedCity, query, filter, onlyFavorites, availabilityFilter, dateFilter, sort, savedDealIds, childrenAges]);
+  }, [businesses,userLocation,deals, selectedCategory, selectedCity, query, filter, onlyFavorites, availabilityFilter, dateFilter, sort, range, savedDealIds, childrenAges]);
 
   const mapped=filteredDeals.filter(deal=>getDealCoordinates(deal,businesses));
   const unmapped=filteredDeals.filter(deal=>!getDealCoordinates(deal,businesses));
@@ -155,9 +158,9 @@ export const ExplorePage: React.FC<ExplorePageProps> = ({ onClaimCoupon, onBookN
   React.useEffect(()=>{
     if(mapOpen)viewBar.current?.scrollIntoView?.({block:'start',behavior:'instant'});
   },[mapOpen]);
-  const places=!mapOpen&&!onlyFavorites&&!childrenAges.length&&filter==='All'&&availabilityFilter==='all'&&!dateFilter.startDate&&!dateFilter.endDate?searchPlaces(query,selectedCity,selectedCategory,language):[];
+  const places=!hasPriceRange(range)&&!mapOpen&&!onlyFavorites&&!childrenAges.length&&filter==='All'&&availabilityFilter==='all'&&!dateFilter.startDate&&!dateFilter.endDate?searchPlaces(query,selectedCity,selectedCategory,language):[];
   const showDirectory=places.length>0;
-  const count=[onlyFavorites,filter!=='All',availabilityFilter!=='all',!!childrenAges.length,dateFilter.preset!=='all'||!!dateFilter.startDate,sort!=='recommended'].filter(Boolean).length;
+  const count=[onlyFavorites,filter!=='All',availabilityFilter!=='all',!!childrenAges.length,dateFilter.preset!=='all'||!!dateFilter.startDate,sort!=='recommended',hasPriceRange(range)].filter(Boolean).length;
   const categories=[
     {id:'All',title:t('filterAll'),icon:Compass},
     {id:'Restaurants',title:labels.dining,icon:Utensils},
@@ -167,7 +170,7 @@ export const ExplorePage: React.FC<ExplorePageProps> = ({ onClaimCoupon, onBookN
   ];
   function reset(){
     panel.current?.querySelectorAll('details').forEach(section=>section.open=false);
-    setFilterResetKey(k=>k+1);setChildrenAges([]);setFilter('All');setSort('recommended');
+    setFilterResetKey(k=>k+1);setChildrenAges([]);setFilter('All');setSort('recommended');setRange(emptyPriceRange);
     setDateFilter({startDate:'',endDate:'',preset:'all'});setDenied(false);
     setOnlyFavorites(false);setAvailabilityFilter('all');
   }
@@ -195,6 +198,7 @@ export const ExplorePage: React.FC<ExplorePageProps> = ({ onClaimCoupon, onBookN
                 <option value="high">{t('sortPriceHigh')}</option>
                 {hasVerifiedDiscount&&<option value="discount">{t('sortDiscount')}</option>}
               </select></label>
+              <PriceRange value={range} onChange={setRange}/>
               <div className="sd-options">
                 {filters.map(item=><button key={item} type="button" aria-pressed={filter===item} disabled={locating} onClick={async()=>{
                   if(item==='Nearby'&&!await locate())return;
@@ -228,12 +232,13 @@ export const ExplorePage: React.FC<ExplorePageProps> = ({ onClaimCoupon, onBookN
             </div>
             <div className="sd-panel-actions">
               <button type="button" onClick={reset}>{t('resetAll')}</button>
-              <button type="button" disabled={locating} onClick={()=>panel.current?.close()}>{labels.show}</button>
+              <button type="button" disabled={locating||invalidPriceRange(range)} onClick={()=>panel.current?.close()}>{labels.show}</button>
             </div>
           </div>
         </dialog>
         <div className="sd-view" ref={viewBar}>
           <span role="status">{mapOpen?labels.onMap:previews?discoveryCopy('Offer previews',language):labels.results} · {mapOpen?mapped.length+'/'+filteredDeals.length:filteredDeals.length||places.length}</span>
+          <label className="spotera-quick-sort">{t('sortBy')}<select value={sort} onChange={e=>setSort(e.target.value)}><option value="recommended">{labels.recommended}</option><option value="low">{t('sortPriceLow')}</option><option value="high">{t('sortPriceHigh')}</option>{hasVerifiedDiscount&&<option value="discount">{t('sortDiscount')}</option>}</select></label>
           <div className="sd-segment">
             <button type="button" title={t('gridMode')} aria-pressed={!mapOpen} onClick={()=>setViewMode('grid')}><LayoutGrid size={16}/>{t('gridMode')}</button>
             <button type="button" title={t('mapMode')} disabled={!mapped.length} aria-pressed={mapOpen} onClick={()=>setViewMode('map')}><Map size={16}/>{t('mapMode')}</button>

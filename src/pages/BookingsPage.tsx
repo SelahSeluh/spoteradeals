@@ -58,6 +58,7 @@ export const BookingsPage: React.FC = () => {
     <div className="paper-passes pb-8 pt-4 px-4 sm:px-6">
       <div className="max-w-xl mx-auto flex flex-col gap-4">
         <h1 className="text-lg font-bold text-[#0D1B3E] text-start">{designTextForPasses('myPasses')}</h1>
+        <details className="rounded-xl border border-blue-100 bg-white p-4 text-sm"><summary className="font-bold text-blue-900"><LocaleText value="How to redeem your Spotera pass"/></summary><p className="mt-2"><LocaleText value="Show your confirmed paid pass to venue staff during the valid visit time. QR codes are single-use. Preview, unpaid, expired and cancelled passes are not redeemable."/></p><a href="/terms" className="inline-flex min-h-11 items-center text-blue-800 underline"><LocaleText value="Terms & Conditions"/></a></details>
         {!isLoggedIn ? <GuestAccountPanel destination="bookings" /> : <>
         {/* Tab Pills */}
         <div className="flex p-1 rounded-[14px] bg-white border border-[#E7EBF2] shadow-xs" role="group" aria-label={designTextForPasses('myPasses')}>
