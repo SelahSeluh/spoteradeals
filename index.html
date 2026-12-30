@@ -101,7 +101,11 @@ html[lang="en"] #spotera-early-intro [data-story-lang="en"],html[lang="ar"] #spo
       .spotera-launch .spotera-deal-intro-line b{color:#f67519;margin:0 .25em}
       .spotera-launch .story-track{display:none!important}
       @media(max-height:520px){.spotera-launch .spotera-deal-intro-line{bottom:52px;padding:5px 9px}}
-      /* Gentle entrance only; keep the original artwork and warm paper theme. */
+      /* Stable composition from prepaint through stylesheet loading. Only the final overlay fades. */
+      #spotera-early-intro .story-content{left:0!important;right:0!important;margin-inline:auto!important;transform:none!important;animation:none!important;transition:none!important}
+      #spotera-early-intro .story-backdrop{inset:32% 0 0!important;transform:none!important;animation:none!important;transition:none!important}
+      #spotera-early-intro .story-backdrop img{object-position:center 70%!important;transform:none!important;animation:none!important;transition:none!important}
+      #spotera-early-intro .story-brand,#spotera-early-intro .story-copy{animation:none!important;transition:none!important}
       html[data-spotera-skip] #spotera-early-intro:not([hidden]){display:block!important}
       html[data-spotera-skip] #spotera-static-loader{display:none!important}
       html[data-spotera-skip] #spotera-early-skip{opacity:.55;pointer-events:none}
