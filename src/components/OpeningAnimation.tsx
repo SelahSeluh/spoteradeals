@@ -21,13 +21,13 @@ export const OpeningAnimation:React.FC<OpeningAnimationProps>=({previewConfig,on
  const logo=(config.logoUrl==='/spoteradeals-logo.png'?undefined:safeMediaUrl(config.logoUrl))||'/spotera-mark.svg';
  useEffect(()=>{const id=window.setTimeout(()=>close.current(),config.enabled===false?0:duration*1000);return()=>clearTimeout(id)},[config.enabled,duration]);
  return <><style>{`
-.spotera-launch.spotera-launch{background:linear-gradient(180deg,#fffdf7,#f8fbff 44%,#fff6e9)!important;color:#15459c!important}
+.spotera-launch.spotera-launch{background:linear-gradient(180deg,#f5f9ff,#f8fbff 44%,#eaf4ff)!important;color:#15459c!important}
 .spotera-launch .story-backdrop{inset:32% 0 0!important}
 .spotera-launch .story-backdrop img,.spotera-launch .story-backdrop video{width:100%;height:100%;object-fit:cover;object-position:center 70%}
-.spotera-launch .story-backdrop:after{content:'';position:absolute;inset:0;background:linear-gradient(180deg,#f8fbff,#f8fbff00 35%,transparent 75%,#fff6e955)!important}
+.spotera-launch .story-backdrop:after{content:'';position:absolute;inset:0;background:linear-gradient(180deg,#f8fbff,#f8fbff00 35%,transparent 75%,#eaf4ff55)!important}
 .spotera-launch .story-brand,.spotera-launch .story-copy,.spotera-launch .story-content,.spotera-launch .story-track i{animation:none!important;transition:none!important}
 .spotera-launch.spotera-launch .story-brand h1,.spotera-launch.spotera-launch .story-copy p{color:#15459c!important;text-shadow:none!important}
-.spotera-launch .spotera-deal-intro-line{position:absolute;bottom:clamp(82px,17cqh,145px);left:50%;transform:translateX(-50%);z-index:3;width:min(92%,660px);text-align:center;color:#15459c;background:#fffdf2ed;border:1px solid #dce8ee;border-radius:16px;padding:12px 16px;font:700 clamp(10px,2.5cqw,14px)/1.6 system-ui,sans-serif;letter-spacing:.05em}
+.spotera-launch .spotera-deal-intro-line{position:absolute;bottom:clamp(82px,17cqh,145px);left:50%;transform:translateX(-50%);z-index:3;width:min(92%,660px);text-align:center;color:#15459c;background:#f7fbffed;border:1px solid #dce8ee;border-radius:16px;padding:12px 16px;font:700 clamp(10px,2.5cqw,14px)/1.6 system-ui,sans-serif;letter-spacing:.05em}
 .spotera-launch .spotera-deal-intro-line b{color:#f67519;margin:0 .25em}
 .spotera-launch .story-track{display:none!important}
 @keyframes spoteraSoftAppear{from{opacity:0}to{opacity:1}}

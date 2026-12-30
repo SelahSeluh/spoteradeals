@@ -6,8 +6,8 @@
     <script id="spotera-prepaint">(function(){var h=document.documentElement,l='en';try{var s=localStorage.getItem('spotera_lang');if(['en','ar','ru','fr','ur','af','zh'].indexOf(s)!==-1)l=s}catch(e){}h.lang=l;h.dir=l==='ar'||l==='ur'?'rtl':'ltr';var seen=false;try{seen=sessionStorage.getItem('spotera_intro_seen')==='true'}catch(e){}var q=new URLSearchParams(location.search);if(seen||location.pathname!=='/'||location.hash||["view","page","deal","dealId","id","reset_token","checkout_session_id","code","state","error","error_description","access_token","token","session_id","payment_intent","redirect","next"].some(function(k){return q.has(k)}))h.removeAttribute('data-spotera-launch');else{if(window.performance&&performance.mark)performance.mark('spotera-intro-start');if(document.head&&window.matchMedia){var image=document.createElement('link');image.rel='preload';image.as='image';image.fetchPriority='high';image.href=window.matchMedia('(min-width: 900px) and (min-resolution: 2dppx), (min-width: 1200px) and (min-resolution: 1.5dppx), (min-width: 1921px)').matches?'/find-your-next/map-4k.webp':'/find-your-next/map-1920.webp';document.head.appendChild(image)}}})();</script>
     <style>
       html,body{margin:0;min-height:100%}
-      html[data-spotera-launch],html[data-spotera-launch] body{background:#fffdf7!important}
-      #spotera-static-loader{position:fixed;inset:0;z-index:1000;display:grid;place-items:center;background:#fffdf7;pointer-events:none}
+      html[data-spotera-launch],html[data-spotera-launch] body{background:#f5f9ff!important}
+      #spotera-static-loader{position:fixed;inset:0;z-index:1000;display:grid;place-items:center;background:#f5f9ff;pointer-events:none}
       #spotera-static-loader img{display:block;width:96px;height:96px}
       html[data-spotera-launch] #spotera-static-loader{display:none!important}
     </style>
@@ -45,7 +45,7 @@
     
     <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Organization","@id":"https://spoteradeals.com/#organization","name":"SpoteraDeals","url":"https://spoteradeals.com/","logo":{"@type":"ImageObject","url":"https://spoteradeals.com/icon-512.png","width":512,"height":512},"sameAs":["https://www.instagram.com/spoteradealsae/"],"description":"Discover family-friendly places, dining offers, attractions and experiences across the UAE."},{"@type":"WebSite","@id":"https://spoteradeals.com/#website","url":"https://spoteradeals.com/","name":"SpoteraDeals","alternateName":["Spotera Deals"],"publisher":{"@id":"https://spoteradeals.com/#organization"}}]}</script>
     <style>
-      html,body{margin:0;min-height:100%;background:#fff9ed}
+      html,body{margin:0;min-height:100%;background:#f5f9ff}
       .spotera-custom-intro .story-backdrop{inset:0!important}.spotera-custom-intro .story-backdrop video,.spotera-custom-intro .story-backdrop img{width:100%;height:100%;object-fit:cover}.spotera-custom-intro .story-backdrop:after{background:linear-gradient(180deg,#061c3cbb,transparent 85%)!important}.spotera-custom-intro .story-copy p,.spotera-custom-intro .story-brand h1{color:white!important;text-shadow:0 2px 8px #0008}
       #spotera-early-intro{--story-duration:2.6s}
       html:not([data-spotera-launch]):not([data-spotera-skip]) #spotera-early-intro{display:none!important}
@@ -60,7 +60,7 @@
 .spotera-launch .story-brand h1,.spotera-launch .story-copy p{color:#fff!important;text-shadow:0 2px 12px #001c36b0}
 .spotera-launch .story-track i{animation:none!important;transform:scaleX(1)!important}
 
-.spotera-launch.spotera-launch{position:fixed;inset:0;z-index:1000;box-sizing:border-box;min-height:0;container-type:size;isolation:isolate;overflow:hidden;display:grid;place-items:center;background:linear-gradient(180deg,#bce8ff 0%,#f6fbff 40%,#fff7e5 100%)!important;color:#15459c;font:700 16px/1.4 system-ui,sans-serif;padding:0}
+.spotera-launch.spotera-launch{position:fixed;inset:0;z-index:1000;box-sizing:border-box;min-height:0;container-type:size;isolation:isolate;overflow:hidden;display:grid;place-items:center;background:linear-gradient(180deg,#bce8ff 0%,#f6fbff 40%,#eaf4ff 100%)!important;color:#15459c;font:700 16px/1.4 system-ui,sans-serif;padding:0}
 .spotera-launch:before,.spotera-launch:after{display:none!important}
 .spotera-launch *, .spotera-launch *:before,.spotera-launch *:after{box-sizing:border-box}
 .spotera-launch .story-backdrop{position:absolute;inset:35% 0 0;overflow:hidden;pointer-events:none;z-index:-1}
@@ -91,13 +91,13 @@
 #spotera-early-intro [data-story-lang]{display:none}
 html[lang="en"] #spotera-early-intro [data-story-lang="en"],html[lang="ar"] #spotera-early-intro [data-story-lang="ar"],html[lang="fr"] #spotera-early-intro [data-story-lang="fr"],html[lang="ru"] #spotera-early-intro [data-story-lang="ru"],html[lang="zh"] #spotera-early-intro [data-story-lang="zh"],html[lang="ur"] #spotera-early-intro [data-story-lang="ur"],html[lang="af"] #spotera-early-intro [data-story-lang="af"]{display:inline}
       /* Warm paper-and-ocean Spotera identity; no full-screen navy takeover. */
-      .spotera-launch.spotera-launch{background:linear-gradient(180deg,#fffdf7 0%,#f8fbff 44%,#fff6e9 100%)!important;color:#15459c!important}
+      .spotera-launch.spotera-launch{background:linear-gradient(180deg,#f5f9ff 0%,#f8fbff 44%,#eaf4ff 100%)!important;color:#15459c!important}
       .spotera-launch .story-backdrop{inset:32% 0 0!important}
-      .spotera-launch .story-backdrop:after{background:linear-gradient(180deg,#f8fbff 0%,#f8fbff00 35%,transparent 75%,#fff6e955)!important}
+      .spotera-launch .story-backdrop:after{background:linear-gradient(180deg,#f8fbff 0%,#f8fbff00 35%,transparent 75%,#eaf4ff55)!important}
       .spotera-launch.spotera-launch .story-brand h1,.spotera-launch.spotera-launch .story-copy p{color:#15459c!important;text-shadow:none!important}
       .spotera-launch .story-content{top:clamp(24px,9cqh,100px)!important}
       .spotera-launch .story-brand img{width:clamp(72px,18cqw,112px)!important;height:clamp(72px,18cqw,112px)!important}
-      .spotera-launch .spotera-deal-intro-line{position:absolute;bottom:clamp(82px,17cqh,145px);left:50%;transform:translateX(-50%);z-index:3;width:min(92%,660px);text-align:center;color:#15459c;background:#fffdf2ed;border:1px solid #dce8ee;border-radius:16px;padding:12px 16px;font:700 clamp(10px,2.5cqw,14px)/1.6 system-ui,sans-serif;letter-spacing:.05em;box-shadow:0 5px 18px #12406a15}
+      .spotera-launch .spotera-deal-intro-line{position:absolute;bottom:clamp(82px,17cqh,145px);left:50%;transform:translateX(-50%);z-index:3;width:min(92%,660px);text-align:center;color:#15459c;background:#f7fbffed;border:1px solid #dce8ee;border-radius:16px;padding:12px 16px;font:700 clamp(10px,2.5cqw,14px)/1.6 system-ui,sans-serif;letter-spacing:.05em;box-shadow:0 5px 18px #12406a15}
       .spotera-launch .spotera-deal-intro-line b{color:#f67519;margin:0 .25em}
       .spotera-launch .story-track{display:none!important}
       @media(max-height:520px){.spotera-launch .spotera-deal-intro-line{bottom:52px;padding:5px 9px}}
