@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {PGlite} from '@electric-sql/pglite';
-import {importSnapshot,canonicalChecksum,readRows,writeChanges,by,eq,append,fullScope,ensureImported,recordCounts} from '../src/server/postgresCommerce';
+import {importSnapshot,canonicalChecksum,readRows,writeChanges,by,eq,append,fullScope,ensureImported,recordCounts,databaseFailureKind} from '../src/server/postgresCommerce';
 import {emptyCommerce,reserve,cancel,payWithPoints,redeem} from '../src/server/commerce';
 const ddl=readFileSync('db/commerce-postgres.sql','utf8');
 const fixture={id:'u1',role:'CUSTOMER' as const,email:'test@example.invalid',name:'Test',hash:'fixture',refundPoints:10000};
@@ -51,3 +51,5 @@ test('indexed scoped access stays bounded for synthetic catalogue growth',async(
   const plan=await db.query("explain select data from spotera.bookings where environment='sandbox' and data->>'userId'='user-1'");assert.match(JSON.stringify(plan.rows),/spotera_booking_customer/);
  }finally{await db.close()}
 });
+
+test('database diagnostics classify failures without exposing raw error messages or credentials',()=>{assert.equal(databaseFailureKind(Object.assign(new Error('private host secret'),{code:'28P01'})),'authentication');assert.equal(databaseFailureKind(Object.assign(new Error('private host'),{code:'ENETUNREACH'})),'network');assert.equal(databaseFailureKind(new Error('DATABASE_NOT_IMPORTED')),'not_imported');assert.equal(databaseFailureKind(new Error('postgres://user:password@host')),'other');});
