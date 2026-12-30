@@ -1,3 +1,5 @@
+import {PriceRange} from '../components/PriceRange';
+import {emptyPriceRange,filterPrice,hasPriceRange,sortByPrice,invalidPriceRange} from '../utils/priceDiscovery';
 import {compareDistance} from '../lib/locationPreference';
 import {FamilyOptions,useDiscoveryLabels} from '../components/DiscoveryControls';
 import {searchPlaces,matchesWords} from '../lib/venueSearch';
@@ -46,6 +48,8 @@ export const SearchPage: React.FC = () => {
   const [localQuery, setLocalQuery] = useState(searchQuery || '');
   const [isHistoryOpen, setIsHistoryOpen] = useState(false);
   const [childrenAges, setChildrenAges] = useState<number[]>([]);
+  const [range,setRange]=useState(emptyPriceRange);
+  const [sort,setSort]=useState('recommended');
   const [filterState, setFilterState] = useState<FilterState>({});
   const searchContainerRef = useRef<HTMLDivElement>(null);
 
@@ -81,7 +85,7 @@ export const SearchPage: React.FC = () => {
   const handleClear = () => {
     setLocalQuery('');
     setSearchQuery('');
-    setFilterState({});setChildrenAges([]);setDenied(false);
+    setFilterState({});setChildrenAges([]);setDenied(false);setRange(emptyPriceRange);setSort('recommended');
   };
 
   // Comprehensive multi-filter matching logic
@@ -148,10 +152,13 @@ export const SearchPage: React.FC = () => {
       list = list.filter((d) => d.isFeatured || d.isTrending);
     }
 
+    list=filterPrice(list,range);
+    if(sort==='low'||sort==='high')return sortByPrice(list,sort);
+    if(sort==='discount')return list.sort((a,b)=>Number(b.merchantConfirmed===true)-Number(a.merchantConfirmed===true)||b.discountPercent-a.discountPercent);
     return list.sort((a,b)=>Number(b.merchantConfirmed===true)-Number(a.merchantConfirmed===true)||compareDistance(a,b,businesses,userLocation));
-  }, [selectedCity,businesses,userLocation,deals, localQuery, filterState, childrenAges]);
+  }, [selectedCity,businesses,userLocation,deals, localQuery, filterState, childrenAges,range,sort]);
 
-  const showDirectory=!childrenAges.length&&!Object.values(filterState).some(Boolean)&&searchPlaces(localQuery,selectedCity,'All',language).length>0;
+  const showDirectory=!hasPriceRange(range)&&!childrenAges.length&&!Object.values(filterState).some(Boolean)&&searchPlaces(localQuery,selectedCity,'All',language).length>0;
   return (
     <div
       className="min-h-screen bg-slate-50 text-slate-900 font-sans pb-24"
@@ -213,6 +220,7 @@ export const SearchPage: React.FC = () => {
           <details className="sd-search-options">
             <summary><SlidersHorizontal size={16}/>{labels.filters} {(childrenAges.length||Object.values(filterState).some(Boolean))?'•':''}</summary>
             {locationNote}
+            <PriceRange value={range} onChange={setRange}/>
 
           {/* Smart Filter Chips Bar */}
           <div className="mt-3">
@@ -234,7 +242,7 @@ export const SearchPage: React.FC = () => {
 
       {/* Main Results Container */}
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
-        <div className="flex items-center justify-between">
+        <div className="flex flex-wrap gap-3 items-center justify-between">
           <div>
             <h1 className="text-base sm:text-lg font-black text-slate-900 tracking-tight">
               {localQuery
@@ -245,9 +253,8 @@ export const SearchPage: React.FC = () => {
               {labels.results} · {results.length}
             </p>
           </div>
+          <label className="spotera-quick-sort">{t('sortBy')}<select value={sort} onChange={e=>setSort(e.target.value)}><option value="recommended">{labels.recommended}</option><option value="low">{t('sortPriceLow')}</option><option value="high">{t('sortPriceHigh')}</option>{deals.some(d=>d.merchantConfirmed===true&&d.discountPercent>0)&&<option value="discount">{t('sortDiscount')}</option>}</select></label>
         </div>
-
-        {showDirectory&&<VenueDirectory query={localQuery} city={selectedCity} initialLimit={results.length?3:12}/>}
         {/* Responsive Grid for Deals */}
         {results.length > 0 ? (
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 sm:gap-6">
@@ -291,6 +298,7 @@ export const SearchPage: React.FC = () => {
             </button>
           </div>
         )}
+        {showDirectory&&<VenueDirectory query={localQuery} city={selectedCity} initialLimit={12}/>}
       </div>
     </div>
   );

@@ -1,14 +1,15 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync,statSync} from 'node:fs';
-import {homeMediaSlides,defaultHomeMediaSlides} from '../src/utils/homeMedia';
+import {homeMediaSlides,defaultHomeMediaSlides,officialPromotion} from '../src/utils/homeMedia';
 import {customerText,customerLanguages} from '../src/lib/customerLocale';
 import type {HomepageConfig,Deal} from '../src/types';
 const config={heroSlides:[],heroIncludeTopOffers:true,heroPostcardMode:'slideshow'} as HomepageConfig;
 test('homepage presents a balanced photo and video rotation without unconfirmed commercial promotions',()=>{
- const result=homeMediaSlides(config,[]);
+ const result=homeMediaSlides(config,[],Date.parse('2027-01-07T00:00:00+04:00'));
  assert.deepEqual(result.map(s=>s.mediaType),['video','image','video','image']);
  for(const s of result){assert.ok(statSync('public'+s.imageUrl).size>0);if(s.videoUrl){assert.ok(statSync('public'+s.videoUrl).size<1000000);assert.ok(statSync('public'+s.videoUrl).size>0)}}
+ const featured=homeMediaSlides(config,[],Date.parse('2026-12-30T00:00:00+04:00'));assert.equal(featured.filter(s=>officialPromotion(s,Date.parse('2026-12-30T00:00:00+04:00'))).length,2);
  assert.equal(homeMediaSlides({...config,heroShowEditorialDefaults:false},[]).length,0);
  const draft={id:'draft',title:'Draft',merchantConfirmed:false} as Deal;
  assert.equal(homeMediaSlides(config,[draft]).some(s=>s.dealId==='draft'),false);

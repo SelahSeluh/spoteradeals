@@ -3,6 +3,18 @@ import {literalUi} from './literalUi';
 import type {Language} from '../types';
 // English source followed by Arabic, Russian, French, Urdu, Afrikaans, Chinese.
 export const customerRows = [
+["Price range (AED)","نطاق السعر (درهم)","Диапазон цен (AED)","Fourchette de prix (AED)","قیمت کی حد (درہم)","Prysreeks (AED)","价格范围（AED）"],
+["Minimum price","الحد الأدنى للسعر","Минимальная цена","Prix minimum","کم از کم قیمت","Minimumprys","最低价"],
+["Maximum price","الحد الأقصى للسعر","Максимальная цена","Prix maximum","زیادہ سے زیادہ قیمت","Maksimumprys","最高价"],
+["Maximum price must be at least the minimum.","يجب ألا يقل الحد الأقصى عن الحد الأدنى.","Максимальная цена не может быть меньше минимальной.","Le prix maximum doit être supérieur ou égal au minimum.","زیادہ سے زیادہ قیمت کم سے کم سے کم نہیں ہونی چاہیے۔","Maksimumprys moet minstens die minimum wees.","最高价不得低于最低价。"],
+["Prices are per guest or per package as indicated on each offer.","الأسعار للفرد أو للباقة كما هو موضح في كل عرض.","Цены за гостя или за пакет, как указано в предложении.","Prix par personne ou par forfait selon l’offre.","قیمت فی مہمان یا فی پیکیج ہے جیسا کہ ہر آفر میں درج ہے۔","Pryse is per gas of per pakket soos aangedui.","每项优惠标明按人或按套餐计价。"],
+["Free birthday pass","تذكرة عيد ميلاد مجانية","Бесплатный билет на день рождения","Pass anniversaire gratuit","مفت سالگرہ پاس","Gratis verjaarsdagpas","免费生日通行证"],
+["20% dining discount","خصم 20٪ على الطعام","Скидка 20% на питание","20 % de réduction sur la restauration","کھانے پر 20٪ رعایت","20% eetafslag","餐饮八折"],
+["Venue offer · illustrative photo","عرض المكان · صورة توضيحية","Предложение заведения · иллюстрация","Offre du lieu · photo illustrative","مقام کی آفر · مثالی تصویر","Plek-aanbod · illustratiewe foto","场地方优惠 · 示意照片"],
+["Official venue offer","العرض الرسمي للمكان","Официальное предложение заведения","Offre officielle du lieu","مقام کی سرکاری آفر","Amptelike aanbod","场地方官方优惠"],
+["How to redeem your Spotera pass","كيف تستخدم تذكرتك من سبوتيرا","Как использовать пропуск Spotera","Comment utiliser votre pass Spotera","Spotera پاس استعمال کرنے کا طریقہ","Hoe om jou Spotera-pas te gebruik","如何兑换 Spotera 通行证"],
+["Good to know before you visit","معلومات قبل الزيارة","Что нужно знать перед посещением","À savoir avant votre visite","دورے سے پہلے جاننے کی باتیں","Goed om te weet voor jou besoek","到访前须知"],
+["Founder, Spotera Deals","مؤسس سبوتيرا ديلز","Основатель Spotera Deals","Fondateur de Spotera Deals","Spotera Deals کے بانی","Stigter, Spotera Deals","Spotera Deals 创始人"],
 ["Discover cafés and dining experiences.","اكتشف المقاهي وتجارب الطعام.","Откройте для себя кафе и рестораны.","Découvrez des cafés et des expériences culinaires.","کیفے اور کھانے کے تجربات دریافت کریں۔","Ontdek kafees en eetervarings.","探索咖啡馆和美食体验。"],
 ["Discover new places across the UAE.","اكتشف أماكن جديدة في الإمارات.","Откройте новые места в ОАЭ.","Découvrez de nouveaux lieux aux Émirats.","متحدہ عرب امارات میں نئی جگہیں دریافت کریں۔","Ontdek nuwe plekke regoor die VAE.","探索阿联酋的新去处。"],
 ["Find fun indoor experiences.","اكتشف تجارب داخلية ممتعة.","Найдите увлекательные занятия в помещении.","Trouvez des activités ludiques en intérieur.","اندرونی تفریحی سرگرمیاں تلاش کریں۔","Vind prettige binnenshuise ervarings.","寻找有趣的室内体验。"],

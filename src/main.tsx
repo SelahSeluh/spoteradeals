@@ -28,7 +28,7 @@ try{const saved=localStorage.getItem('spotera_lang') as Language;if(['en','ar','
 document.documentElement.lang=language;document.documentElement.dir=language==='ar'||language==='ur'?'rtl':'ltr';
 const skip=document.getElementById('spotera-early-skip') as HTMLButtonElement|null;
 if(earlyIntro)earlyIntro.dir=language==='ar'||language==='ur'?'rtl':'ltr';
-const gate=createStartupGate(()=>{if(introVisible){try{sessionStorage.setItem('spotera_intro_seen','true')}catch{}}if(root)root.inert=false;staticLoader?.remove();if(earlyIntro&&introVisible&&!document.documentElement.hasAttribute('data-spotera-skip')&&!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches){earlyIntro.inert=true;earlyIntro.style.pointerEvents='none';earlyIntro.style.transition='opacity 160ms ease-out';earlyIntro.style.opacity='0';window.setTimeout(()=>{earlyIntro.remove();document.documentElement.removeAttribute('data-spotera-launch');},180);}else{earlyIntro?.remove();document.documentElement.removeAttribute('data-spotera-launch');}document.querySelector('meta[name="theme-color"]')?.setAttribute('content','#ffffff');},introVisible);
+const gate=createStartupGate(()=>{if(introVisible){try{sessionStorage.setItem('spotera_intro_seen','true')}catch{}}if(root)root.inert=false;staticLoader?.remove();if(earlyIntro&&introVisible&&!document.documentElement.hasAttribute('data-spotera-skip')&&!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches){earlyIntro.inert=true;earlyIntro.style.pointerEvents='none';earlyIntro.style.transition='opacity 280ms ease-in-out';requestAnimationFrame(()=>requestAnimationFrame(()=>{earlyIntro.style.opacity='0';window.setTimeout(()=>{earlyIntro.remove();document.documentElement.removeAttribute('data-spotera-launch');},300);}));}else{earlyIntro?.remove();document.documentElement.removeAttribute('data-spotera-launch');}document.querySelector('meta[name="theme-color"]')?.setAttribute('content','#ffffff');},introVisible);
 // Keep the first paint photographic. Published CMS video/slideshow settings must not
 // replace the approved static skyline during startup.
 let introTimer=0;
@@ -36,7 +36,9 @@ if(earlySkip){
   if(skip){skip.disabled=true;skip.textContent=designText(language,'wait')}
   gate.skip();
 }else if(introVisible){
-  gate.minimumElapsed();
+  const start=performance.getEntriesByName('spotera-intro-start','mark')[0]?.startTime??performance.now();
+  const remaining=Math.max(0,2000-(performance.now()-start));
+  introTimer=window.setTimeout(()=>gate.minimumElapsed(),remaining);
 }
 skip?.addEventListener('click',()=>{
   clearTimeout(introTimer);
