@@ -87,3 +87,15 @@ body:has(.sd-filter-panel[open]){overflow:hidden}
 [class~="text-[8px]"],[class~="text-[9px]"],[class~="text-[10px]"]{font-size:12px!important;line-height:1.35}
 .fn-menu-card>button,.spotera-workspace-actions>button,.spotera-partner-tabs>button{min-height:44px}
 @media(pointer:coarse){.fn-icon,.fn-profile-card,.paper-passes button{min-height:44px;min-width:44px}}
+
+/* Sort labels must fit at narrow mobile widths, including long translations. */
+.spotera-quick-sort{flex:0 1 auto;min-width:0;max-width:100%;justify-content:flex-start;gap:8px}
+.spotera-quick-sort select,.sd-view .spotera-quick-sort select{box-sizing:border-box;min-width:220px;max-width:100%;width:auto;padding-inline:10px 30px;font-size:14px;line-height:1.4;text-overflow:clip}
+.sd-fields>label select{box-sizing:border-box;padding-inline:12px 30px;min-width:0;width:100%;max-width:100%;line-height:1.4}
+@media(max-width:639px){
+ .spotera-quick-sort,.sd-view .spotera-quick-sort{order:3;flex:1 0 100%;display:grid;grid-template-columns:auto minmax(0,1fr);width:100%;max-width:100%;justify-content:stretch}
+ .spotera-quick-sort select,.sd-view .spotera-quick-sort select{width:100%;min-width:0;max-width:none;font-size:16px}
+}
+@media(max-width:360px){
+ .spotera-quick-sort,.sd-view .spotera-quick-sort{grid-template-columns:minmax(0,1fr);gap:4px}
+}

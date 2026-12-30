@@ -28,7 +28,40 @@ try{const saved=localStorage.getItem('spotera_lang') as Language;if(['en','ar','
 document.documentElement.lang=language;document.documentElement.dir=language==='ar'||language==='ur'?'rtl':'ltr';
 const skip=document.getElementById('spotera-early-skip') as HTMLButtonElement|null;
 if(earlyIntro)earlyIntro.dir=language==='ar'||language==='ur'?'rtl':'ltr';
-const gate=createStartupGate(()=>{if(introVisible){try{sessionStorage.setItem('spotera_intro_seen','true')}catch{}}if(root)root.inert=false;staticLoader?.remove();if(earlyIntro&&introVisible&&!document.documentElement.hasAttribute('data-spotera-skip')&&!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches){earlyIntro.inert=true;earlyIntro.style.pointerEvents='none';earlyIntro.style.transition='opacity 280ms ease-in-out';requestAnimationFrame(()=>requestAnimationFrame(()=>{earlyIntro.style.opacity='0';window.setTimeout(()=>{earlyIntro.remove();document.documentElement.removeAttribute('data-spotera-launch');},300);}));}else{earlyIntro?.remove();document.documentElement.removeAttribute('data-spotera-launch');}document.querySelector('meta[name="theme-color"]')?.setAttribute('content','#ffffff');},introVisible);
+// Reveal a committed, painted destination underneath the static intro. Decode the
+// shared auth artwork first (bounded for slow networks); keep the overlay opaque until then.
+const finishIntro = () => {
+  earlyIntro?.remove();
+  document.documentElement.removeAttribute('data-spotera-launch');
+  document.documentElement.removeAttribute('data-spotera-skip');
+  staticLoader?.remove();
+  document.querySelector('meta[name="theme-color"]')?.setAttribute('content','#ffffff');
+};
+const gate=createStartupGate(()=>{
+  if(introVisible){try{sessionStorage.setItem('spotera_intro_seen','true')}catch{}}
+  if(!earlyIntro||!introVisible||document.documentElement.hasAttribute('data-spotera-skip')||window.matchMedia?.('(prefers-reduced-motion: reduce)').matches){
+    if(root)root.inert=false;finishIntro();return;
+  }
+  earlyIntro.inert=true;
+  earlyIntro.style.pointerEvents='none';
+  earlyIntro.style.setProperty('opacity','1','important');
+  earlyIntro.style.setProperty('transition','opacity 520ms cubic-bezier(.22,.61,.36,1)','important');
+  earlyIntro.style.setProperty('will-change','opacity');
+  const artwork=root?.querySelector<HTMLImageElement>('.sd-auth-crisp-backdrop');
+  const reveal=()=>{
+    if(root)root.inert=false;
+    staticLoader?.remove();
+    // Make the destination paint in its final position before starting the fade.
+    requestAnimationFrame(()=>requestAnimationFrame(()=>{
+      earlyIntro.addEventListener('transitionend',event=>{if(event.target===earlyIntro&&event.propertyName==='opacity')finishIntro()},{once:true});
+      earlyIntro.style.setProperty('opacity','0','important');
+      window.setTimeout(finishIntro,650);
+    }));
+  };
+  if(artwork&&typeof artwork.decode==='function'){
+    void Promise.race([artwork.decode().catch(()=>{}),new Promise<void>(resolve=>window.setTimeout(resolve,350))]).then(reveal);
+  }else reveal();
+},introVisible);
 // Keep the first paint photographic. Published CMS video/slideshow settings must not
 // replace the approved static skyline during startup.
 let introTimer=0;

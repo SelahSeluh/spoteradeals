@@ -158,7 +158,8 @@ export const SearchPage: React.FC = () => {
     return list.sort((a,b)=>Number(b.merchantConfirmed===true)-Number(a.merchantConfirmed===true)||compareDistance(a,b,businesses,userLocation));
   }, [selectedCity,businesses,userLocation,deals, localQuery, filterState, childrenAges,range,sort]);
 
-  const showDirectory=!hasPriceRange(range)&&!childrenAges.length&&!Object.values(filterState).some(Boolean)&&searchPlaces(localQuery,selectedCity,'All',language).length>0;
+  const directoryCount=!hasPriceRange(range)&&!childrenAges.length&&!Object.values(filterState).some(Boolean)?searchPlaces(localQuery,selectedCity,'All',language).length:0;
+  const showDirectory=directoryCount>0;
   return (
     <div
       className="min-h-screen bg-slate-50 text-slate-900 font-sans pb-24"
@@ -250,7 +251,7 @@ export const SearchPage: React.FC = () => {
                 : (t('allDeals') || 'All UAE Deals & Passes')}
             </h1>
             <p className="text-xs text-slate-500 mt-0.5">
-              {labels.results} · {results.length}
+              {results.length>0?labels.results+' · '+results.length:showDirectory?discoveryCopy('Places to discover',language)+' · '+directoryCount:labels.results+' · 0'}
             </p>
           </div>
           <label className="spotera-quick-sort">{t('sortBy')}<select value={sort} onChange={e=>setSort(e.target.value)}><option value="recommended">{labels.recommended}</option><option value="low">{t('sortPriceLow')}</option><option value="high">{t('sortPriceHigh')}</option>{deals.some(d=>d.merchantConfirmed===true&&d.discountPercent>0)&&<option value="discount">{t('sortDiscount')}</option>}</select></label>
