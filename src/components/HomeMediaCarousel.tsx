@@ -6,7 +6,7 @@ import {homeMediaSlides,isEditorialSlide,officialPromotion} from '../utils/homeM
 import type {Deal,HomepageConfig} from '../types';
 
 export function HomeMediaCarousel({config,deals}:{config:HomepageConfig;deals:Deal[]}){
- const {language,setActiveView,setSelectedCategory,setSelectedDealId}=useApp();
+ const {language,setActiveView,setSelectedCategory,setSelectedDealId,setSearchQuery}=useApp();
  const tr=(s:string)=>customerText(s,language);
  const slides=useMemo(()=>homeMediaSlides(config,deals),[config,deals]);
  const [index,setIndex]=useState(0),[paused,setPaused]=useState(false),[reduced,setReduced]=useState(false),[visible,setVisible]=useState(false),[pageVisible,setPageVisible]=useState(true);
@@ -29,15 +29,15 @@ export function HomeMediaCarousel({config,deals}:{config:HomepageConfig;deals:De
  if(!active)return null;
  const target=deals.find(d=>d.id===active.dealId);
  const external=officialPromotion(active);
- const label=external?tr('Venue offer · illustrative photo'):isEditorialSlide(active)?tr(active.mediaType==='video'?'Illustrative footage':'Illustrative photo'):active.sponsored?tr('Sponsored'):target&&target.merchantConfirmed!==true?tr('Preview'):target?tr('Featured'):tr('Promotion');
+ const label=external?tr(active.id==='picnic-ski-birthday'?'Venue offer · archival Ski Dubai photo':'Venue offer · illustrative photo'):active.id==='picnic-dubai-cafe'?tr('Photo taken in Dubai'):isEditorialSlide(active)?tr(active.mediaType==='video'?'Illustrative footage':'Illustrative photo'):active.sponsored?tr('Sponsored'):target&&target.merchantConfirmed!==true?tr('Preview'):target?tr('Featured'):tr('Promotion');
  const showVideo=active.mediaType==='video'&&!!active.videoUrl&&failedVideo!==active.id&&playing;
- function navigate(){if(target){setSelectedDealId(target.id);setActiveView('deal-detail');return}const category=active.buttonLink?.startsWith('category:')?active.buttonLink.slice(9):'All';setSelectedCategory(category as any);setActiveView('explore')}
+ function navigate(){if(active.buttonLink?.startsWith('search:')){setSearchQuery(active.buttonLink.slice(7));setActiveView('search');return}if(target){setSelectedDealId(target.id);setActiveView('deal-detail');return}const category=active.buttonLink?.startsWith('category:')?active.buttonLink.slice(9):'All';setSelectedCategory(category as any);setActiveView('explore')}
  
  return <section ref={root} className="spotera-home-media" aria-label={tr('Featured experiences')} aria-roledescription="carousel" onFocusCapture={e=>setInteracting(e.target.matches(":focus-visible"))} onBlurCapture={e=>{if(!e.currentTarget.contains(e.relatedTarget))setInteracting(false)}}>
   <div className="spotera-media-stage">
    {(external?.badge||(target?.merchantConfirmed===true&&target.discountPercent>0))&&<span className="spotera-promo-banner">{external?tr(external.badge):`${target!.discountPercent}% ${tr("Off")}`}</span>}
    <img className="spotera-media-poster" key={active.id} src={failedImage===active.id?'/places/skyline.jpg':active.imageUrl} alt="" onError={()=>setFailedImage(active.id)} decoding="async"/>
-   {showVideo&&<video ref={video} key={active.id} src={active.videoUrl} poster={active.imageUrl} muted autoPlay playsInline preload="none" aria-hidden="true" onError={()=>setFailedVideo(active.id)}/>}
+   {showVideo&&<video ref={video} key={active.id} src={active.videoUrl} poster={active.imageUrl} muted autoPlay playsInline loop preload="metadata" aria-hidden="true" onError={()=>setFailedVideo(active.id)}/>}
    <div className="spotera-media-caption">
     <span className="spotera-media-label">{label}</span><h2>{tr(active.title)}</h2>
     {active.subtitle&&<p>{tr(active.subtitle)}</p>}

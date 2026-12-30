@@ -289,6 +289,7 @@ export const AuthPage: React.FC = () => {
 .pp-auth .sd-auth-heading{margin:10px 0 12px}
 .pp-auth .sd-auth-guest{width:100%;min-height:44px;margin:10px auto 0;border:1px solid #ceddee;border-radius:13px;background:#ffffff;color:#24517c;font-weight:700}
 .pp-auth .sd-auth-legal{margin-top:10px;font-size:12px;line-height:1.5}
+.pp-auth .sd-auth-about{display:flex;align-items:center;justify-content:center;min-height:44px;margin:6px auto 0;color:#174b80;font-size:13px;font-weight:750;text-decoration:underline;text-underline-offset:3px;touch-action:manipulation}
 @media(max-width:767px){.pp-auth .sd-auth-hero{height:clamp(170px,25svh,225px)!important}.pp-auth .sd-auth-form{padding-top:9px!important;padding-bottom:max(14px,env(safe-area-inset-bottom))!important}.pp-auth .sd-auth-language{margin-bottom:7px}.pp-auth .sd-auth-heading{margin:8px 0 10px}.pp-auth .sd-auth-fields{gap:8px}.pp-auth .sd-auth-guest{margin-top:9px}}
 @media(max-height:700px) and (max-width:767px){.pp-auth .sd-auth-hero{height:155px!important}.pp-auth .sd-auth-crisp-brand img{width:32px;height:32px}}
 @media(max-height:620px) and (max-width:767px){.pp-auth .sd-auth-hero{height:105px!important}.pp-auth .sd-auth-crisp-brand{top:3px!important}.pp-auth .sd-auth-heading{margin:3px 0}.pp-auth .sd-auth-fields{gap:4px}.pp-auth .sd-auth-guest{margin-top:6px}}
@@ -297,7 +298,7 @@ export const AuthPage: React.FC = () => {
 `}</style>
     <main className="fn-auth-main">
       <header className="sd-auth-hero" aria-label="Spotera Deals">
-        <picture className="sd-auth-crisp-picture"><source media="(min-width:768px) and (min-resolution:1.5dppx)" srcSet="/find-your-next/map-4k.webp"/><img className="sd-auth-crisp-backdrop" src="/find-your-next/map-1920.webp" alt="Dubai and UAE illustrated coastline" decoding="async" fetchPriority="high"/></picture>
+        <picture className="sd-auth-crisp-picture"><source media="(min-width: 900px) and (min-resolution: 2dppx), (min-width: 1200px) and (min-resolution: 1.5dppx), (min-width: 1921px)" srcSet="/find-your-next/map-4k.webp"/><img className="sd-auth-crisp-backdrop" src="/find-your-next/map-1920.webp" alt="Dubai and UAE illustrated coastline" decoding="async" fetchPriority="high"/></picture>
         <div className="sd-auth-crisp-brand"><img src="/spotera-mark.svg" alt="" width="48" height="48"/><strong>Spotera<span>Deals</span></strong></div>
       </header>
       <section className="sd-auth-form">
@@ -315,6 +316,7 @@ export const AuthPage: React.FC = () => {
           <button className="sd-auth-submit" type="submit" disabled={isSubmitting}>{isSubmitting?d('wait'):activeTab==='login'?d('login'):d('register')}</button>
         </form>}
         {!resetMode&&!resetToken&&<button className="sd-auth-guest" type="button" onClick={handleGuest}>{d('guest')} →</button>}
+        {!resetMode&&!resetToken&&<a className="sd-auth-about" href="/about" onClick={e=>{e.preventDefault();setActiveView('about')}}>{customerText("About SpoteraDeals",language)}</a>}
         <div className="sd-auth-legal">{customerText("By continuing, you agree to our",language)} <button type="button" onClick={()=>setActiveView('terms')}>{d('terms')}</button> {customerText('and',language)} <button type="button" onClick={()=>setActiveView('privacy')}>{d('privacy')}</button>{language==='ur'?' سے اتفاق کرتے ہیں۔':language==='zh'?'。':'.'}</div>
       </section>
     </main>
