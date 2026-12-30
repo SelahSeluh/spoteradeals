@@ -622,6 +622,7 @@ export interface HomepageConfig {
   categoryButtonsEnabled?: boolean;
   heroPostcardMode?: 'image' | 'slideshow' | 'video';
   heroIncludeTopOffers?: boolean;
+  heroShowEditorialDefaults?: boolean;
   heroPostcardCaption?: string;
   heroVideoUrl?: string;
   heroTitle: string;

@@ -1,0 +1,46 @@
+import React,{useEffect,useMemo,useRef,useState} from 'react';
+import {ArrowRight,ChevronLeft,ChevronRight,Pause,Play} from 'lucide-react';
+import {useApp} from '../context/AppContext';
+import {customerText} from '../lib/customerLocale';
+import {homeMediaSlides,isEditorialSlide} from '../utils/homeMedia';
+import type {Deal,HomepageConfig} from '../types';
+
+export function HomeMediaCarousel({config,deals}:{config:HomepageConfig;deals:Deal[]}){
+ const {language,setActiveView,setSelectedCategory,setSelectedDealId}=useApp();
+ const tr=(s:string)=>customerText(s,language);
+ const slides=useMemo(()=>homeMediaSlides(config,deals),[config,deals]);
+ const [index,setIndex]=useState(0),[paused,setPaused]=useState(false),[reduced,setReduced]=useState(false),[visible,setVisible]=useState(false),[pageVisible,setPageVisible]=useState(true);
+ const [failedVideo,setFailedVideo]=useState<string|null>(null),[failedImage,setFailedImage]=useState<string|null>(null);
+ const root=useRef<HTMLElement>(null),video=useRef<HTMLVideoElement>(null);
+ const active=slides[index%Math.max(1,slides.length)];
+ const playing=visible&&pageVisible&&!paused&&!reduced;
+ useEffect(()=>{
+  const mq=typeof window.matchMedia==='function'?window.matchMedia('(prefers-reduced-motion: reduce)'):null;
+  const update=()=>setReduced(!!mq?.matches||!!(navigator as Navigator&{connection?:{saveData?:boolean}}).connection?.saveData);
+  update();mq?.addEventListener?.('change',update);
+  const vis=()=>setPageVisible(!document.hidden);vis();document.addEventListener('visibilitychange',vis);
+  let observer:IntersectionObserver|undefined;
+  if(typeof IntersectionObserver!=='undefined'&&root.current){observer=new IntersectionObserver(([entry])=>setVisible(entry.isIntersecting),{threshold:.15});observer.observe(root.current)}else setVisible(true);
+  return()=>{mq?.removeEventListener?.('change',update);document.removeEventListener('visibilitychange',vis);observer?.disconnect()};
+ },[]);
+ useEffect(()=>{if(!playing||slides.length<2)return;const duration=Math.max(5,Math.min(30,config.heroAutoPlaySpeedSeconds||7));const id=window.setTimeout(()=>setIndex(i=>(i+1)%slides.length),duration*1000);return()=>window.clearTimeout(id)},[index,playing,slides.length,config.heroAutoPlaySpeedSeconds]);
+ useEffect(()=>{if(video.current){if(playing)void video.current.play().catch(()=>{});else video.current.pause()}},[active?.id,playing]);
+ if(!active)return null;
+ const target=deals.find(d=>d.id===active.dealId);
+ const label=isEditorialSlide(active)?tr(active.mediaType==='video'?'Illustrative footage':'Illustrative photo'):active.sponsored?tr('Sponsored'):target&&target.merchantConfirmed!==true?tr('Preview'):target?tr('Featured'):tr('Promotion');
+ const showVideo=active.mediaType==='video'&&!!active.videoUrl&&failedVideo!==active.id&&playing;
+ function navigate(){if(target){setSelectedDealId(target.id);setActiveView('deal-detail');return}const category=active.buttonLink?.startsWith('category:')?active.buttonLink.slice(9):'All';setSelectedCategory(category as any);setActiveView('explore')}
+ function move(step:number){setIndex(i=>(i+step+slides.length)%slides.length)}
+ return <section ref={root} className="spotera-home-media" aria-label={tr('Featured experiences')} aria-roledescription="carousel">
+  <div className="spotera-media-stage">
+   <img className="spotera-media-poster" key={active.id} src={failedImage===active.id?'/places/skyline.jpg':active.imageUrl} alt="" onError={()=>setFailedImage(active.id)} decoding="async"/>
+   {showVideo&&<video ref={video} key={active.id} src={active.videoUrl} poster={active.imageUrl} muted autoPlay playsInline preload="none" aria-hidden="true" onError={()=>setFailedVideo(active.id)}/>}
+   <div className="spotera-media-caption">
+    <span className="spotera-media-label">{label}</span><h2>{tr(active.title)}</h2>
+    {active.subtitle&&<p>{tr(active.subtitle)}</p>}
+    {!active.hideButton&&config.postcardButtonEnabled!==false&&<button className="spotera-media-cta" onClick={navigate}>{tr(target?'View offer':active.buttonText||'Explore')}<ArrowRight size={16}/></button>}
+   </div>
+  </div>
+  {slides.length>1&&<div className="spotera-media-controls"><button type="button" aria-label={tr('Previous slide')} onClick={()=>move(-1)}><ChevronLeft size={19}/></button><div className="spotera-media-dots">{slides.map((s,i)=><button key={s.id} type="button" aria-label={tr('Go to slide')+' '+(i+1)} aria-current={i===index%slides.length?'true':undefined} onClick={()=>setIndex(i)}><span/></button>)}</div><button type="button" aria-label={tr('Next slide')} onClick={()=>move(1)}><ChevronRight size={19}/></button>{!reduced&&<button type="button" aria-label={tr(paused?'Play slideshow':'Pause slideshow')} onClick={()=>setPaused(p=>!p)}>{paused?<Play size={17}/>:<Pause size={17}/>}</button>}</div>}
+ </section>
+}

@@ -1,16 +1,18 @@
 import {LocaleText} from '../LocaleText';
 import React,{useState} from 'react';
 import {useApp} from '../../context/AppContext';
+import {defaultHomeMediaSlides} from '../../utils/homeMedia';
+import {directVenueVideo} from '../../utils/venueMedia';
 import {safeMediaUrl} from '../../utils/postcardSlides';
 import type {HeroSlide} from '../../types';
 
 export function AdminHeroManager(){
  const {homepageConfig:config,updateHomepageConfig,deals,cmsSaveStatus,retryCmsSave}=useApp();
  const [editing,setEditing]=useState<HeroSlide|null>(null),[error,setError]=useState(''),[uploading,setUploading]=useState(false);
- const slides=config.heroSlides||[];
+ const slides=config.heroSlides?.length?config.heroSlides:config.heroShowEditorialDefaults===false?[]:defaultHomeMediaSlides;
  const saveSlide=()=>{
   if(!editing)return;
-  if(!editing.title.trim()||!safeMediaUrl(editing.imageUrl)|| (editing.mediaType==='video'&&!safeMediaUrl(editing.videoUrl))){setError('Add a title and a valid HTTPS or uploaded image. Video slides also need a valid video URL.');return}
+  if(!editing.title.trim()||!safeMediaUrl(editing.imageUrl)|| (editing.mediaType==='video'&&!directVenueVideo(editing.videoUrl))){setError('Add a title and a valid HTTPS or uploaded image. Video slides also need a direct MP4 or WebM URL. Use only footage you have permission to publish.');return}
   updateHomepageConfig({heroSlides:slides.some(s=>s.id===editing.id)?slides.map(s=>s.id===editing.id?editing:s):[...slides,editing]});setEditing(null);setError('');
  };
  async function upload(file:File|undefined){
@@ -39,6 +41,7 @@ export function AdminHeroManager(){
    {config.heroPostcardMode==='video'&&<label><LocaleText value={"Video URL (MP4 / WebM)"}/><input className={field} value={config.heroVideoUrl||''} placeholder="https://…/promotion.mp4" onChange={e=>updateHomepageConfig({heroVideoUrl:e.target.value})}/></label>}
    <label className="flex gap-3 items-center"><input type="checkbox" checked={config.heroIncludeTopOffers!==false} onChange={e=>updateHomepageConfig({heroIncludeTopOffers:e.target.checked})}/><LocaleText value={"Fill remaining slideshow spaces with top offers automatically"}/></label>
   </div>
+  <button type="button" className="rounded-lg border border-blue-300 p-3" onClick={()=>updateHomepageConfig({heroSlides:[],heroShowEditorialDefaults:true})}>Restore inspiration slides</button>
   <button type="button" className="rounded-lg bg-blue-700 text-white p-3" disabled={slides.length>=10} onClick={()=>{setError('');setEditing({id:crypto.randomUUID(),title:'',subtitle:'',imageUrl:'',enabled:true,order:slides.length,sponsored:true,mediaType:'image',buttonText:'View offer'})}}><LocaleText value={"+ Add promoted place or offer"}/></button>
   {editing&&<div className="grid sm:grid-cols-2 gap-4 rounded-xl border bg-white p-4">
    <label><LocaleText value={"Title"}/><input className={field} value={editing.title} onChange={e=>setEditing({...editing,title:e.target.value})}/></label>
@@ -54,7 +57,7 @@ export function AdminHeroManager(){
   {error&&<p role="alert" className="text-red-700">{error}</p>}
   <div className="space-y-3">{slides.map((slide,i)=><div key={slide.id} className="rounded-xl border bg-white p-4 flex flex-wrap gap-4 items-center">
    <img src={safeMediaUrl(slide.imageUrl)||'/places/skyline.jpg'} alt="" className="w-24 h-16 object-cover rounded"/><div className="flex-1 min-w-40"><strong>{slide.title}</strong><p className="text-xs">{slide.sponsored?'Sponsored':'Editorial'} · {slide.enabled?'Visible':'Hidden'} · {slide.mediaType==='video'?'Video':'Photo'}</p></div>
-   <button type="button" aria-label={`Move ${slide.title} up`} disabled={i===0} onClick={()=>move(i,-1)}>↑</button><button type="button" aria-label={`Move ${slide.title} down`} disabled={i===slides.length-1} onClick={()=>move(i,1)}>↓</button><button type="button" onClick={()=>setEditing({...slide})}><LocaleText value={"Edit"}/></button><button type="button" onClick={()=>updateHomepageConfig({heroSlides:slides.map(s=>s.id===slide.id?{...s,enabled:!s.enabled}:s)})}>{slide.enabled?'Hide':'Show'}</button><button type="button" onClick={()=>updateHomepageConfig({heroSlides:slides.filter(s=>s.id!==slide.id)})}><LocaleText value={"Remove"}/></button>
+   <button type="button" aria-label={`Move ${slide.title} up`} disabled={i===0} onClick={()=>move(i,-1)}>↑</button><button type="button" aria-label={`Move ${slide.title} down`} disabled={i===slides.length-1} onClick={()=>move(i,1)}>↓</button><button type="button" onClick={()=>setEditing({...slide})}><LocaleText value={"Edit"}/></button><button type="button" onClick={()=>updateHomepageConfig({heroSlides:slides.map(s=>s.id===slide.id?{...s,enabled:!s.enabled}:s)})}>{slide.enabled?'Hide':'Show'}</button><button type="button" onClick={()=>updateHomepageConfig({heroSlides:slides.filter(s=>s.id!==slide.id),heroShowEditorialDefaults:false})}><LocaleText value={"Remove"}/></button>
   </div>)}</div>
  </div>
 }
