@@ -4,6 +4,7 @@ import {Wallet, Gift, ReceiptText, ArrowRight, Star, Coins} from 'lucide-react';
 import {useApp} from '../context/AppContext';
 import {PageTitle,useDesignText} from '../components/DesignPrimitives';
 import {PaymentPolicy} from '../components/PaymentPolicy';
+import {GuestAccountPanel} from '../components/GuestAccountPanel';
 
 export function RewardsPage(){
   const {user,bookings,language,loyaltyTiers,isLoggedIn,setActiveView}=useApp();
@@ -13,9 +14,9 @@ export function RewardsPage(){
   const threshold=Math.max(1,loyaltyTiers.vipThreshold||1000);
   const history=bookings.filter(b=>b.pointsCredited);
   const next=Math.max(0,threshold-points);
+  if(!isLoggedIn)return <section className="fn-narrow fn-wallet paper-picnic-rewards"><PageTitle title={d('wallet')}/><GuestAccountPanel destination="rewards"/></section>;
   return <section className="fn-narrow fn-wallet paper-picnic-rewards">
     <PageTitle title={language==='en'?'Play more. Earn more.':d('loyalty')} subtitle={language==='en'?'Collect points, unlock rewards and enjoy family perks.':d('tagline')}/>
-    {!isLoggedIn&&<button className="fn-outline" onClick={()=>setActiveView('auth')}>{d('login')}</button>}
     <div className="paper-points-hero">
       <span className="paper-points-sparkle" aria-hidden="true"><Coins size={28} strokeWidth={1.8}/></span>
       <span className="paper-points-label">{tr("My points")}</span>

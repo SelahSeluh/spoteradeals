@@ -3,17 +3,18 @@ import {getLocalizedTitle} from '../utils/i18nHelper';
 import {useDesignText} from '../components/DesignPrimitives';
 import {LocaleText} from '../components/LocaleText';
 import React, { useState, useMemo, useCallback } from 'react';
-import { Calendar, QrCode, ArrowLeft, X, Sparkles, CheckCircle2 } from 'lucide-react';
+import { Calendar, QrCode } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { useToast } from '../context/ToastContext';
 import {PaymentPolicy} from '../components/PaymentPolicy';
 import {hasPaidPass} from '../utils/bookingStatus';
 import {cancellationAllowed} from '../utils/cancellationPolicy';
 import {paymentCopy} from '../utils/paymentPolicy';
+import {GuestAccountPanel} from '../components/GuestAccountPanel';
 
 export const BookingsPage: React.FC = () => {
   const designTextForPasses=useDesignText();
-  const { bookings, deals, cancelBooking, setActiveView, setSelectedBookingId, isLoggedIn, requireUserAuth, t, isRtl, user, language } = useApp();
+  const { bookings, deals, cancelBooking, setActiveView, setSelectedBookingId, isLoggedIn, t, user, language } = useApp();
   const { showToast } = useToast();
   const [activeTab, setActiveTab] = useState<'upcoming' | 'completed' | 'cancelled'>('upcoming');
 
@@ -54,32 +55,20 @@ export const BookingsPage: React.FC = () => {
   };
 
   return (
-    <div className="paper-passes min-h-screen bg-[#F0F5FB] pb-28 pt-4 px-4 sm:px-6">
+    <div className="paper-passes pb-8 pt-4 px-4 sm:px-6">
       <div className="max-w-xl mx-auto flex flex-col gap-4">
-        {/* Page Header */}
-        <div className="flex items-center justify-between min-h-[46px]">
-          <button
-            onClick={() => setActiveView('profile')}
-            aria-label={customerText("Go back to profile",language)}
-            className="w-10 h-10 rounded-full bg-white flex items-center justify-center text-[#0D1B3E] shadow-xs border border-[#E7EBF2] hover:bg-slate-50 transition-colors cursor-pointer"
-          >
-            <ArrowLeft className={`w-5 h-5 ${isRtl ? 'rotate-180' : ''}`} />
-          </button>
-          <h1 className="text-lg font-bold text-[#0D1B3E] tracking-tight">{designTextForPasses('myPasses')}</h1>
-          <div className="w-10" />
-        </div>
-
-        {!isLoggedIn && <div className="rounded-lg border border-[#d5c8b2] bg-[#fffdf7] p-5 text-center"><h2 className="text-2xl"><LocaleText value={"Your next adventure starts here"}/></h2><p className="text-sm my-3"><LocaleText value={"Sign in to view your passes. You can keep exploring as a guest."}/></p><button className="px-5 py-2 rounded-lg bg-[#ff7315] text-white" onClick={()=>requireUserAuth('Sign in to view your passes.',()=>setActiveView('bookings'))}><LocaleText value={"Sign in"}/></button></div>}
-        {isLoggedIn&&<div className="rounded-xl border border-blue-100 bg-white p-4"><p className="font-bold">{paymentCopy(language).balance}: {localizedNumber(user.refundPoints||0,language)} · {localizedAED((user.refundPoints||0)/100,language)}</p><PaymentPolicy language={language}/></div>}
+        <h1 className="text-lg font-bold text-[#0D1B3E] text-start">{designTextForPasses('myPasses')}</h1>
+        {!isLoggedIn ? <GuestAccountPanel destination="bookings" /> : <>
         {/* Tab Pills */}
-        <div className="flex p-1 rounded-[14px] bg-white border border-[#E7EBF2] shadow-xs">
+        <div className="flex p-1 rounded-[14px] bg-white border border-[#E7EBF2] shadow-xs" role="group" aria-label={designTextForPasses('myPasses')}>
           {tabs.map((tab) => {
             const isActive = activeTab === tab.value;
             return (
               <button
                 key={tab.value}
                 onClick={() => setActiveTab(tab.value)}
-                className={`flex-1 py-2 rounded-[10px] text-xs font-bold transition-all cursor-pointer ${
+                aria-pressed={isActive}
+                className={`flex-1 min-w-0 min-h-[44px] px-1 py-2 rounded-[10px] text-xs sm:text-sm font-bold transition-all cursor-pointer ${
                   isActive
                     ? 'bg-[#1A4FBF] text-white shadow-xs'
                     : 'text-[#5F6B82] hover:text-[#0D1B3E]'
@@ -174,24 +163,24 @@ export const BookingsPage: React.FC = () => {
           </div>
         ) : (
           /* Empty State */
-          <div className="bg-white rounded-[22px] border border-[#E7EBF2] p-8 text-center flex flex-col items-center justify-center gap-3 shadow-xs mt-4">
+          <div className="bg-white rounded-[22px] border border-[#E7EBF2] p-5 sm:p-6 text-center flex flex-col items-center justify-center gap-2 shadow-xs">
             <div className="w-14 h-14 rounded-2xl bg-[#EBF2FF] text-[#1A4FBF] flex items-center justify-center">
               <Calendar className="w-7 h-7" />
             </div>
-            <h3 className="text-base font-bold text-[#0D1B3E] capitalize">
+            <h3 className="text-base font-bold text-[#0D1B3E] capitalize" style={{fontFamily:'inherit'}}>
               {customerText(activeTab==='completed'?'No completed bookings':activeTab==='cancelled'?'No cancelled bookings':'No upcoming bookings',language)}
             </h3>
-            <p className="text-xs text-[#5F6B82] max-w-xs leading-relaxed">
-              {activeTab==='upcoming'?t('noUpcomingBookingsDesc'):null}
-            </p>
+            {activeTab==='upcoming' && <p className="text-sm text-[#5F6B82] max-w-xs leading-relaxed">{t('noUpcomingBookingsDesc')}</p>}
             <button
               onClick={() => setActiveView('explore')}
-              className="mt-2 px-5 py-2.5 rounded-full bg-[#1A4FBF] text-white text-xs font-bold hover:bg-[#153FA0] transition-colors cursor-pointer"
+              className="mt-2 w-full max-w-xs min-h-[44px] px-5 py-2.5 rounded-full bg-[#1A4FBF] text-[#112846] text-sm font-bold transition-colors cursor-pointer"
             >
               {t('emptyStateBrowseDeals')}
             </button>
           </div>
         )}
+        <div className="rounded-xl border border-blue-100 bg-white p-4"><p className="font-bold">{paymentCopy(language).balance}: {localizedNumber(user.refundPoints||0,language)} · {localizedAED((user.refundPoints||0)/100,language)}</p><PaymentPolicy language={language}/></div>
+        </>}
       </div>
     </div>
   );

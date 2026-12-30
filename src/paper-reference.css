@@ -231,3 +231,8 @@ nav[data-testid=tab-bar].spotera-responsive-tabs{display:none!important}
 [dir=rtl] .fn-hero h1{max-width:100%!important;line-height:1.22!important;letter-spacing:normal!important}
 [dir=rtl] .fn-hero h1:after{inset-inline-start:0!important;bottom:-9px;width:70%;height:3px;transform:none}
 .paper-deal-card:focus-within{outline:2px solid #1356ae;outline-offset:2px}
+
+/* Account-only layout: keep the brand heading, use readable functional titles. */
+.spotera-guest-account h2,.paper-passes h3{font-family:var(--font-body,'Nunito Sans',system-ui,sans-serif)!important;font-size:18px!important;letter-spacing:0!important;line-height:1.35!important}
+.spotera-guest-account button:focus-visible,.paper-passes button:focus-visible{outline:3px solid #103D80;outline-offset:3px}
+.paper-passes button[aria-pressed=true]{color:#112846!important}

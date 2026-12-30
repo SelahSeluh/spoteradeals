@@ -3,6 +3,7 @@ import {literalUi} from './literalUi';
 import type {Language} from '../types';
 // English source followed by Arabic, Russian, French, Urdu, Afrikaans, Chinese.
 export const customerRows = [
+["Sign in to view your wallet.","سجّل الدخول لعرض محفظتك.","Войдите, чтобы посмотреть кошелёк.","Connectez-vous pour consulter votre portefeuille.","اپنا والٹ دیکھنے کے لیے سائن ان کریں۔","Meld aan om jou beursie te sien.","登录后查看您的钱包。"],
 ["Preview","معاينة","Предпросмотр","Aperçu","پیش منظر","Voorskou","预览"],
 ["Authentication","تسجيل الدخول وإنشاء الحساب","Вход и регистрация","Connexion et inscription","لاگ ان اور رجسٹریشن","Aanmelding en registrasie","登录与注册"],
 ["By continuing, you agree to our","بالمتابعة، فإنك توافق على","Продолжая, вы принимаете","En continuant, vous acceptez nos","جاری رکھنے سے آپ ہماری","Deur voort te gaan, stem jy in tot ons","继续即表示您同意我们的"],
