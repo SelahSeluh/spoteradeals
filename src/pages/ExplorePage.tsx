@@ -158,7 +158,7 @@ export const ExplorePage: React.FC<ExplorePageProps> = ({ onClaimCoupon, onBookN
   React.useEffect(()=>{
     if(mapOpen)viewBar.current?.scrollIntoView?.({block:'start',behavior:'instant'});
   },[mapOpen]);
-  const places=!hasPriceRange(range)&&!mapOpen&&!onlyFavorites&&!childrenAges.length&&filter==='All'&&availabilityFilter==='all'&&!dateFilter.startDate&&!dateFilter.endDate?searchPlaces(query,selectedCity,selectedCategory,language):[];
+  const places=!hasPriceRange(range)&&!onlyFavorites&&!childrenAges.length&&filter==='All'&&availabilityFilter==='all'&&!dateFilter.startDate&&!dateFilter.endDate?searchPlaces(query,selectedCity,selectedCategory,language):[];
   const showDirectory=places.length>0;
   const count=[onlyFavorites,filter!=='All',availabilityFilter!=='all',!!childrenAges.length,dateFilter.preset!=='all'||!!dateFilter.startDate,sort!=='recommended',hasPriceRange(range)].filter(Boolean).length;
   const categories=[
@@ -166,6 +166,8 @@ export const ExplorePage: React.FC<ExplorePageProps> = ({ onClaimCoupon, onBookN
     {id:'Restaurants',title:labels.dining,icon:Utensils},
     {id:'Attractions',title:d('attractions'),icon:Landmark},
     {id:'Waterparks',title:discoveryCopy('Waterparks',language),icon:Waves},
+    {id:'Entertainment',title:translateLiteral('Entertainment',language),icon:Compass},
+    {id:'Shopping',title:translateLiteral('Shopping',language),icon:ShoppingBag},
     {id:'Kids Play Areas',title:discoveryCopy('Indoor Play',language),icon:ShoppingBag}
   ];
   function reset(){
@@ -237,7 +239,7 @@ export const ExplorePage: React.FC<ExplorePageProps> = ({ onClaimCoupon, onBookN
           </div>
         </dialog>
         <div className="sd-view" ref={viewBar}>
-          <span role="status">{mapOpen?labels.onMap:previews?discoveryCopy('Offer previews',language):labels.results} · {mapOpen?mapped.length+'/'+filteredDeals.length:filteredDeals.length||places.length}</span>
+          <span role="status">{mapOpen?labels.onMap:!filteredDeals.length&&places.length?discoveryCopy('Places to discover',language):previews?discoveryCopy('Offer previews',language):labels.results} · {mapOpen?mapped.length+'/'+filteredDeals.length:filteredDeals.length||places.length}</span>
           <label className="spotera-quick-sort">{t('sortBy')}<select value={sort} onChange={e=>setSort(e.target.value)}><option value="recommended">{labels.recommended}</option><option value="low">{t('sortPriceLow')}</option><option value="high">{t('sortPriceHigh')}</option>{hasVerifiedDiscount&&<option value="discount">{t('sortDiscount')}</option>}</select></label>
           <div className="sd-segment">
             <button type="button" title={t('gridMode')} aria-pressed={!mapOpen} onClick={()=>setViewMode('grid')}><LayoutGrid size={16}/>{t('gridMode')}</button>

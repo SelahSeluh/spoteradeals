@@ -20,11 +20,30 @@ export const eq=(field:string,value:unknown):Condition=>{if(!fields.has(field)||
 export const by=(...where:Condition[]):Filter=>({where});
 export const append=():Filter=>({limit:0});
 export const fullScope:Scope=Object.fromEntries(keys.map(k=>[k,{}]));
+// Fixed categories only: never expose connection strings, hosts, raw messages or credentials.
+export function databaseFailureKind(error:unknown){
+ const code=(error as {code?:unknown}|null)?.code;
+ const message=error instanceof Error?error.message:'';
+ if(message==='DATABASE_URL_MISSING')return 'missing_configuration';
+ if(message==='DATABASE_NOT_IMPORTED')return 'not_imported';
+ if(code==='28P01'||code==='28000')return 'authentication';
+ if(code==='ENOTFOUND'||code==='EAI_AGAIN'||code==='ENETUNREACH'||code==='ECONNREFUSED'||code==='ECONNRESET'||code==='ETIMEDOUT'||message==='timeout exceeded when trying to connect')return 'network';
+ if(code==='SELF_SIGNED_CERT_IN_CHAIN'||code==='DEPTH_ZERO_SELF_SIGNED_CERT'||code==='UNABLE_TO_VERIFY_LEAF_SIGNATURE'||code==='UNABLE_TO_GET_ISSUER_CERT_LOCALLY'||code==='CERT_HAS_EXPIRED')return 'tls';
+ if(code==='42P01'||code==='3F000'||code==='42501')return 'schema_or_permissions';
+ return 'other';
+}
+let lastDatabaseWarning=0;
+export function reportDatabaseFailure(error:unknown){
+ const now=Date.now();
+ if(now-lastDatabaseWarning<60000)return;
+ lastDatabaseWarning=now;
+ console.warn('Spotera database health:',databaseFailureKind(error));
+}
 let pool:Pool|undefined;
 export function dbPool(){
  const connectionString=process.env.SPOTERA_DATABASE_URL||process.env.DATABASE_URL;
  if(!connectionString)throw new Error('DATABASE_URL_MISSING');
- if(!pool)pool=new Pool({connectionString,ssl:{rejectUnauthorized:true},max:3,connectionTimeoutMillis:7000,idleTimeoutMillis:10000,statement_timeout:12000,application_name:'spotera-commerce'});
+ if(!pool){pool=new Pool({connectionString,ssl:{rejectUnauthorized:true},max:3,connectionTimeoutMillis:7000,idleTimeoutMillis:10000,statement_timeout:12000,application_name:'spotera-commerce'});pool.on('error',reportDatabaseFailure);}
  return pool;
 }
 function fieldSql(field:string,alias:string){if(!fields.has(field))throw new Error('INVALID_DATABASE_FIELD');return field==='id'?alias+'.id':field==='email'?'lower('+alias+".data->>'email')":alias+".data->>'"+field+"'"}
