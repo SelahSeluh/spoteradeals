@@ -18,6 +18,8 @@ export const UAE_CITY_CENTERS: Record<string, LatLng> = {
 
 export const UAE_DISTRICT_CENTERS: Record<string, LatLng> = {
   // Dubai
+  // Approximate public neighbourhood center (OpenStreetMap locality 1623893077).
+  'Majan': { lat: 25.09, lng: 55.32 },
   'Dubai Marina': { lat: 25.0805, lng: 55.1403 },
   'JBR': { lat: 25.0782, lng: 55.1332 },
   'Downtown Dubai': { lat: 25.1972, lng: 55.2744 },

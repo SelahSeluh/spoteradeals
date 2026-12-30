@@ -7,6 +7,7 @@ test('nearby preference is rounded and rejects invalid/outside UAE data',()=>{
  assert.equal(approximateLocation({lat:51,lng:0}),null);
  assert.equal(districtPreference('Dubai','Yas Island'),null);
  assert.equal(districtPreference('Dubai','Dubai Marina')?.label,'Dubai Marina');
+ assert.equal(districtPreference('Dubai','Majan')?.label,'Majan');
  assert.equal(validatePreference({city:'Fake',label:'x',source:'pin',lat:25,lng:55}),null);
  assert.ok(compareDistance({lat:25,lng:55} as any,{} as any,[],{lat:25,lng:55})<0);
 });

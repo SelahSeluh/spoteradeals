@@ -23,7 +23,7 @@ export function LocationPreferencePicker({onClose}:{onClose:()=>void}){
  const initial=selectedCity==='All'?'Dubai':selectedCity;
  const [city,setCity]=useState<City|'All'>(savedLocation?.city||initial);
  const [draft,setDraft]=useState<LocationPreference|null>(savedLocation||null);
- const [query,setQuery]=useState('');const [map,setMap]=useState(false);const [busy,setBusy]=useState(false);const [error,setError]=useState(false);
+ const [query,setQuery]=useState('');const [map,setMap]=useState(false);const [mapOrigin,setMapOrigin]=useState<LatLng|null>(null);const [busy,setBusy]=useState(false);const [error,setError]=useState(false);
  const dialog=useRef<HTMLDialogElement>(null);const alive=useRef(true);
  useEffect(()=>{alive.current=true;dialog.current?.showModal?.();return()=>{alive.current=false}},[]);
  const areas=city==='All'?[]:[city,...(LOCATION_AREAS[city]||[])];
@@ -37,8 +37,8 @@ export function LocationPreferencePicker({onClose}:{onClose:()=>void}){
  <button type="button" className="spotera-location-gps" disabled={busy} onClick={useGPS}><LocateFixed size={18}/>{tr(busy?'Locating…':'Use current location')}</button>
  {error&&<p role="status">{tr('Location unavailable. Choose a city instead.')}</p>}
  {city!=='All'&&<><label>{tr('Search area')}<input value={query} onChange={e=>setQuery(e.target.value)} placeholder={tr('Search area')}/></label><div className="spotera-area-list">{areas.filter(a=>a.toLowerCase().includes(query.toLowerCase())||translateLiteral(a,language).toLowerCase().includes(query.toLowerCase())).map(a=><button type="button" aria-pressed={draft?.label===a&&draft.source==='area'} key={a} onClick={()=>{setDraft(districtPreference(city,a));setMap(false)}}><MapPin size={15}/>{translateLiteral(a,language)}</button>)}</div></>}
- <button type="button" className="spotera-location-gps" onClick={()=>setMap(v=>!v)} aria-expanded={map}>{tr('Choose on map')}</button>
- {map&&<><p>{tr('Tap the map to select an approximate area.')}</p><PinMap center={center} onPick={point=>setDraft({...point,city,label:'Selected area',source:'pin'})}/></>}
+ <button type="button" className="spotera-location-gps" onClick={()=>{if(!map)setMapOrigin(draft||center);setMap(v=>!v)}} aria-expanded={map}>{tr('Choose on map')}</button>
+ {map&&<><p>{tr('Tap the map to select an approximate area.')}</p><PinMap center={mapOrigin||center} onPick={point=>setDraft({...point,city,label:'Selected area',source:'pin'})}/></>}
  {draft&&draft.source!=='area'&&<label>{tr('Area name (optional)')}<input maxLength={60} value={['Selected area','Current area'].includes(draft.label)?'':draft.label} onChange={e=>setDraft({...draft,label:e.target.value|| (draft.source==='device'?'Current area':'Selected area')})} placeholder={tr('Area name (optional)')}/></label>}{draft&&<p className="spotera-location-selected"><MapPin size={16}/>{translateLiteral(tr(draft.label),language)}</p>}
  <p className="spotera-location-privacy">{tr('Only an approximate area is saved on this device. You can change or remove it anytime.')}</p>
  <button type="button" className="spotera-location-confirm" disabled={!draft||busy} onClick={()=>{if(draft){saveLocationPreference(draft);onClose()}}}>{tr('Confirm location')}</button>

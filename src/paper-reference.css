@@ -291,3 +291,6 @@ html,body,#root{background-color:var(--picnic-paper)!important}
 .spotera-wallet-tabs button[aria-pressed=true]{background:#15498b;color:white}
 .paper-points-activity li small{display:block;font-size:.75rem;color:#536784;line-height:1.5}
 .paper-points-activity li .spotera-wallet-debit{color:#173e71}
+
+.spotera-location-dialog{margin:auto;inset:0;max-width:calc(100vw - 28px)}
+@media(max-width:600px){.spotera-location-dialog{width:calc(100vw - 20px);max-width:calc(100vw - 20px);max-height:calc(100dvh - 20px);border-radius:18px}.spotera-location-content{padding:16px}.spotera-location-map{height:200px}}
