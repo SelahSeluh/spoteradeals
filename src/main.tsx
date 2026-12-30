@@ -50,7 +50,7 @@ const showRetry = () => {
   const panel = document.createElement('div');
   panel.id='spotera-startup-retry';
   panel.setAttribute('role', 'alert');
-  panel.style.cssText = 'padding:24px;text-align:center;background:#fff9ed;color:#15459c;font:600 16px/1.6 system-ui;position:fixed;inset:0;z-index:1001;display:grid;place-content:center;gap:16px';
+  panel.style.cssText = 'padding:24px;text-align:center;background:#f5f9ff;color:#15459c;font:600 16px/1.6 system-ui;position:fixed;inset:0;z-index:1001;display:grid;place-content:center;gap:16px';
   panel.textContent = (startupRecovery[language]||startupRecovery.en)[0];
   const retry = document.createElement('button');
   retry.textContent = (startupRecovery[language]||startupRecovery.en)[1];

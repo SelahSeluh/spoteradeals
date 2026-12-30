@@ -180,10 +180,10 @@ export const AuthPage: React.FC = () => {
   };
 
   return <div className="fn-auth pp-auth"><style>{`
-.pp-auth{min-height:100svh;width:100%;background:#f8f5ed;display:flex;justify-content:center;align-items:flex-start;padding:0 16px 30px;color:#252b34}
-.pp-auth .fn-auth-main{width:min(100%,500px);margin:auto;position:relative;background:#faf7f0;box-shadow:0 12px 55px #20374d12;overflow:hidden}
+.pp-auth{min-height:100svh;width:100%;background:#f5f9ff;display:flex;justify-content:center;align-items:flex-start;padding:0 16px 30px;color:#252b34}
+.pp-auth .fn-auth-main{width:min(100%,500px);margin:auto;position:relative;background:#ffffff;box-shadow:0 12px 55px #20374d12;overflow:hidden}
 .pp-auth .fn-auth-toolbar{position:absolute;right:14px;top:12px;z-index:3}.pp-auth .fn-auth-toolbar>button{display:none}
-.pp-auth .sd-auth-hero{position:relative;height:clamp(225px,32svh,315px);overflow:hidden;background:linear-gradient(180deg,#c7e9ff 0%,#e7f4ff 62%,#fdf9f0 100%)}
+.pp-auth .sd-auth-hero{position:relative;height:clamp(225px,32svh,315px);overflow:hidden;background:linear-gradient(180deg,#c7e9ff 0%,#e7f4ff 62%,#f5f9ff 100%)}
 .pp-auth .sd-auth-brand{position:absolute;top:25px;left:0;right:0;z-index:2;text-align:center}
 .pp-auth .sd-auth-brand img{width:38px;height:38px;display:block;margin:0 auto 5px}
 .pp-auth .sd-auth-brand strong{font-size:clamp(25px,6vw,33px);letter-spacing:-1.4px;color:#164d91;font-weight:900}.pp-auth .sd-auth-brand strong span{color:#f4770b}
@@ -198,19 +198,19 @@ export const AuthPage: React.FC = () => {
 .pp-auth .sd-auth-sail{position:absolute;bottom:44%;left:29%;height:82px;width:48px;background:#fff;border-left:3px solid #217ba3;clip-path:polygon(10% 0,95% 95%,10% 95%);filter:drop-shadow(0 1px 2px #235c7b)}
 .pp-auth .sd-auth-sail:after{content:"";position:absolute;bottom:0;left:0;width:100%;height:10px;background:#f47b13}
 .pp-auth .sd-auth-form{padding:16px clamp(19px,5vw,30px) 20px}
-.pp-auth .sd-auth-tabs{display:grid;grid-template-columns:1fr 1fr;padding:4px;background:#eae5dd;border-radius:22px;gap:3px}
+.pp-auth .sd-auth-tabs{display:grid;grid-template-columns:1fr 1fr;padding:4px;background:#e9f0f9;border-radius:22px;gap:3px}
 .pp-auth .sd-auth-tabs button{border:0;border-radius:18px;padding:10px 4px;background:transparent;color:#4f4b48;font-weight:650;font-size:14px;cursor:pointer}
-.pp-auth .sd-auth-tabs button[aria-selected=true]{background:#fffdf8;color:#222;box-shadow:0 2px 6px #2e2b2721}
+.pp-auth .sd-auth-tabs button[aria-selected=true]{background:#f7fbff;color:#222;box-shadow:0 2px 6px #2e2b2721}
 .pp-auth .sd-auth-heading{text-align:center;margin:16px 0 17px}.pp-auth .sd-auth-heading h1{font-size:19px;margin:0 0 4px;font-weight:750;color:#292929}.pp-auth .sd-auth-heading p{font-size:13px;margin:0;color:#5c5955}
 .pp-auth .sd-auth-fields{display:grid;gap:12px}.pp-auth .sd-auth-fields label{display:grid;gap:5px;font-size:12px;font-weight:650;color:#2d2c2b}
-.pp-auth .sd-auth-fields input:not([type=checkbox]){width:100%;height:43px;border:1px solid #d7d0c8;border-radius:9px;padding:0 12px;background:#fff;font-size:14px;min-width:0}
+.pp-auth .sd-auth-fields input:not([type=checkbox]){width:100%;height:43px;border:1px solid #ceddee;border-radius:9px;padding:0 12px;background:#fff;font-size:14px;min-width:0}
 .pp-auth .sd-auth-fields input:focus-visible{outline:2px solid #227db1;outline-offset:1px}
 .pp-auth .fn-password{display:flex;position:relative}.pp-auth .fn-password input{padding-right:42px!important}.pp-auth .fn-password button{position:absolute;right:7px;top:5px;background:transparent;border:0;height:34px;width:34px;color:#6b6b6b}
 .pp-auth .sd-auth-forgot{display:block;text-align:end;border:0;background:none;color:#174b80;font-size:14px;margin:0;min-height:44px;padding:4px;cursor:pointer}
 .pp-auth .sd-auth-submit{width:100%;min-height:46px;border:0;border-radius:20px;background:#ff890f;color:#112846;font-weight:750;font-size:14px;cursor:pointer;margin-top:8px}
 .pp-auth .sd-auth-submit:disabled{opacity:.6;cursor:wait}
-.pp-auth .sd-auth-divider{display:flex;align-items:center;gap:12px;color:#6d6762;font-size:12px;margin:13px 0}.pp-auth .sd-auth-divider:before,.pp-auth .sd-auth-divider:after{content:"";height:1px;background:#ded9d2;flex:1}
-.pp-auth .sd-auth-providers{display:grid;gap:8px}.pp-auth .sd-auth-providers>button,.pp-auth .sd-auth-providers>div button{width:100%;height:39px;border-radius:22px;border:1px solid #ccc7c0;background:#fff;color:#202020;font-size:13px;font-weight:650;display:flex;align-items:center;justify-content:center;gap:9px}
+.pp-auth .sd-auth-divider{display:flex;align-items:center;gap:12px;color:#6d6762;font-size:12px;margin:13px 0}.pp-auth .sd-auth-divider:before,.pp-auth .sd-auth-divider:after{content:"";height:1px;background:#dce7f3;flex:1}
+.pp-auth .sd-auth-providers{display:grid;gap:8px}.pp-auth .sd-auth-providers>button,.pp-auth .sd-auth-providers>div button{width:100%;height:39px;border-radius:22px;border:1px solid #ceddee;background:#fff;color:#202020;font-size:13px;font-weight:650;display:flex;align-items:center;justify-content:center;gap:9px}
 .pp-auth .sd-auth-providers button:disabled{opacity:.52;cursor:not-allowed}
 .pp-auth .sd-auth-guest{display:block;margin:14px auto 0;background:transparent;border:0;color:#202020;font-weight:700;font-size:13px;cursor:pointer}
 .pp-auth .sd-auth-legal{text-align:center;font-size:10px;color:#79736d;margin-top:14px}.pp-auth .sd-auth-legal button{border:0;background:transparent;color:inherit;text-decoration:underline;padding:0 2px}
@@ -223,7 +223,7 @@ export const AuthPage: React.FC = () => {
 @media(prefers-reduced-motion:reduce){.pp-auth *{scroll-behavior:auto}}
 
 /* Use the actual selected reference artwork, not a CSS recreation. */
-.pp-auth .sd-auth-hero{height:auto!important;aspect-ratio:477/510;background:#f9f6ed!important;overflow:hidden}
+.pp-auth .sd-auth-hero{height:auto!important;aspect-ratio:477/510;background:#f5f9ff!important;overflow:hidden}
 .pp-auth .sd-auth-original-art{display:block;width:100%;height:100%;object-fit:fill}
 .pp-auth .sd-auth-form{padding-top:12px}
 .pp-auth .sd-auth-heading{margin:12px 0 14px}
@@ -245,7 +245,7 @@ export const AuthPage: React.FC = () => {
 .pp-auth .sd-auth-hero{position:relative!important;aspect-ratio:477/410!important;height:auto!important;min-height:0;overflow:hidden!important;border-radius:22px 22px 16px 16px;background:#e8f5fb!important;isolation:isolate}
 .pp-auth .sd-auth-crisp-picture{position:absolute;inset:0;display:block}
 .pp-auth .sd-auth-crisp-backdrop{display:block;width:100%;height:100%;object-fit:cover;object-position:center 60%;image-rendering:auto}
-.pp-auth .sd-auth-hero:after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(180deg,#e9f7ff 0%,#e9f7fff2 24%,#e9f7ff44 49%,transparent 72%,#fff8ed3b 100%);z-index:1}
+.pp-auth .sd-auth-hero:after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(180deg,#e9f7ff 0%,#e9f7fff2 24%,#e9f7ff44 49%,transparent 72%,#eff6ff3b 100%);z-index:1}
 .pp-auth .sd-auth-crisp-brand{position:absolute;z-index:2;top:clamp(18px,5%,30px);left:12px;right:12px;display:flex;flex-direction:column;align-items:center;text-align:center}
 .pp-auth .sd-auth-crisp-brand img{width:clamp(40px,11vw,54px);height:clamp(40px,11vw,54px);object-fit:contain;margin-bottom:7px;filter:drop-shadow(0 2px 3px #ffffffa8)}
 .pp-auth .sd-auth-crisp-brand strong{font-size:clamp(26px,7.3vw,38px);line-height:1.05;font-weight:850;letter-spacing:-1.4px;color:#15458e;text-shadow:0 1px 2px #fff9}
@@ -287,7 +287,7 @@ export const AuthPage: React.FC = () => {
 .pp-auth .sd-auth-crisp-brand{top:clamp(12px,3%,24px)}
 .pp-auth .sd-auth-crisp-brand strong{font-size:clamp(24px,6.5vw,34px)}
 .pp-auth .sd-auth-heading{margin:10px 0 12px}
-.pp-auth .sd-auth-guest{width:100%;min-height:44px;margin:10px auto 0;border:1px solid #d8d4cd;border-radius:13px;background:#fffdf9;color:#24517c;font-weight:700}
+.pp-auth .sd-auth-guest{width:100%;min-height:44px;margin:10px auto 0;border:1px solid #ceddee;border-radius:13px;background:#ffffff;color:#24517c;font-weight:700}
 .pp-auth .sd-auth-legal{margin-top:10px;font-size:12px;line-height:1.5}
 @media(max-width:767px){.pp-auth .sd-auth-hero{height:clamp(170px,25svh,225px)!important}.pp-auth .sd-auth-form{padding-top:9px!important;padding-bottom:max(14px,env(safe-area-inset-bottom))!important}.pp-auth .sd-auth-language{margin-bottom:7px}.pp-auth .sd-auth-heading{margin:8px 0 10px}.pp-auth .sd-auth-fields{gap:8px}.pp-auth .sd-auth-guest{margin-top:9px}}
 @media(max-height:700px) and (max-width:767px){.pp-auth .sd-auth-hero{height:155px!important}.pp-auth .sd-auth-crisp-brand img{width:32px;height:32px}}
