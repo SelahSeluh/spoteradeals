@@ -1,3 +1,4 @@
+import {compareDistance} from '../lib/locationPreference';
 import {openInRange} from '../utils/catalogDates';
 import {getDealCoordinates,nearVenue} from '../lib/geoUtils';
 import {customerText as discoveryCopy} from '../lib/customerLocale';
@@ -45,6 +46,7 @@ export const ExplorePage: React.FC<ExplorePageProps> = ({ onClaimCoupon, onBookN
   const [denied,setDenied]=useState(false);
   const [locating,setLocating]=useState(false);
   async function locate(){
+    if(userLocation){setDenied(false);return true}
     setLocating(true);
     try {const ok=await requestUserLocation();setDenied(!ok);return ok}
     finally {setLocating(false)}
@@ -141,7 +143,7 @@ export const ExplorePage: React.FC<ExplorePageProps> = ({ onClaimCoupon, onBookN
     for(let i=0;i<Math.max(...buckets.map(group=>group.length));i++){
       for(const group of buckets)if(group[i])mixed.push(group[i]);
     }
-    return mixed.sort((a,b)=>Number(b.merchantConfirmed===true)-Number(a.merchantConfirmed===true));
+    return mixed.sort((a,b)=>Number(b.merchantConfirmed===true)-Number(a.merchantConfirmed===true)||compareDistance(a,b,businesses,userLocation));
   }, [businesses,userLocation,deals, selectedCategory, selectedCity, query, filter, onlyFavorites, availabilityFilter, dateFilter, sort, savedDealIds, childrenAges]);
 
   const mapped=filteredDeals.filter(deal=>getDealCoordinates(deal,businesses));

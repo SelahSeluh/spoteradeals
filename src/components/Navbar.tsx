@@ -1,5 +1,7 @@
 import {translateLiteral} from './LocaleText';
 import React from 'react';
+import {LocationPreferencePicker} from './LocationPreferencePicker';
+import {customerText} from '../lib/customerLocale';
 import {MapPin,ArrowLeft} from 'lucide-react';
 import {useApp} from '../context/AppContext';
 import {LanguagePicker,useDesignText} from './DesignPrimitives';
@@ -7,8 +9,8 @@ import {LanguagePicker,useDesignText} from './DesignPrimitives';
 export const PaperWordmark=()=> <span className="paper-wordmark"><span className="wordmark-name">Spotera<span>Deals</span><i aria-hidden="true">☀</i></span></span>;
 
 export const Navbar:React.FC=()=>{
-  const {activeView,setActiveView,selectedCity,setSelectedCity,goBack,language}=useApp();
-  const d=useDesignText();
+  const {activeView,setActiveView,selectedCity,setSelectedCity,goBack,language,savedLocation,saveLocationPreference}=useApp();
+  const d=useDesignText();const [locationOpen,setLocationOpen]=React.useState(false);
   const links=[
     {id:'home',label:d('home'),views:['home','deals']},
     {id:'explore',label:d('explore'),views:['explore','categories','search']},
@@ -33,8 +35,9 @@ export const Navbar:React.FC=()=>{
       </nav>
       <div className="paper-nav-actions">
         <LanguagePicker compact/>
-        {!['bookings','rewards'].includes(activeView)&&<label className="fn-city spotera-compact-select spotera-compact-city"><MapPin size={14} aria-hidden="true"/><span className="spotera-select-caption" aria-hidden="true">{selectedCity==='All'?d('allCities'):translateLiteral(selectedCity,language)}</span><select aria-label={translateLiteral('Choose city',language)} value={selectedCity} onChange={e=>setSelectedCity(e.target.value as typeof selectedCity)}>{['All','Dubai','Abu Dhabi','Sharjah','Ajman','Ras Al Khaimah','Fujairah','Umm Al Quwain'].map(c=><option key={c} value={c}>{c==='All'?d('allCities'):translateLiteral(c,language)}</option>)}</select></label>}
+        {!['bookings','rewards'].includes(activeView)&&<label className="fn-city spotera-compact-select spotera-compact-city"><MapPin size={14} aria-hidden="true"/><span className="spotera-select-caption" aria-hidden="true">{savedLocation?translateLiteral(customerText(savedLocation.label,language),language):selectedCity==='All'?d('allCities'):translateLiteral(selectedCity,language)}</span><select aria-label={translateLiteral('Choose city',language)} value={selectedCity} onChange={e=>{if(e.target.value==='__area__'){setLocationOpen(true);return}saveLocationPreference?.(null);setSelectedCity(e.target.value as typeof selectedCity)}}><option value="__area__">{customerText('Choose your nearby area',language)}</option>{['All','Dubai','Abu Dhabi','Sharjah','Ajman','Ras Al Khaimah','Fujairah','Umm Al Quwain'].map(c=><option key={c} value={c}>{c==='All'?d('allCities'):translateLiteral(c,language)}</option>)}</select></label>}
       </div>
     </div>
+    {locationOpen&&<LocationPreferencePicker onClose={()=>setLocationOpen(false)}/>}
   </header>
 };

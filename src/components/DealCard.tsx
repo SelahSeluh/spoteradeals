@@ -1,3 +1,4 @@
+import {getDealCoordinates,calculateHaversineKm} from '../lib/geoUtils';
 import {confirmedOffer} from '../utils/catalogTrust';
 import {localizedAED,customerText,localizedNumber} from '../lib/customerLocale';
 import {translateLiteral} from './LocaleText';
@@ -34,7 +35,7 @@ export const DealCard: React.FC<DealCardProps> = ({
   onExpire,
   className = '',
 }) => {
-  const { user, toggleFavoriteDeal, setSelectedDealId, setActiveView, requireUserAuth, language } = useApp();
+  const { user, toggleFavoriteDeal, setSelectedDealId, setActiveView, requireUserAuth, language,businesses,userLocation } = useApp();
   const { showToast } = useToast();
   const [isPopping, setIsPopping] = useState(false);
   const [failedImage,setFailedImage]=useState<string|null>(null);
@@ -100,6 +101,7 @@ export const DealCard: React.FC<DealCardProps> = ({
     ? `${translateLiteral(deal.district,language)}, ${translateLiteral(deal.city,language)}`
     : translateLiteral(deal.city || deal.location || 'Dubai',language);
 
+  const point=getDealCoordinates(deal,businesses||[]);const distance=userLocation&&point?calculateHaversineKm(userLocation.lat,userLocation.lng,point.lat,point.lng):null;
   const ageText = deal.ageRange || (deal as any).ageGroup || 'See age policy';
 
   return (
@@ -214,7 +216,7 @@ export const DealCard: React.FC<DealCardProps> = ({
           {/* Location Indicator */}
           <div className="flex items-center gap-1 text-[11.5px] text-[#5F6B82] mt-1 line-clamp-1">
             <MapPin className="w-3 h-3 text-[#0D9CFD] shrink-0" />
-            <span className="truncate">{locationText}</span>
+            <span className="truncate">{locationText}{distance!==null?` · ~${localizedNumber(distance,language)} km`:''}</span>
           </div>
         </div>
 

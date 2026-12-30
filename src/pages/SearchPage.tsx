@@ -1,3 +1,4 @@
+import {compareDistance} from '../lib/locationPreference';
 import {FamilyOptions,useDiscoveryLabels} from '../components/DiscoveryControls';
 import {searchPlaces,matchesWords} from '../lib/venueSearch';
 import {nearVenue} from '../lib/geoUtils';
@@ -34,6 +35,7 @@ export const SearchPage: React.FC = () => {
   const [denied,setDenied]=useState(false);
   const [locating,setLocating]=useState(false);
   async function locate(){
+    if(userLocation){setDenied(false);return true}
     setLocating(true);
     try {const ok=await requestUserLocation();setDenied(!ok);return ok}
     finally {setLocating(false)}
@@ -146,7 +148,7 @@ export const SearchPage: React.FC = () => {
       list = list.filter((d) => d.isFeatured || d.isTrending);
     }
 
-    return list;
+    return list.sort((a,b)=>Number(b.merchantConfirmed===true)-Number(a.merchantConfirmed===true)||compareDistance(a,b,businesses,userLocation));
   }, [selectedCity,businesses,userLocation,deals, localQuery, filterState, childrenAges]);
 
   const showDirectory=!childrenAges.length&&!Object.values(filterState).some(Boolean)&&searchPlaces(localQuery,selectedCity,'All',language).length>0;
