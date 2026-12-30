@@ -33,7 +33,7 @@ export const Navbar:React.FC=()=>{
       </nav>
       <div className="paper-nav-actions">
         <LanguagePicker compact/>
-        <label className="fn-city spotera-compact-select spotera-compact-city"><MapPin size={14} aria-hidden="true"/><span className="spotera-select-caption" aria-hidden="true">{selectedCity==='All'?d('allCities'):translateLiteral(selectedCity,language)}</span><select aria-label={translateLiteral('Choose city',language)} value={selectedCity} onChange={e=>setSelectedCity(e.target.value as typeof selectedCity)}>{['All','Dubai','Abu Dhabi','Sharjah','Ajman','Ras Al Khaimah','Fujairah','Umm Al Quwain'].map(c=><option key={c} value={c}>{c==='All'?d('allCities'):translateLiteral(c,language)}</option>)}</select></label>
+        {!['bookings','rewards'].includes(activeView)&&<label className="fn-city spotera-compact-select spotera-compact-city"><MapPin size={14} aria-hidden="true"/><span className="spotera-select-caption" aria-hidden="true">{selectedCity==='All'?d('allCities'):translateLiteral(selectedCity,language)}</span><select aria-label={translateLiteral('Choose city',language)} value={selectedCity} onChange={e=>setSelectedCity(e.target.value as typeof selectedCity)}>{['All','Dubai','Abu Dhabi','Sharjah','Ajman','Ras Al Khaimah','Fujairah','Umm Al Quwain'].map(c=><option key={c} value={c}>{c==='All'?d('allCities'):translateLiteral(c,language)}</option>)}</select></label>}
       </div>
     </div>
   </header>

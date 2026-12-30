@@ -26,6 +26,7 @@ import { safeSessionStorage } from '../utils/storage';
 import { PaperWordmark } from '../components/Navbar';
 import { ExpeditionSkyline } from '../components/ExpeditionScenery';
 import { Language } from '../types';
+import {accountAuthDestination} from '../utils/accountAccess';
 
 export const AuthPage: React.FC = () => {
   const {
@@ -49,7 +50,8 @@ export const AuthPage: React.FC = () => {
   const [consent,setConsent]=useState(false);
 
   const fromProfile = activeView==='profile' || (activeView==='auth' && window.location.hash==='#profile');
-  const targetDeal = !fromProfile && selectedDealId ? deals.find((d) => d.id === selectedDealId) : null;
+  const fromAccount = activeView==='auth' ? accountAuthDestination(authModalReason) : undefined;
+  const targetDeal = !fromProfile && !fromAccount && selectedDealId ? deals.find((d) => d.id === selectedDealId) : null;
 
   const [activeTab, setActiveTab] = useState<'register' | 'login'>('login');
   const [showEmailForm,setShowEmailForm]=useState(()=>Boolean(new URLSearchParams(window.location.search).get('reset_token')));
@@ -65,6 +67,7 @@ export const AuthPage: React.FC = () => {
 
   const navigateToDestination = () => {
     if (fromProfile) { setActiveView('profile'); return; }
+    if (fromAccount) { setActiveView(fromAccount); return; }
     if (selectedDealId) {
       setActiveView('deal-detail');
     } else {
@@ -119,7 +122,8 @@ export const AuthPage: React.FC = () => {
       if (res.success && res.user) {
         handleAuthSuccess(res.user, res.token);
         showToast.success(`Welcome to SpoteraDeals, ${res.user.name}!`);
-        setActiveView(fromProfile ? 'profile' : selectedDealId ? 'deal-detail' : 'home');
+        if(fromAccount&&!fromProfile)setActiveView(fromAccount);
+        else setActiveView(fromProfile ? 'profile' : selectedDealId ? 'deal-detail' : 'home');
       } else {
         setErrorMsg(res.message || 'Registration failed.');
         showToast.error(res.message || 'Registration failed.');
@@ -140,7 +144,8 @@ export const AuthPage: React.FC = () => {
           setActiveView('admin');
         } else {
           showToast.success(`Welcome back, ${res.user.name || 'Member'}!`);
-          setActiveView(fromProfile ? 'profile' : selectedDealId ? 'deal-detail' : 'home');
+          if(fromAccount&&!fromProfile)setActiveView(fromAccount);
+        else setActiveView(fromProfile ? 'profile' : selectedDealId ? 'deal-detail' : 'home');
         }
       } else {
         setErrorMsg(res.message || 'Invalid email or password.');
@@ -169,6 +174,7 @@ export const AuthPage: React.FC = () => {
     safeSessionStorage.setItem("paper_guest_entered", "true");
     continueAsGuest();
     if(fromProfile)setActiveView(['home','explore','requests','search','categories'].includes(previousView)?previousView:'home');
+    else if(fromAccount)setActiveView('explore');
     else navigateToDestination();
 
   };
