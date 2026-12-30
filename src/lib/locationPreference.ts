@@ -4,7 +4,7 @@ import {safeStorage} from '../utils/storage';
 export const LOCATION_KEY='spotera_nearby_preference_v1';
 export const LOCATION_CITIES=Object.keys(UAE_CITY_CENTERS) as City[];
 export const LOCATION_AREAS:Partial<Record<City,string[]>>={
-  Dubai:['Dubai Marina','JBR','Downtown Dubai','Al Quoz','Palm Jumeirah','Jumeirah','Deira','Mirdif','Dubai Hills','Business Bay','Al Barsha','Arabian Ranches','City Walk','Festival City'],
+  Dubai:['Majan','Dubai Marina','JBR','Downtown Dubai','Al Quoz','Palm Jumeirah','Jumeirah','Deira','Mirdif','Dubai Hills','Business Bay','Al Barsha','Arabian Ranches','City Walk','Festival City'],
   'Abu Dhabi':['Yas Island','Saadiyat Island','Corniche','Al Reem Island'],
   Sharjah:['Al Majaz','Al Qasba','Al Zahia'],
 };
