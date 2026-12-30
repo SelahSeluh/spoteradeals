@@ -29,7 +29,7 @@ test('initial entry loads heavy application asynchronously and offers recovery',
  assert.doesNotMatch(entry,/^import[^\n]*(React|App\.tsx|\.css|bootstrap)/m);
  assert.ok(entry.includes('startupIntroHandled'));
  assert.ok(entry.includes('root?.before(earlyIntro)'));
- assert.match(entry,/setTimeout\(showRetry, 15000\)/);
+ assert.match(entry,/setTimeout\(showRetry, 10000\)/);
  assert.match(entry,/location\.reload\(\)/);
  assert.match(entry,/\.catch\(/);
 });

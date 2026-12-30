@@ -60,6 +60,29 @@
         safePolyfill('localStorage');
         safePolyfill('sessionStorage');
 
+        // This runs independently of the app module, including a stalled or missing bundle.
+        window.setTimeout(function() {
+          var root = document.getElementById('root');
+          if (!root || root.dataset.startupIntroHandled || document.getElementById('spotera-startup-retry')) return;
+          var copy = {en:['SpoteraDeals is taking longer than expected to open.','Try again'],ar:['يستغرق فتح سبوتيرا ديلز وقتاً أطول من المتوقع.','حاول مرة أخرى'],fr:['SpoteraDeals met plus de temps que prévu à s’ouvrir.','Réessayer'],ru:['SpoteraDeals открывается дольше обычного.','Попробовать снова'],ur:['اسپاٹیرا ڈیلز کھلنے میں معمول سے زیادہ وقت لے رہا ہے۔','دوبارہ کوشش کریں'],af:['SpoteraDeals neem langer as verwag om oop te maak.','Probeer weer'],zh:['SpoteraDeals打开时间超出预期。','重试']};
+          var words = copy[document.documentElement.lang] || copy.en;
+          var panel = document.createElement('div');
+          panel.id = 'spotera-startup-retry';
+          panel.setAttribute('role','alert');
+          panel.style.cssText = 'position:fixed;inset:0;z-index:1001;display:grid;place-content:center;gap:16px;padding:24px;background:#f5f9ff;color:#15459c;font:600 16px/1.6 system-ui;text-align:center';
+          panel.textContent = words[0];
+          var retry = document.createElement('button');
+          retry.type = 'button';
+          retry.textContent = words[1];
+          retry.style.cssText = 'padding:12px 24px;background:#15459c;color:white;border:0;border-radius:24px;font:inherit';
+          retry.addEventListener('click',function(){location.reload()});
+          panel.appendChild(retry);
+          var intro = document.getElementById('spotera-early-intro');
+          if (intro) { intro.hidden = true; intro.inert = true; }
+          root.before(panel);
+          retry.focus();
+        }, 10000);
+
         // Global uncaught error listener to ensure diagnostics are visible if scripts fail
         window.addEventListener('error', function(e) {
           console.warn('[Spotera Runtime Warning]:', e.message || e);

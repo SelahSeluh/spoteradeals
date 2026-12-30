@@ -30,7 +30,11 @@ const skip=document.getElementById('spotera-early-skip') as HTMLButtonElement|nu
 if(earlyIntro)earlyIntro.dir=language==='ar'||language==='ur'?'rtl':'ltr';
 // Reveal a committed, painted destination underneath the static intro. Decode the
 // shared auth artwork first (bounded for slow networks); keep the overlay opaque until then.
+let introFinished=false;
 const finishIntro = () => {
+  if(introFinished)return;
+  introFinished=true;
+  if(root)root.inert=false;
   earlyIntro?.remove();
   document.documentElement.removeAttribute('data-spotera-launch');
   document.documentElement.removeAttribute('data-spotera-skip');
@@ -52,11 +56,17 @@ const gate=createStartupGate(()=>{
     if(root)root.inert=false;
     staticLoader?.remove();
     // Make the destination paint in its final position before starting the fade.
-    requestAnimationFrame(()=>requestAnimationFrame(()=>{
+    // A suspended animation frame must not leave a full-screen overlay indefinitely.
+    let fadeStarted=false;
+    const fade=()=>{
+      if(fadeStarted||introFinished)return;
+      fadeStarted=true;
       earlyIntro.addEventListener('transitionend',event=>{if(event.target===earlyIntro&&event.propertyName==='opacity')finishIntro()},{once:true});
       earlyIntro.style.setProperty('opacity','0','important');
       window.setTimeout(finishIntro,650);
-    }));
+    };
+    requestAnimationFrame(()=>requestAnimationFrame(fade));
+    window.setTimeout(fade,200);
   };
   if(artwork&&typeof artwork.decode==='function'){
     void Promise.race([artwork.decode().catch(()=>{}),new Promise<void>(resolve=>window.setTimeout(resolve,350))]).then(reveal);
@@ -97,7 +107,7 @@ const showRetry = () => {
   root.before(panel);
   retry.focus();
 };
-const watchdog = window.setTimeout(showRetry, 15000);
+const watchdog = window.setTimeout(showRetry, 10000);
 void appModule.then(({ mountApp }) => {
   mountApp(()=>{
     window.clearTimeout(watchdog);
