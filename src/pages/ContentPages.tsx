@@ -7,28 +7,28 @@ import {PaymentPolicy} from '../components/PaymentPolicy';
 
 export const AboutPage: React.FC = () => (
   <div className="max-w-4xl mx-auto px-4 py-8 space-y-8">
-    <div className="bg-gradient-to-r from-[#0C5CAB] via-[#1067BE] to-[#0A4D92] text-white p-8 rounded-3xl shadow-lg space-y-2">
+    <div className="bg-gradient-to-r from-[#0C5CAB] via-[#1067BE] to-[#0A4D92] text-white p-5 sm:p-8 rounded-3xl shadow-lg space-y-2">
       <div className="flex items-center gap-2 text-blue-100 font-bold text-xs uppercase tracking-widest">
         <span><LocaleText value={"Our Story"}/></span>
       </div>
       <h1 className="text-3xl font-black font-sans"><LocaleText value={"About SpoteraDeals"}/></h1>
-      <p className="text-sm text-blue-100/90"><LocaleText value={"Discovering great places, dining offers and experiences across Dubai, Abu Dhabi and the UAE — for individuals, couples, friends and families."}/></p>
+      <p className="text-sm text-blue-100/90"><LocaleText value={"One idea, one destination: make discovering, planning and booking experiences across the UAE simpler."}/></p>
     </div>
 
-    <div className="bg-white p-8 rounded-3xl border border-blue-100 shadow-sm space-y-6 text-sm sm:text-base text-slate-700 leading-relaxed">
-      <div className="flex items-center justify-between border-b border-slate-100 pb-4">
-        <h2 className="text-base font-bold text-slate-900"><LocaleText value={"Find your next great day out in the UAE"}/></h2>
+    <div className="bg-white p-5 sm:p-8 rounded-3xl border border-blue-100 shadow-sm space-y-6 text-sm sm:text-base text-slate-700 leading-relaxed">
+      <div className="flex flex-wrap items-center gap-3 justify-between border-b border-slate-100 pb-4">
+        <h2 className="text-base font-bold text-slate-900"><LocaleText value={"The idea behind Spotera Deals"}/></h2>
         <PaperWordmark/>
       </div>
 
-      <p><LocaleText value={"Discovering great places, dining offers and experiences across Dubai, Abu Dhabi and the UAE — for individuals, couples, friends and families."}/></p>
+      <p><LocaleText value={"Spotera Deals began with a simple question: why should finding a great experience, comparing offers and making a booking take so much time? The idea was to bring everything together in one convenient place."}/></p>
 
       <section className="rounded-2xl overflow-hidden border border-blue-100">
         <img src="/places/skyline.jpg" alt="" className="w-full aspect-[16/7] object-cover" loading="lazy" decoding="async"/>
         <div className="bg-blue-50/60 p-5 sm:p-7 space-y-3">
           <h2 className="text-xl sm:text-2xl font-bold text-[#123b76]"><LocaleText value="More experiences. More savings. More memories."/></h2>
-          <p className="text-sm sm:text-base leading-relaxed"><LocaleText value="Spotera Deals makes it easier to explore the UAE, from everyday dining and shopping to entertainment, adventures and special celebrations. Discover new places, compare offers and make plans that suit your interests and budget."/></p>
-          <p className="text-sm sm:text-base leading-relaxed"><LocaleText value="Our vision is to bring people closer to the experiences they love, with clear offer details, thoughtful discovery and a simpler way to plan every outing."/></p>
+          <p className="text-sm sm:text-base leading-relaxed"><LocaleText value="The vision is to connect people with dining, attractions, entertainment, shopping and unforgettable experiences. Discover places, compare offers, plan around your budget and book confirmed experiences when available."/></p>
+          <p className="text-sm sm:text-base leading-relaxed"><LocaleText value="Built with a belief that good experiences should be easier to find and enjoy, Spotera Deals is about spending less time searching and more time making memories."/></p>
         </div>
       </section>
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4 pt-4 border-t border-slate-100">
