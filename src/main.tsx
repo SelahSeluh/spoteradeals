@@ -43,7 +43,7 @@ const finishIntro = () => {
 };
 const gate=createStartupGate(()=>{
   if(introVisible){try{sessionStorage.setItem('spotera_intro_seen','true')}catch{}}
-  if(!earlyIntro||!introVisible||document.documentElement.hasAttribute('data-spotera-skip')||window.matchMedia?.('(prefers-reduced-motion: reduce)').matches){
+  if(!earlyIntro||!introVisible||window.matchMedia?.('(prefers-reduced-motion: reduce)').matches){
     if(root)root.inert=false;finishIntro();return;
   }
   earlyIntro.inert=true;
