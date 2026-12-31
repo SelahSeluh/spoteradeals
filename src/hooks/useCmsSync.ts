@@ -17,7 +17,7 @@ export function useCmsSync(content:Record<string,any>,setters:Record<string,(val
       if(reading||saving.current)return;reading=true;
       try{
         const usePrime=first&&!isAdmin;first=false;
-        const data=await (usePrime?readInitialPublicConfig():fetchPublicConfig());if(cancelled)return;
+        const data=await (usePrime?readInitialPublicConfig():fetchPublicConfig(isAdmin));if(cancelled)return;
         version.current=data.contentVersion??null;
         for(const key of Object.keys(current.current)){
           const value=data[key]??current.current[key];
@@ -28,7 +28,7 @@ export function useCmsSync(content:Record<string,any>,setters:Record<string,(val
       }catch{if(!cancelled)setStatus('Shared content unavailable. Changes have not been published.')}finally{reading=false}
     }
     void load();
-    const id=isAdmin?undefined:window.setInterval(()=>{if(!document.hidden)void load()},30000);
+    const id=isAdmin?undefined:window.setInterval(()=>{if(!document.hidden)void load()},45000+Math.floor(Math.random()*15000));
     const focus=()=>{if(!isAdmin)void load()};window.addEventListener('focus',focus);
     return ()=>{cancelled=true;window.clearInterval(id);window.removeEventListener('focus',focus)};
   },[isAdmin]);
@@ -44,7 +44,7 @@ export function useCmsSync(content:Record<string,any>,setters:Record<string,(val
         const data=await response.json();if(response.status===409){setStatus('Publish conflict: content changed elsewhere. Reload and review before publishing.');return}if(!response.ok||!data.success)throw new Error();
         version.current=data.contentVersion??null;
         for(const [key,value] of Object.entries(patch))baseline.current[key]=JSON.stringify(value);
-        setStatus('Saved everywhere · visitors update within 30 seconds');
+        setStatus('Saved everywhere · visitors update shortly');
       }catch{setStatus('Save failed. Changes are only on this device. Retry publishing.')}finally{saving.current=false}
     },900);
     return ()=>window.clearTimeout(timer);
