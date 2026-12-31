@@ -98,9 +98,10 @@ export function canonicalChecksum(state:Commerce){
  return createHash('sha256').update(JSON.stringify(records)).digest('hex');
 }
 function canonical(value:any):any{if(Array.isArray(value))return value.map(canonical);if(value&&typeof value==='object')return Object.fromEntries(Object.keys(value).sort().filter(k=>value[k]!==undefined).map(k=>[k,canonical(value[k])]));return value}
-async function selected(client:Queryable,k:Collection,filter:Filter,environment:string):Promise<Row[]>{
- if(filter.limit===0)return [];
- const args:any[]=[environment];let query='select r.id,r.data from spotera.'+tables[k]+' r where r.environment=$1';
+// Keep all predicates parameterized and shared by transactional and snapshot reads.
+function selectedSql(k:Collection,filter:Filter,args:any[]){
+ if(filter.limit===0)return 'select null::text as id,null::jsonb as data where false';
+ let query='select r.id,r.data from spotera.'+tables[k]+' r where r.environment=$1';
  for(const c of filter.where||[]){args.push(c.value);query+=' and '+fieldSql(k,c.field,'r')+'=$'+args.length}
  if(filter.related){
   const rel=filter.related;query+=' and '+fieldSql(k,rel.targetField||'id','r')+' in (select '+fieldSql(rel.collection,rel.field,'z')+' from spotera.'+tables[rel.collection]+' z where z.environment=$1';
@@ -108,7 +109,12 @@ async function selected(client:Queryable,k:Collection,filter:Filter,environment:
  }
  query+=" order by coalesce(r.data->>'createdAt',r.data->>'at','') desc,r.id";
  if(filter.limit!==undefined){if(!Number.isInteger(filter.limit)||filter.limit<0||filter.limit>10000)throw new Error('INVALID_LIMIT');args.push(filter.limit);query+=' limit $'+args.length}
- return (await client.query(query,args)).rows;
+ return query;
+}
+async function selected(client:Queryable,k:Collection,filter:Filter,environment:string):Promise<Row[]>{
+ if(filter.limit===0)return [];
+ const args:any[]=[environment];
+ return (await client.query(selectedSql(k,filter,args),args)).rows;
 }
 export async function readRows(client:Queryable,scope:Scope,environment=envName()){
  const state=empty();for(const k of keys){if(scope[k]!==undefined)(state as any)[k]=(await selected(client,k,scope[k]!,environment)).map(r=>r.data)}return state;
@@ -116,7 +122,31 @@ export async function readRows(client:Queryable,scope:Scope,environment=envName(
 export async function ensureImported(client:Queryable,environment=envName()){
  if(!(await client.query('select 1 from spotera.migration_state where environment=$1',[environment])).rows.length)throw new Error('DATABASE_NOT_IMPORTED');
 }
-export async function readPostgres(scope=fullScope){const c=await dbPool().connect();try{await c.query('begin isolation level repeatable read read only');await ensureImported(c);const state=await readRows(c,scope);await c.query('commit');return state}catch(e){await c.query('rollback').catch(()=>{});throw e}finally{c.release()}}
+// One SQL statement is an atomic, consistent MVCC snapshot. For scoped reads it
+// replaces BEGIN + migration guard + N SELECTs + COMMIT, without caching private
+// account data or skipping the migration guard. Do not aggregate unbounded admin
+// exports into a single giant JSON object; keep their existing transaction path.
+export function isScopedSnapshot(scope:Scope){
+ return keys.every(k=>{const f=scope[k];return f===undefined||f.limit!==undefined||!!f.where?.length||!!f.related});
+}
+export async function readScopedSnapshot(client:Queryable,scope:Scope,environment=envName()){
+ const args:any[]=[environment];
+ const columns=["exists(select 1 from spotera.migration_state where environment=$1) as imported"];
+ const collections=keys.filter(k=>scope[k]!==undefined);
+ for(const k of collections){const sql=selectedSql(k,scope[k]!,args);
+  columns.push(`(select coalesce(jsonb_agg(s.data order by coalesce(s.data->>'createdAt',s.data->>'at','') desc,s.id),'[]'::jsonb) from (${sql}) s) as "${k}"`);
+ }
+ const row=(await client.query('select '+columns.join(','),args)).rows[0];
+ if(!row?.imported)throw new Error('DATABASE_NOT_IMPORTED');
+ const state=empty();
+ for(const k of collections)(state as any)[k]=row[k]||[];
+ return state;
+}
+export async function readPostgres(scope=fullScope){
+ const p=dbPool();
+ if(isScopedSnapshot(scope))return readScopedSnapshot(p,scope);
+ const c=await p.connect();try{await c.query('begin isolation level repeatable read read only');await ensureImported(c);const state=await readRows(c,scope);await c.query('commit');return state}catch(e){await c.query('rollback').catch(()=>{});throw e}finally{c.release()}
+}
 export async function writeChanges(client:Queryable,before:Commerce,after:Commerce,scope:Scope,environment=envName()){
  for(const k of keys){
   const old=new Map((before[k]||[]).map((d:any)=>[identifier(k,d),JSON.stringify(canonical(d))]));
@@ -134,7 +164,7 @@ export async function transactPostgres<T>(change:(state:Commerce)=>T,scope=fullS
  const pool=dbPool();
  for(let attempt=0;attempt<5;attempt++){
   let client:PoolClient|undefined;
-  try{client=await pool.connect();await client.query('begin isolation level serializable');await ensureImported(client);const before=await readRows(client,scope);const after=structuredClone(before);const value=change(after);await writeChanges(client,before,after,scope);await client.query('commit');return value}
+  try{client=await pool.connect();await client.query('begin isolation level serializable');const before=isScopedSnapshot(scope)?await readScopedSnapshot(client,scope):await (async()=>{await ensureImported(client!);return readRows(client!,scope)})();const after=structuredClone(before);const value=change(after);await writeChanges(client,before,after,scope);await client.query('commit');return value}
   catch(e){if(client)await client.query('rollback').catch(()=>{});const code=(e as {code?:string}).code;if(!['40001','40P01'].includes(code||'')||attempt===4)throw e;client?.release();client=undefined;await new Promise(r=>setTimeout(r,15+Math.random()*50*(attempt+1)))}
   finally{client?.release()}
  }

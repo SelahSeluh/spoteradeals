@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {hashPassword,verifyPassword,sessionIsValid} from '../src/server/security';
+import {hashPassword,verifyPassword,hashPasswordAsync,verifyPasswordAsync,sessionIsValid} from '../src/server/security';
 import {expeditionCatalog,safeImageUrl} from '../src/utils/expeditionImages';
 import handler from '../api/chat';
 
@@ -34,4 +34,17 @@ test('chat rejects oversized, invalid and cross-origin requests before model inv
  assert.equal((await request({messages:[{role:'user',content:'x'.repeat(8001)}]})).statusCode,413);
  assert.equal((await request({}, {origin:'https://other.example'})).statusCode,403);
  assert.equal((await request({}, {'content-type':'text/plain'})).statusCode,415);
+});
+
+test('asynchronous password work preserves existing credentials and rejects overload',async()=>{
+ const old=hashPassword('compatible-password');
+ assert.equal(await verifyPasswordAsync('compatible-password',old),true);
+ const fresh=await hashPasswordAsync('compatible-password');
+ assert.equal(verifyPassword('compatible-password',fresh),true);
+ assert.equal(await verifyPasswordAsync('wrong',fresh),false);
+ assert.equal(await verifyPasswordAsync('wrong','malformed'),false);
+ const results=await Promise.allSettled(Array.from({length:17},()=>verifyPasswordAsync('compatible-password',old)));
+ assert.equal(results.filter(r=>r.status==='fulfilled'&&r.value===true).length,16);
+ assert.equal(results.filter(r=>r.status==='rejected'&&r.reason.message==='PASSWORD_WORK_BUSY').length,1);
+ assert.equal(await verifyPasswordAsync('compatible-password',old),true);
 });

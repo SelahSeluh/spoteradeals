@@ -53,3 +53,22 @@ test('indexed scoped access stays bounded for synthetic catalogue growth',async(
 });
 
 test('database diagnostics classify failures without exposing raw error messages or credentials',()=>{assert.equal(databaseFailureKind(Object.assign(new Error('private host secret'),{code:'28P01'})),'authentication');assert.equal(databaseFailureKind(Object.assign(new Error('private host'),{code:'ENETUNREACH'})),'network');assert.equal(databaseFailureKind(new Error('DATABASE_NOT_IMPORTED')),'not_imported');assert.equal(databaseFailureKind(new Error('postgres://user:password@host')),'other');});
+
+test('single-statement scoped snapshot preserves isolation, order, empty append scopes and migration guard',async()=>{
+ const {readScopedSnapshot,isScopedSnapshot}=await import('../src/server/postgresCommerce');
+ const db=new PGlite();
+ try{
+  await db.exec(ddl);
+  await assert.rejects(readScopedSnapshot(db,{users:by(eq('id','u1'))},'production'),/DATABASE_NOT_IMPORTED/);
+  const state=emptyCommerce();
+  state.users.push(fixture,{...fixture,id:'u2',email:'second@example.invalid'});
+  state.bookings.push({id:'b1',userId:'u1',businessId:'venue',createdAt:'2026-01-01T00:00:00Z'},{id:'b2',userId:'u1',businessId:'venue',createdAt:'2026-02-01T00:00:00Z'},{id:'private',userId:'u2',businessId:'other',createdAt:'2026-03-01T00:00:00Z'});
+  await db.transaction(tx=>importSnapshot(tx,state,'production'));
+  let calls=0;
+  const scope={users:{related:{collection:'bookings' as const,field:'userId',match:[eq('id','b1')]}},bookings:{...by(eq('userId','u1')),limit:1},pointsLedger:append()};
+  assert.equal(isScopedSnapshot(scope),true);assert.equal(isScopedSnapshot(fullScope),false);
+  const result=await readScopedSnapshot({query:async(sql,params)=>{calls++;return db.query(sql,params)}},scope,'production');
+  assert.equal(calls,1);assert.deepEqual(result,await readRows(db,scope,'production'));assert.equal(result.bookings[0].id,'b2');assert.equal(result.users[0].id,'u1');assert.deepEqual(result.pointsLedger,[]);
+  await assert.rejects(readScopedSnapshot(db,scope,'sandbox'),/DATABASE_NOT_IMPORTED/);
+ }finally{await db.close()}
+});
