@@ -66,3 +66,24 @@ export async function salesReport(businessId:string|null,from:string,to:string,s
  const current=Array.from({length:days},(_,i)=>{const date=new Date(Date.parse(from)+i*86400000).toISOString().slice(0,10);return {date,value:Number(byDay.get(date)?.value||0)}});
  return {current,total:current.reduce((sum,r)=>sum+r.value,0),prior:Number(byDay.get('prior')?.value||0),bookingCount:rows.filter(r=>r.day!=='prior').reduce((sum,r)=>sum+Number(r.count),0)};
 }
+
+// Non-Postgres preview/sandbox compatibility only. Production always uses bounded SQL.
+export function sandboxBookingReport(bookings:StoredBooking[],businessId:string|null,q:string,status:string,page:number,today=new Date(Date.now()+4*3600000).toISOString().slice(0,10)){
+ const all=bookings.filter(b=>businessId===null||b.businessId===businessId);
+ const paid=all.filter(b=>b.status!=='cancelled'&&['paid','paid_points'].includes(b.paymentStatus));
+ const redeemed=all.filter(b=>b.status==='redeemed');
+ const display=(b:StoredBooking)=>b.status==='confirmed'?(b.paymentStatus!=='paid'&&b.paymentStatus!=='paid_points'?'pending_payment':b.date<today?'no_show':'confirmed'):b.status;
+ const total=(items:StoredBooking[])=>items.reduce((sum,b)=>sum+(Number.isFinite(b.totalPrice)?b.totalPrice:0),0);
+ const filtered=all.filter(b=>(status==='all'||display(b)===status)&&(!q||[b.userName,b.userEmail,b.userPhone,b.bookingCode,b.dealTitle,b.businessName].join(' ').toLowerCase().includes(q))).sort((a,b)=>String(b.createdAt||'').localeCompare(String(a.createdAt||''))||a.id.localeCompare(b.id));
+ return {stats:{totalBookings:all.length,totalValue:total(all),confirmed:all.filter(b=>display(b)==='confirmed').length,redeemed:redeemed.length,paidBookings:paid.length,paidGuests:paid.reduce((sum,b)=>sum+(Number.isFinite(b.childrenCount)?b.childrenCount:0),0),paidValue:total(paid),redeemedValue:total(redeemed),cardRevenue:total(paid.filter(b=>b.paymentStatus==='paid'))},bookings:filtered.slice(page*PAGE_SIZE,(page+1)*PAGE_SIZE),hasMore:filtered.length>(page+1)*PAGE_SIZE,page};
+}
+export function sandboxSalesReport(bookings:StoredBooking[],businessId:string|null,from:string,to:string,startTime:string,endTime:string){
+ const valid=(s:string)=>/^\d{4}-\d{2}-\d{2}$/.test(s)&&Number.isFinite(Date.parse(s))&&new Date(Date.parse(s)).toISOString().slice(0,10)===s;
+ if(!valid(from)||!valid(to)||!/^([01]\d|2[0-3]):[0-5]\d$/.test(startTime)||!/^([01]\d|2[0-3]):[0-5]\d$/.test(endTime))return null;
+ const start=Date.parse(from+'T'+startTime+'+04:00'),end=Date.parse(to+'T'+endTime+'+04:00')+60000,days=(Date.parse(to)-Date.parse(from))/86400000+1;
+ if(end<=start||days<1||days>366)return null;
+ const current=Array.from({length:days},(_,i)=>({date:new Date(Date.parse(from)+i*86400000).toISOString().slice(0,10),value:0}));
+ const daily=new Map(current.map(d=>[d.date,d]));let total=0,prior=0,bookingCount=0;
+ for(const b of bookings){if((businessId!==null&&b.businessId!==businessId)||b.status==='cancelled'||b.paymentStatus!=='paid'||!Number.isFinite(b.totalPrice))continue;const stamp=Date.parse((b as StoredBooking & {paidAt?:string}).paidAt||b.createdAt);if(stamp>=start&&stamp<end){const d=daily.get(new Date(stamp+4*3600000).toISOString().slice(0,10));if(d)d.value+=b.totalPrice;total+=b.totalPrice;bookingCount++}else if(stamp>=start-(end-start)&&stamp<start)prior+=b.totalPrice;}
+ return {current,total,prior,bookingCount};
+}
