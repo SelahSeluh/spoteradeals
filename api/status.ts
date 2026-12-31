@@ -1,4 +1,4 @@
-import {accountPage,bookingReport,securityReport,auditPage,salesReport,reportPage,reportQuery,PAGE_SIZE} from '../src/server/adminReports.js';
+import {accountPage,bookingReport,securityReport,auditPage,salesReport,sandboxBookingReport,sandboxSalesReport,reportPage,reportQuery,PAGE_SIZE} from '../src/server/adminReports.js';
 import {by,eq,append,usingPostgres,postgresRatingSummary,consumeQuota,dbPool,ensureImported,reportDatabaseFailure} from '../src/server/postgresCommerce.js';
 import {exportAccount,eraseAccount} from '../src/server/accountPrivacy.js';
 import {recordRating,ratingSummary} from "../src/server/verifiedRatings.js";
@@ -240,18 +240,20 @@ export default async function handler(req:Request,res:ServerResponse){
       if(req.method==='POST'){const input=await body(req,4096);return send(201,{ticket:await transact(state=>openTicket(state,account,input),{...accountScope(account.id),partnerTickets:by(eq('businessId',account.businessId||'__none__'))})});}
       return send(405,{message:'Invalid method.'});
     }
+    const getBookingReport=async(businessId:string|null,q:string,status:string,page:number)=>usingPostgres()?bookingReport(businessId,q,status,page):process.env.VERCEL_ENV==='production'?null:sandboxBookingReport((await readCommerce({bookings:{}})).data.bookings,businessId,q,status,page);
+    const getSalesReport=async(businessId:string|null,from:string,to:string,start:string,end:string)=>usingPostgres()?salesReport(businessId,from,to,start,end):process.env.VERCEL_ENV==='production'?null:sandboxSalesReport((await readCommerce({bookings:{}})).data.bookings,businessId,from,to,start,end);
     if(path==='/api/partner/overview'){
       if(!account||account.role!=='PARTNER')return send(403,{message:'Business sign-in required.'});
       const {data}=await readPublished();const business=data.businesses?.find((b:any)=>b.id===account.businessId&&b.status==='approved');if(!business)return send(403,{message:'Approved business access required.'});
-      const report=usingPostgres()?await bookingReport(account.businessId||'__none__','','all',reportPage(url.searchParams.get('page'))):null;
+      const report=await getBookingReport(account.businessId||'__none__','','all',reportPage(url.searchParams.get('page')));
       const state=report?{...emptyCommerce(),bookings:report.bookings}:(await readCommerce(bookingListScope(account))).data;
       return send(200,{success:true,...report,business,bookings:visibleBookings(state,account),deals:data.deals?.filter((d:any)=>d.businessId===account.businessId)||[]});
     }
     if(path==='/api/partner/sales'&&req.method==='GET'){
       if(!account||account.role!=='PARTNER'||!account.businessId)return send(403,{message:'Business sign-in required.'});
-      if(!usingPostgres())return send(503,{message:'Sales reporting unavailable.'});
+      if(!usingPostgres()&&process.env.VERCEL_ENV==='production')return send(503,{message:'Sales reporting unavailable.'});
       const {data}=await readPublished();if(!data.businesses?.some((b:any)=>b.id===account.businessId&&b.status==='approved'))return send(403,{message:'Approved business access required.'});
-      const report=await salesReport(account.businessId,url.searchParams.get('from')||'',url.searchParams.get('to')||'',url.searchParams.get('start')||'00:00',url.searchParams.get('end')||'23:59');
+      const report=await getSalesReport(account.businessId,url.searchParams.get('from')||'',url.searchParams.get('to')||'',url.searchParams.get('start')||'00:00',url.searchParams.get('end')||'23:59');
       return report?send(200,{success:true,report}):send(400,{message:'Choose a valid date and time range.'});
     }
     if(path==='/api/auth/forgot-password'&&req.method==='POST'){
@@ -435,15 +437,15 @@ export default async function handler(req:Request,res:ServerResponse){
         return send(200,{requests:(state.familyRequests||[]).slice(0,200).map(({ownerId,...r})=>({...r,quotes:quotesByRequest.get(r.id)||[]}))});
       }
       if(path==='/api/admin/bookings'&&req.method==='GET'){
-        if(!usingPostgres())return send(503,{message:'Scalable reports require the database.'});
+        if(!usingPostgres()&&process.env.VERCEL_ENV==='production')return send(503,{message:'Scalable reports require the database.'});
         const status=url.searchParams.get('status')||'all';
         if(!['all','confirmed','redeemed'].includes(status))return send(400,{message:'Invalid status.'});
-        const report=await bookingReport(null,reportQuery(url.searchParams.get('q')),status,reportPage(url.searchParams.get('page')));
+        const report=await getBookingReport(null,reportQuery(url.searchParams.get('q')),status,reportPage(url.searchParams.get('page')));if(!report)return send(503,{message:'Reports unavailable.'});
         return send(200,{success:true,...report,bookings:visibleBookings({...emptyCommerce(),bookings:report.bookings},user())});
       }
       if(path==='/api/admin/sales'&&req.method==='GET'){
-        if(!usingPostgres())return send(503,{message:'Scalable reports require the database.'});
-        const report=await salesReport(null,url.searchParams.get('from')||'',url.searchParams.get('to')||'',url.searchParams.get('start')||'00:00',url.searchParams.get('end')||'23:59');
+        if(!usingPostgres()&&process.env.VERCEL_ENV==='production')return send(503,{message:'Scalable reports require the database.'});
+        const report=await getSalesReport(null,url.searchParams.get('from')||'',url.searchParams.get('to')||'',url.searchParams.get('start')||'00:00',url.searchParams.get('end')||'23:59');
         return report?send(200,{success:true,report}):send(400,{message:'Choose a valid date and time range.'});
       }
       if(path==='/api/admin/overview'&&req.method==='GET'&&usingPostgres()){
