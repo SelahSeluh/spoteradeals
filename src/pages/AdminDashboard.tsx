@@ -44,7 +44,7 @@ import {
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { useToast } from '../context/ToastContext';
-import { Business, Deal, City, Category, FooterConfig, FooterLink, HomepageConfig } from '../types';
+import { Business, Deal, City, Category, FooterConfig, FooterLink, HomepageConfig, Booking } from '../types';
 import { defaultHomepageConfig } from '../context/AppContext';
 import { VendorQrScanner } from '../components/VendorQrScanner';
 import { AdminHeroManager } from '../components/admin/AdminHeroManager';
@@ -69,7 +69,6 @@ export const AdminDashboard: React.FC = () => {
     businesses,
     deals,
     coupons,
-    bookings,
     addBusiness,
     editBusiness,
     deleteBusiness,
@@ -183,6 +182,27 @@ export const AdminDashboard: React.FC = () => {
   const [newLinkTargetView, setNewLinkTargetView] = useState('');
   const [bookingSearch, setBookingSearch] = useState('');
   const [bookingFilterStatus, setBookingFilterStatus] = useState<'all' | 'confirmed' | 'redeemed'>('all');
+  const [bookingPage,setBookingPage]=useState(0),[reportRefresh,setReportRefresh]=useState(0),[reportLoading,setReportLoading]=useState(false),[reportError,setReportError]=useState('');
+  const [bookingReport,setBookingReport]=useState<{bookings:Booking[];hasMore:boolean;stats:{totalBookings:number;totalValue:number;confirmed:number;redeemed:number;paidBookings:number;cardRevenue:number}}|null>(null);
+  const bookings=bookingReport?.bookings||[],stats=bookingReport?.stats;
+  useEffect(()=>{
+    if(!isAdminAuthenticated||!['bookings','analytics'].includes(activeTab))return;
+    let disposed=false,loading=false;let controller:AbortController|undefined;
+    async function load(){
+      if(disposed||loading||document.hidden)return;
+      loading=true;setReportLoading(true);controller=new AbortController();
+      try{
+        const params=new URLSearchParams({page:String(bookingPage),status:bookingFilterStatus,q:bookingSearch});
+        const r=await fetch('/api/admin/bookings?'+params,{signal:controller.signal,cache:'no-store'});const d=await r.json();
+        if(!r.ok||!d.success)throw new Error(d.message||'Reports unavailable.');
+        if(!disposed){setBookingReport(d);setReportError('')}
+      }catch(err){if(!disposed){setBookingReport(null);setReportError(err instanceof Error?err.message:'Reports unavailable.')}}
+      finally{loading=false;if(!disposed)setReportLoading(false)}
+    }
+    const initial=setTimeout(()=>void load(),200);const timer=setInterval(()=>void load(),60000);
+    return()=>{disposed=true;controller?.abort();clearTimeout(initial);clearInterval(timer)}
+  },[isAdminAuthenticated,activeTab,bookingPage,bookingFilterStatus,bookingSearch,reportRefresh]);
+
 
   // Scanner Simulator State
   const [scanInputCode, setScanInputCode] = useState('');
@@ -305,8 +325,8 @@ export const AdminDashboard: React.FC = () => {
   if (!isAdminAuthenticated) return <AuthPage />;
 
   // Analytics Metrics
-  const totalRevenue = bookings.filter(b=>b.paymentStatus==='paid'&&b.status!=='cancelled').reduce((sum,b)=>sum+b.totalPrice,0);
-  const totalRedemptions = coupons.filter((c) => c.status === 'redeemed').length;
+  const totalRevenue = stats?.cardRevenue??'—';
+  const totalRedemptions = stats?.redeemed??'—';
 
   return (
     <div className="fn-admin-layout max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8">
@@ -325,15 +345,15 @@ export const AdminDashboard: React.FC = () => {
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
             <div className="bg-white p-5 rounded-3xl border border-slate-100 shadow-sm space-y-1">
               <div className="text-xs font-bold text-slate-400 uppercase tracking-wider"><LocaleText value={"Total Bookings"}/></div>
-              <div className="text-2xl font-black text-slate-900">{bookings.length}</div>
-              <div className="text-[10px] text-blue-600 font-bold"><LocaleText value={"Value: AED"}/>{bookings.reduce((acc, b) => acc + b.totalPrice, 0)}
+              <div className="text-2xl font-black text-slate-900">{stats?.totalBookings??'—'}</div>
+              <div className="text-[10px] text-blue-600 font-bold"><LocaleText value={"Value: AED"}/>{stats?.totalValue??'—'}
               </div>
             </div>
 
             <div className="bg-emerald-50 p-5 rounded-3xl border border-emerald-100 shadow-sm space-y-1">
               <div className="text-xs font-bold text-emerald-800 uppercase tracking-wider"><LocaleText value={"Redeemed / Completed"}/></div>
               <div className="text-2xl font-black text-emerald-950">
-                {bookings.filter((b) => b.status === 'redeemed').length}
+                {stats?.redeemed??'—'}
               </div>
               <div className="text-[10px] text-emerald-700 font-bold"><LocaleText value={"Scanned at partner venues"}/></div>
             </div>
@@ -341,7 +361,7 @@ export const AdminDashboard: React.FC = () => {
             <div className="bg-amber-50 p-5 rounded-3xl border border-amber-100 shadow-sm space-y-1">
               <div className="text-xs font-bold text-amber-800 uppercase tracking-wider"><LocaleText value={"Pending Redemption"}/></div>
               <div className="text-2xl font-black text-amber-950">
-                {bookings.filter((b) => b.status === 'confirmed').length}
+                {stats?.confirmed??'—'}
               </div>
               <div className="text-[10px] text-amber-700 font-bold"><LocaleText value={"Awaiting QR scan on arrival"}/></div>
             </div>
@@ -370,32 +390,32 @@ export const AdminDashboard: React.FC = () => {
                   type="text"
                   placeholder="Search customer name, email, phone, booking code, or venue..."
                   value={bookingSearch}
-                  onChange={(e) => setBookingSearch(e.target.value)}
+                  onChange={(e) => {setBookingSearch(e.target.value);setBookingPage(0)}}
                   className="w-full bg-slate-50 border border-slate-200 rounded-2xl pl-10 pr-4 py-2.5 text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-blue-500"
                 />
               </div>
 
               <div className="flex items-center gap-1 bg-slate-100 p-1 rounded-2xl shrink-0">
                 <button
-                  onClick={() => setBookingFilterStatus('all')}
+                  onClick={() => {setBookingFilterStatus('all');setBookingPage(0)}}
                   className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all ${
                     bookingFilterStatus === 'all' ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-600 hover:text-slate-900'
                   }`}
-                ><LocaleText value={"All ("}/>{bookings.length})
+                ><LocaleText value={"All ("}/>{stats?.totalBookings??'—'})
                 </button>
                 <button
-                  onClick={() => setBookingFilterStatus('confirmed')}
+                  onClick={() => {setBookingFilterStatus('confirmed');setBookingPage(0)}}
                   className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all ${
                     bookingFilterStatus === 'confirmed' ? 'bg-amber-500 text-slate-950 shadow-sm' : 'text-slate-600 hover:text-slate-900'
                   }`}
-                ><LocaleText value={"Pending ("}/>{bookings.filter((b) => b.status === 'confirmed').length})
+                ><LocaleText value={"Pending ("}/>{stats?.confirmed??'—'})
                 </button>
                 <button
-                  onClick={() => setBookingFilterStatus('redeemed')}
+                  onClick={() => {setBookingFilterStatus('redeemed');setBookingPage(0)}}
                   className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all ${
                     bookingFilterStatus === 'redeemed' ? 'bg-emerald-600 text-white shadow-sm' : 'text-slate-600 hover:text-slate-900'
                   }`}
-                ><LocaleText value={"Redeemed ("}/>{bookings.filter((b) => b.status === 'redeemed').length})
+                ><LocaleText value={"Redeemed ("}/>{stats?.redeemed??'—'})
                 </button>
               </div>
             </div>
@@ -416,21 +436,6 @@ export const AdminDashboard: React.FC = () => {
                 </thead>
                 <tbody className="divide-y divide-slate-100">
                   {bookings
-                    .filter((b) => {
-                      if (bookingFilterStatus !== 'all' && b.status !== bookingFilterStatus) return false;
-                      if (bookingSearch.trim()) {
-                        const q = bookingSearch.toLowerCase();
-                        return (
-                          b.userName.toLowerCase().includes(q) ||
-                          b.userEmail.toLowerCase().includes(q) ||
-                          b.userPhone.toLowerCase().includes(q) ||
-                          b.bookingCode.toLowerCase().includes(q) ||
-                          b.dealTitle.toLowerCase().includes(q) ||
-                          b.businessName.toLowerCase().includes(q)
-                        );
-                      }
-                      return true;
-                    })
                     .map((b) => (
                       <tr key={b.id} className="hover:bg-slate-50/80">
                         <td className="p-3 font-mono font-extrabold text-blue-600 whitespace-nowrap">
@@ -463,7 +468,7 @@ export const AdminDashboard: React.FC = () => {
                                   : 'bg-amber-100 text-amber-800 border border-amber-300/50'
                               }`}
                             >
-                              {b.status === 'redeemed' ? 'Redeemed' : 'Pending Scan'}
+                              {b.status === 'redeemed' ? 'Redeemed' : b.status === 'confirmed' ? 'Pending Scan' : b.status.replaceAll('_',' ')}
                             </span>
                             {b.redeemedAt && (
                               <div className="text-[9px] text-emerald-700 font-bold"><LocaleText value={"On:"}/>{b.redeemedAt}
@@ -474,12 +479,12 @@ export const AdminDashboard: React.FC = () => {
                         <td className="p-3 text-right whitespace-nowrap">
                           {b.status === 'confirmed' ? (
                             <button
-                              onClick={() => redeemCode(b.bookingCode, 'Admin Console')}
+                              onClick={async() => {await redeemCode(b.bookingCode, 'Admin Console');setReportRefresh(n=>n+1)}}
                               className="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-xl text-[10px] shadow-sm transition-all"
                             ><LocaleText value={"Mark Redeemed"}/></button>
                           ) : (
                             <span className="text-[10px] text-slate-400 font-bold flex items-center justify-end gap-1">
-                              <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" /><LocaleText value={"Redeemed"}/></span>
+                              <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />{b.status.replaceAll('_',' ')}</span>
                           )}
                         </td>
                       </tr>
@@ -487,6 +492,10 @@ export const AdminDashboard: React.FC = () => {
                 </tbody>
               </table>
             </div>
+            {reportError&&<p role="alert" className="text-red-700">{reportError}</p>}
+            {reportLoading&&<p role="status">Loading bookings…</p>}
+            {!reportLoading&&bookingReport&&!bookings.length&&<p>No matching bookings.</p>}
+            <div className="flex justify-between items-center gap-2"><button disabled={!bookingPage||reportLoading} onClick={()=>setBookingPage(p=>p-1)} className="border rounded-xl px-4 py-2 disabled:opacity-40">Previous</button><span>Page {bookingPage+1}</span><button disabled={!bookingReport?.hasMore||reportLoading} onClick={()=>setBookingPage(p=>p+1)} className="border rounded-xl px-4 py-2 disabled:opacity-40">Next</button></div>
           </div>
         </div>
       )}
@@ -496,7 +505,7 @@ export const AdminDashboard: React.FC = () => {
       {/* TAB: Analytics Dashboard */}
       {activeTab === 'analytics' && (
         <div className="space-y-8">
-          <SalesTrend bookings={bookings}/>
+          <SalesTrend bookings={[]} remote="admin"/>
           {/* Key Metric Cards */}
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
             <div className="bg-white p-6 rounded-3xl border border-slate-100 shadow-sm space-y-2">
@@ -510,10 +519,10 @@ export const AdminDashboard: React.FC = () => {
 
             <div className="bg-white p-6 rounded-3xl border border-slate-100 shadow-sm space-y-2">
               <div className="flex items-center justify-between text-slate-400 text-xs font-bold">
-                <span><LocaleText value={"Coupons Claimed"}/></span>
+                <span><LocaleText value={"Paid bookings"}/></span>
                 <Ticket className="w-5 h-5 text-blue-600" />
               </div>
-              <div className="text-2xl font-black text-slate-900">{coupons.length}</div>
+              <div className="text-2xl font-black text-slate-900">{stats?.paidBookings??'—'}</div>
               <div className="text-[10px] text-blue-600 font-bold">{totalRedemptions}<LocaleText value={"Venue Redemptions"}/></div>
             </div>
 
@@ -522,8 +531,8 @@ export const AdminDashboard: React.FC = () => {
                 <span><LocaleText value={"Activity Bookings"}/></span>
                 <Users className="w-5 h-5 text-amber-600" />
               </div>
-              <div className="text-2xl font-black text-slate-900">{bookings.length}</div>
-              <div className="text-[10px] text-amber-700 font-bold"><LocaleText value={"Confirmed Reservations"}/></div>
+              <div className="text-2xl font-black text-slate-900">{stats?.totalBookings??'—'}</div>
+              <div className="text-[10px] text-amber-700 font-bold">{stats?.confirmed??'—'} <LocaleText value={"Confirmed Reservations"}/></div>
             </div>
 
             <div className="bg-white p-6 rounded-3xl border border-slate-100 shadow-sm space-y-2">
