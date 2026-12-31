@@ -1,6 +1,7 @@
 import {readStoredJson} from './storedJson.js';
 import {get, put, del, BlobPreconditionFailedError} from '@vercel/blob';
 import {createHmac, timingSafeEqual} from 'node:crypto';
+import {reserveQuota,usingPostgres} from './postgresCommerce.js';
 
 export const CMS_SCOPES = ['homepage','branding','footer','intro','deals','categories','locations','media','businesses','holidays','loyaltyRules','loyaltyTiers'] as const;
 export type CmsScope = typeof CMS_SCOPES[number];
@@ -57,9 +58,10 @@ export function verifyAdminSession(token:string|undefined,now=Date.now(),hash?:s
     return data.email===process.env.ADMIN_EMAIL && data.exp>now && data.exp<=now+8*60*60*1000;
   }catch{return false}
 }
-// Atomic create-only slots: concurrent requests cannot evade the five-attempt limit.
+// Atomic PostgreSQL quota in production. Legacy create-only slots remain for Blob-backed previews.
 export async function reserveLoginAttempt(ip:string,now=Date.now(),limit=5){
   const fingerprint=createHmac('sha256',signingKey()).update(ip).digest('hex').slice(0,32);
+  if(usingPostgres())return reserveQuota('auth:'+fingerprint,limit,900000,now);
   for(let slot=0;slot<limit;slot++){
     const name=`auth-attempts/${Math.floor(now/900000)}/${fingerprint}-${slot}`;
     try{await put(name,'1',{access:'private',addRandomSuffix:false,allowOverwrite:false,contentType:'text/plain'});return {release:async()=>{await del(name).catch(()=>{})}}}
