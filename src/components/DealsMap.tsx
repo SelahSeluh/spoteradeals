@@ -54,6 +54,8 @@ export const DealsMap: React.FC<DealsMapProps> = ({
   const [activeDealId, setActiveDealId] = useState<string | null>(selectedDealId || null);
   const [proximityRadius, setProximityRadius] = useState<ProximityFilter>('all');
   const [isLocating, setIsLocating] = useState<boolean>(false);
+  const [tilesUnavailable,setTilesUnavailable]=useState(false);
+  const fittedBounds=useRef("");
 
 
   // Fallback default center: Dubai Marina / JBR hub if user location not granted
@@ -111,6 +113,8 @@ export const DealsMap: React.FC<DealsMapProps> = ({
       maxZoom: 19,
       attribution: '&copy; OpenStreetMap contributors',
     });
+    tiles.on("tileerror",()=>setTilesUnavailable(true));
+    tiles.on("tileload",()=>setTilesUnavailable(false));
     tiles.addTo(map);
 
     // Zoom control on top right
@@ -273,7 +277,7 @@ export const DealsMap: React.FC<DealsMapProps> = ({
         if(!el)continue;
         const anchor=map.latLngToContainerPoint(pin.getLatLng());
         let offset=0;
-        while(occupied.some(p=>Math.abs(p.x-anchor.x)<108&&Math.abs(p.y-anchor.y-offset)<46)){
+        while(Math.abs(offset)<200&&occupied.some(p=>Math.abs(p.x-anchor.x)<108&&Math.abs(p.y-anchor.y-offset)<46)){
           offset+=anchor.y>map.getSize().y/2?-50:50;
         }
         occupied.push(L.point(anchor.x,anchor.y+offset));
@@ -289,10 +293,12 @@ export const DealsMap: React.FC<DealsMapProps> = ({
     };
     map.on('zoomend moveend resize',arrange);
     // If initial load or radius changed and bounds are valid, fit view
-    if (filteredDeals.length > 0 && !activeDealId && mapInstanceRef.current) {
+    const boundsKey=filteredDeals.map(d=>d.id+":"+d.coords.lat+":"+d.coords.lng).join("|");
+    if (filteredDeals.length > 0 && fittedBounds.current!==boundsKey && mapInstanceRef.current) {
+      fittedBounds.current=boundsKey;
       map.fitBounds(bounds, {
         paddingTopLeft: [55, 130], paddingBottomRight: [78, 118],
-        maxZoom: 14,
+        maxZoom: 14, animate:false,
       });
     }
     arrange();
@@ -329,7 +335,9 @@ export const DealsMap: React.FC<DealsMapProps> = ({
   };
 
   return (
-    <div className="relative w-full h-[calc(100vh-210px)] sm:h-[calc(100vh-230px)] min-h-[500px] rounded-3xl overflow-hidden border border-[#E7EBF2] shadow-sm bg-slate-100 flex flex-col">
+    <div className="relative w-full h-[calc(100vh-210px)] sm:h-[calc(100vh-230px)] min-h-[360px] sm:min-h-[440px] rounded-3xl overflow-hidden border border-[#E7EBF2] shadow-sm bg-slate-100 flex flex-col">
+      {tilesUnavailable&&<p role="status" className="absolute z-[500] top-28 left-3 right-14 bg-white/95 p-3 rounded-xl text-sm">{customerText("Map tiles are temporarily unavailable. You can still browse offers in the list.",language)}</p>}
+      {!filteredDeals.length&&<p role="status" className="absolute bottom-4 left-3 right-3 z-[400] bg-white/95 p-3 rounded-xl text-sm">{customerText("No offers with confirmed map locations match these filters.",language)}</p>}
       {denied&&<p role="status" className="absolute z-[500] top-16 left-3 right-3 bg-white p-2 rounded-xl text-sm">{customerText('Location unavailable. Choose a city instead.',language)}</p>}
       {/* 1. Floating Top Bar with Proximity Controls & Info */}
       <div className="sd-map-radius absolute top-3 left-3 right-14 z-[400] flex items-center gap-2 overflow-x-auto no-scrollbar pointer-events-none">
@@ -345,7 +353,7 @@ export const DealsMap: React.FC<DealsMapProps> = ({
               <button
                 key={r}
                 type="button"
-                disabled={isLocating} onClick={async()=>{if(r==='all'||userLocation||await handleLocateMe())setProximityRadius(r)}}
+                aria-pressed={isSelected} disabled={isLocating} onClick={async()=>{if(r==='all'||userLocation||await handleLocateMe())setProximityRadius(r)}}
                 className={`px-3 py-1 text-[11px] font-bold rounded-full transition-all cursor-pointer select-none ${
                   isSelected
                     ? 'bg-[#0D9CFD] text-white shadow-xs'
@@ -366,7 +374,7 @@ export const DealsMap: React.FC<DealsMapProps> = ({
         <button
           type="button"
           onClick={handleLocateMe}
-          title="Find my location"
+          title={customerText('Find my location',language)} aria-label={customerText('Find my location',language)}
           className="w-10 h-10 rounded-2xl bg-white text-slate-700 hover:text-[#0D9CFD] hover:bg-slate-50 border border-slate-200 shadow-md flex items-center justify-center transition-transform active:scale-95 cursor-pointer"
         >
           <Crosshair className={`w-4 h-4 ${isLocating ? 'animate-spin text-[#0D9CFD]' : ''}`} />
@@ -376,7 +384,7 @@ export const DealsMap: React.FC<DealsMapProps> = ({
         <button
           type="button"
           onClick={handleFitAll}
-          title="Show all deals on map"
+          title={customerText('Show all deals on map',language)} aria-label={customerText('Show all deals on map',language)}
           className="w-10 h-10 rounded-2xl bg-white text-slate-700 hover:text-[#0D9CFD] hover:bg-slate-50 border border-slate-200 shadow-md flex items-center justify-center transition-transform active:scale-95 cursor-pointer"
         >
           <Maximize2 className="w-4 h-4" />
@@ -496,7 +504,7 @@ export const DealsMap: React.FC<DealsMapProps> = ({
                   src={offerImages(deal)[0]}
                   alt={isIllustrativeImage(offerImages(deal)[0])?customerText('Illustrative category photo',language):getLocalizedTitle(deal,language)}
                   onError={e=>{const fallback=offerImageFallback(deal);if(e.currentTarget.getAttribute('src')!==fallback){e.currentTarget.src=fallback;e.currentTarget.alt=customerText('Illustrative category photo',language)}else e.currentTarget.style.visibility='hidden'}}
-                  className="w-12 h-12 rounded-xl object-cover shrink-0"
+                  loading="lazy" decoding="async" className="w-12 h-12 rounded-xl object-cover shrink-0"
                 />
                 <div className="flex-1 min-w-0 text-left">
                   <div className="text-[10px] font-bold text-[#0D9CFD] truncate">
