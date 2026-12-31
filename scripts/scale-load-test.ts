@@ -8,6 +8,7 @@ import {performance} from 'node:perf_hooks';
 import {Pool} from 'pg';
 import handler from '../api/status.js';
 import {accountCookie,reserve,payWithPoints,cancel,redeem,CommerceError} from '../src/server/commerce.js';
+import {accountPage,bookingReport,securityReport,salesReport,auditPage} from '../src/server/adminReports.js';
 import {reserveLoginAttempt} from '../src/server/cms.js';
 import {dbPool,readPostgres,transactPostgres,by,eq,append,readRows} from '../src/server/postgresCommerce.js';
 
@@ -29,7 +30,7 @@ delete process.env.BLOB_READ_WRITE_TOKEN;
 delete process.env.STRIPE_RESTRICTED_KEY;
 delete process.env.STRIPE_WEBHOOK_SECRET;
 function bounded(name:string,defaultValue:number,max:number){const n=Number(process.env[name]||defaultValue);assert.ok(Number.isInteger(n)&&n>=1&&n<=max,name+' is outside the isolated test limit');return n}
-const users=bounded('SPOTERA_LOAD_USERS',10000,100000), requests=bounded('SPOTERA_LOAD_REQUESTS',10000,users), concurrency=bounded('SPOTERA_LOAD_CONCURRENCY',100,500);
+const users=bounded('SPOTERA_LOAD_USERS',10000,100000), requests=bounded('SPOTERA_LOAD_REQUESTS',10000,users), concurrency=bounded('SPOTERA_LOAD_CONCURRENCY',100,1000);
 const fixture=(i:number)=>({id:'load-user-'+i,email:'load-user-'+i+'@example.invalid',name:'Synthetic customer',hash:'fixture-hash',role:'CUSTOMER' as const,refundPoints:10000});
 const accountScope=(i:number)=>({users:by(eq('id',fixture(i).id))});
 const server=createServer((req,res)=>void handler(req,res).catch(()=>{res.statusCode=500;res.end()}));
@@ -61,7 +62,7 @@ async function main(){
  console.log('DATABASE '+db.rows[0].version);
  const plan=await dbPool().query("explain select data from spotera.bookings where environment='production' and lookup_user_id='load-user-1'");
  assert.match(JSON.stringify(plan.rows),/spotera_lookup_bookings_user_id/);
- // 100 concurrent signed-in customer sessions, with 10,000 distinct synthetic users.
+ // Bounded concurrent signed-in customer sessions with distinct synthetic users.
  server.listen(0,'127.0.0.1');await once(server,'listening');
  const address=server.address();assert.ok(address&&typeof address!=='string');
  const base='http://127.0.0.1:'+address.port;
@@ -111,6 +112,16 @@ async function main(){
  const persisted=await readPostgres({users:by(eq('id',b.userId)),bookings:by(eq('id',b.id)),pointsLedger:by(eq('userId',b.userId))});
  assert.equal(persisted.users[0].refundPoints,10000);assert.equal(persisted.bookings[0].status,'cancelled');assert.equal(persisted.pointsLedger?.filter(l=>l.type==='cancellation_credit').length,1);
  console.log('VOUCHER_REFUND '+JSON.stringify({redemptionAttempts:20,successfulRedemptions:1,cancelAttempts:20,successfulCancelResponses:cancellation.filter(r=>r.status==='fulfilled').length,refundCredits:1,restoredPoints:10000}));
+ // Reports must remain bounded and merchant-scoped, with full-data totals.
+ const accountResult=await accountPage('',0),bookingResult=await bookingReport(null,'','all',0);
+ assert.equal(accountResult.accounts.length,Math.min(100,users));
+ assert.equal(bookingResult.bookings.length,Math.min(100,users*2+10));
+ assert.equal(bookingResult.stats.totalBookings,users*2+10);
+ assert.equal((await bookingReport('unrelated-merchant','','all',0)).stats.totalBookings,0);
+ const sec=await securityReport();assert.equal(sec.businessAccess,true);assert.equal(sec.unpaidPasses,true);
+ assert.equal((await salesReport(null,'2029-12-01','2030-01-02','00:00','23:59'))?.total,0);
+ assert.ok((await auditPage(null,null,null,'owner@example.invalid',200)).length<=200);
+ console.log('REPORTS '+JSON.stringify({accountsPerPage:accountResult.accounts.length,bookingsPerPage:bookingResult.bookings.length,totalBookings:bookingResult.stats.totalBookings,merchantIsolation:true,security:sec}));
  console.log('PASS: isolated HTTP, PostgreSQL, rate limits, booking capacity, redemption and refunds');
 }
 main().catch(e=>{console.error(e);process.exitCode=1}).finally(async()=>{server.closeAllConnections();server.close();await dbPool().end().catch(()=>{});await owner.end()});
