@@ -926,7 +926,15 @@ export const AppProvider: React.FC<{ children: React.ReactNode; initialCatalog?:
     setSelectedDealIdState(id);
     if (id) {
       navigateApp('deal-detail',id);
-      setActiveViewState('deal-detail');
+      // Deal cards navigate directly, so record their actual origin before changing view.
+      // Otherwise the Back button uses a stale previousView (e.g. Terms instead of Explore).
+      setActiveViewState(current => {
+        if(current !== 'deal-detail') {
+          setPreviousView(current);
+          setIsViewLoading(false);
+        }
+        return 'deal-detail';
+      });
     }
   };
 
