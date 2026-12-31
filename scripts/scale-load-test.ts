@@ -28,7 +28,8 @@ process.env.ADMIN_EMAIL='owner@example.invalid';
 delete process.env.BLOB_READ_WRITE_TOKEN;
 delete process.env.STRIPE_RESTRICTED_KEY;
 delete process.env.STRIPE_WEBHOOK_SECRET;
-const users=10000, requests=10000, concurrency=100;
+function bounded(name:string,defaultValue:number,max:number){const n=Number(process.env[name]||defaultValue);assert.ok(Number.isInteger(n)&&n>=1&&n<=max,name+' is outside the isolated test limit');return n}
+const users=bounded('SPOTERA_LOAD_USERS',10000,100000), requests=bounded('SPOTERA_LOAD_REQUESTS',10000,users), concurrency=bounded('SPOTERA_LOAD_CONCURRENCY',100,500);
 const fixture=(i:number)=>({id:'load-user-'+i,email:'load-user-'+i+'@example.invalid',name:'Synthetic customer',hash:'fixture-hash',role:'CUSTOMER' as const,refundPoints:10000});
 const accountScope=(i:number)=>({users:by(eq('id',fixture(i).id))});
 const server=createServer((req,res)=>void handler(req,res).catch(()=>{res.statusCode=500;res.end()}));
