@@ -4,7 +4,7 @@ import {readFileSync} from 'node:fs';
 import {PGlite} from '@electric-sql/pglite';
 import {importSnapshot,canonicalChecksum,readRows,writeChanges,by,eq,append,fullScope,ensureImported,recordCounts,databaseFailureKind} from '../src/server/postgresCommerce';
 import {emptyCommerce,reserve,cancel,payWithPoints,redeem} from '../src/server/commerce';
-const ddl=readFileSync('db/commerce-postgres.sql','utf8');
+const ddl=readFileSync('db/commerce-postgres.sql','utf8')+readFileSync('db/commerce-scale-indexes.sql','utf8');
 const fixture={id:'u1',role:'CUSTOMER' as const,email:'test@example.invalid',name:'Test',hash:'fixture',refundPoints:10000};
 test('Postgres schema preserves exact account, wallet, booking and audit contents; repeated import does not overwrite rows',async()=>{
  const db=new PGlite();try{
@@ -48,7 +48,7 @@ test('indexed scoped access stays bounded for synthetic catalogue growth',async(
   await db.exec("insert into spotera.users(environment,id,data) select 'sandbox','user-'||i,jsonb_build_object('id','user-'||i,'email','user-'||i||'@example.invalid','name','Test','hash','fixture','role','CUSTOMER') from generate_series(1,20000) i");
   await db.exec("insert into spotera.bookings(environment,id,data) select 'sandbox','book-'||i,jsonb_build_object('id','book-'||i,'userId','user-'||i,'dealId','offer-'||(i%100),'date','2030-01-01','timeSlot','12:00') from generate_series(1,20000) i");
   for(let i=1;i<=100;i++){const result=await readRows(db,{users:by(eq('id','user-'+i)),bookings:by(eq('userId','user-'+i))},'sandbox');assert.equal(result.users.length,1);assert.equal(result.bookings.length,1);assert.equal(result.auditLogs.length,0)}
-  const plan=await db.query("explain select data from spotera.bookings where environment='sandbox' and data->>'userId'='user-1'");assert.match(JSON.stringify(plan.rows),/spotera_booking_customer/);
+  const plan=await db.query("explain select data from spotera.bookings where environment='sandbox' and lookup_user_id='user-1'");assert.match(JSON.stringify(plan.rows),/spotera_lookup_bookings_user_id/);
  }finally{await db.close()}
 });
 
