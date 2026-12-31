@@ -8,6 +8,7 @@ if(process.env.SPOTERA_ALLOW_MIGRATION!=='true'||!process.env.BLOB_READ_WRITE_TO
 const database=dbPool();
 try{
  await database.query(readFileSync('db/commerce-postgres.sql','utf8'));
+ await database.query(readFileSync('db/commerce-scale-indexes.sql','utf8'));
  const result=await prepareDatabaseMigration();
  console.log(JSON.stringify(result));
 }finally{await database.end()}
