@@ -1,3 +1,4 @@
+import {needsBookingRefresh,bookingRefreshDelay} from '../utils/bookingRefreshPolicy';
 import {readLocationPreference,storeLocationPreference,validatePreference,type LocationPreference} from '../lib/locationPreference';
 import {readWallet,type WalletSnapshot} from '../lib/walletLedger';
 import {isLaunchLocation} from '../utils/launchLocation';
@@ -699,11 +700,11 @@ export const AppProvider: React.FC<{ children: React.ReactNode; initialCatalog?:
 
   // Verify the actual HttpOnly session before a destination can become visible.
   useEffect(() => {
-    let cancelled=false, inFlight=false;
+    let cancelled=false, inFlight=false,lastAuthCheck=0;
     let controller:AbortController|undefined;
     const checkServerAuth=async()=>{
       if(inFlight||logoutPending.current)return;
-      inFlight=true;
+      lastAuthCheck=Date.now();inFlight=true;
       const epoch=authEpoch.current;
       controller=new AbortController();
       const timeout=window.setTimeout(()=>controller?.abort(),8000);
@@ -750,7 +751,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode; initialCatalog?:
       if(!cancelled&&data?.adminConfigured){setHasAdminPasswordSet(true);safeStorage.setItem('spotera_admin_configured','true')}
     }).catch(()=>{});
     void checkServerAuth();
-    const refreshSession=()=>{if(!document.hidden)void checkServerAuth()};
+    const refreshSession=()=>{if(!document.hidden&&Date.now()-lastAuthCheck>=15000)void checkServerAuth()};
     window.addEventListener('focus',refreshSession);
     document.addEventListener('visibilitychange',refreshSession);
     return()=>{cancelled=true;controller?.abort();window.removeEventListener('focus',refreshSession);document.removeEventListener('visibilitychange',refreshSession)};
@@ -1154,7 +1155,23 @@ export const AppProvider: React.FC<{ children: React.ReactNode; initialCatalog?:
     if(sessionId&&isLoggedIn){try{const verified=await apiAction('/api/payments/verify',{sessionId});if(verified.paid){params.delete('checkout_session_id');window.history.replaceState(null,'',`${window.location.pathname}${params.size?'?'+params:''}#bookings`);setActiveView('bookings')}}catch{/* Keep pending until a verified Stripe event or reconciliation succeeds. */}}
     const data=await apiAction('/api/bookings');if(accountKeyRef.current!==requestedAccount)return;setBookings(data.bookings||[]);setUser(prev=>({...prev,refundPoints:data.refundPoints||0}));if(requestedAccount)setWalletSnapshot(readWallet(requestedAccount,data));
   }catch{if(accountKeyRef.current===requestedAccount){setBookings([]);if(requestedAccount)setWalletSnapshot({userId:requestedAccount,balance:0,entries:[],status:'unavailable'})}} };
-  useEffect(()=>{if(!isLoggedIn&&!isAdminAuthenticated&&!isPartnerAuthenticated){setBookings([]);setCoupons([]);setWalletSnapshot(null);return}void refreshBookings();const timer=setInterval(()=>{if(!document.hidden)void refreshBookings()},30000);window.addEventListener('focus',refreshBookings);return()=>{clearInterval(timer);window.removeEventListener('focus',refreshBookings)}},[isLoggedIn,isAdminAuthenticated,isPartnerAuthenticated,user.id]);
+  useEffect(()=>{setBookings([]);setCoupons([]);setWalletSnapshot(null)},[accountKey]);
+  useEffect(()=>{
+    if(!isLoggedIn&&!isAdminAuthenticated&&!isPartnerAuthenticated)return;
+    const checkoutPending=new URLSearchParams(window.location.search).has('checkout_session_id');
+    if(!needsBookingRefresh(activeView,user.role,checkoutPending))return;
+    let disposed=false,inFlight=false,lastStarted=0;
+    let timer:ReturnType<typeof setTimeout>|undefined;
+    const load=async()=>{
+      if(disposed||document.hidden||inFlight||Date.now()-lastStarted<3000)return;
+      inFlight=true;lastStarted=Date.now();
+      try{await refreshBookings()}finally{inFlight=false}
+    };
+    const tick=()=>{if(disposed)return;void load();timer=setTimeout(tick,bookingRefreshDelay())};
+    void load();timer=setTimeout(tick,bookingRefreshDelay());
+    window.addEventListener('focus',load);document.addEventListener('visibilitychange',load);
+    return()=>{disposed=true;clearTimeout(timer);window.removeEventListener('focus',load);document.removeEventListener('visibilitychange',load)}
+  },[isLoggedIn,isAdminAuthenticated,isPartnerAuthenticated,accountKey,activeView,user.role]);
   const createBooking = async (deal:Deal,date:string,timeSlot:string,childrenCount:number,packageName:string,totalPrice:number,pointsOnly=false):Promise<Booking> => {
     const copy=paymentCopy(language);
     if(!window.confirm(copy.policy+'\n\n'+copy.confirm))throw new Error('Checkout cancelled. No payment was taken.');
