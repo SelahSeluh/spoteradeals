@@ -2,6 +2,7 @@ import {by,eq,append,usingPostgres,postgresRatingSummary,consumeQuota,dbPool,ens
 import {exportAccount,eraseAccount} from '../src/server/accountPrivacy.js';
 import {recordRating,ratingSummary} from "../src/server/verifiedRatings.js";
 import {confirmedOffer,publicDealTrust,publicBusinessTrust} from '../src/utils/catalogTrust.js';
+import {publicCatalog} from '../src/server/publicCatalog.js';
 import {parseMerchantApplication,submitMerchantApplication} from '../src/server/merchantApplications.js';
 import {parseMerchantSchedule,capacityConfirmed} from '../src/utils/merchantSchedule.js';
 import {restoreOriginalIntro} from '../src/utils/introConfig.js';
@@ -37,6 +38,23 @@ const accountScope=(id:string)=>({users:by(eq('id',id))});
 const bookingScope=(field:string,value:unknown)=>({bookings:by(eq(field,value)),users:{related:{collection:'bookings' as const,field:'userId',match:[eq(field,value)]}},auditLogs:append(),pointsLedger:append()});
 const bookingListScope=(actor:{id:string;role:string;businessId?:string})=>actor.role==='ADMIN'?{users:by(eq('id',actor.id)),bookings:{},pointsLedger:{limit:0}}:actor.role==='PARTNER'?{users:by(eq('id',actor.id)),bookings:by(eq('businessId',actor.businessId||'__none__')),pointsLedger:{limit:0}}:{users:by(eq('id',actor.id)),bookings:by(eq('userId',actor.id)),pointsLedger:by(eq('userId',actor.id))};
 const budgetLimits=new Map<string,{count:number;until:number}>();
+// Public catalog is independent of cookies and never serves editor drafts or account data.
+let catalogCache:{expires:number;data:Record<string,unknown>}|undefined;
+let catalogFlight:Promise<Record<string,unknown>>|undefined;
+async function loadPublicCatalog(){
+  if(catalogCache&&catalogCache.expires>Date.now())return catalogCache.data;
+  if(catalogFlight)return catalogFlight;
+  catalogFlight=(async()=>{
+    const {data}=await readPublished();
+    let summaries=new Map<string,any>();
+    try{summaries=usingPostgres()?await postgresRatingSummary():ratingSummary((await readCommerce()).data)}catch{/* Discovery remains available. */}
+    const result=publicCatalog(data,summaries);
+    catalogCache={expires:Date.now()+10000,data:result};
+    return result;
+  })();
+  try{return await catalogFlight}finally{catalogFlight=undefined}
+}
+
 export default async function handler(req:Request,res:ServerResponse){
   res.setHeader('Content-Type','application/json');res.setHeader('Cache-Control','no-store');
   const send=(status:number,data:unknown)=>{res.statusCode=status;res.end(JSON.stringify(data))};
@@ -107,6 +125,13 @@ export default async function handler(req:Request,res:ServerResponse){
       if(!confirmedOffer(deal)||!capacityConfirmed(deal))return send(409,{success:false,message:'This listing is awaiting venue confirmation of booking availability.'});
       const state=deal?.bookingSlotCapacity!=null?(await readCommerce({bookings:by(eq('dealId',deal.id),eq('date',date))})).data:emptyCommerce();
       return send(200,{success:true,slots:publicSlotAvailability(state,deal,date),tracked:deal.bookingSlotCapacity!=null});
+    }
+    if(path==='/api/public-catalog'&&req.method==='GET'){
+      if(!process.env.BLOB_READ_WRITE_TOKEN)return send(503,{success:false,error:'CONTENT_STORE_UNAVAILABLE'});
+      const data=await loadPublicCatalog();
+      res.setHeader('Cache-Control','public, max-age=10');
+      res.setHeader('Vercel-CDN-Cache-Control','public, s-maxage=20, stale-while-revalidate=20');
+      return send(200,data);
     }
     const publicRead=req.method==='GET'&&['/api/app-config','/api/intro-config','/api/media'].includes(path);
     const owner=await session(req).catch(error=>{if(publicRead)return false;throw error});
@@ -293,6 +318,7 @@ export default async function handler(req:Request,res:ServerResponse){
     if(path==='/api/intro-config'&&req.method==='GET'){const {data}=await readPublished();return send(200,{success:true,intro:restoreOriginalIntro(data.intro)||null});}
     if(path==='/api/app-config'&&req.method==='GET'){
       if(!process.env.BLOB_READ_WRITE_TOKEN)return send(503,{success:false,error:'CONTENT_STORE_UNAVAILABLE'});
+      if(!owner)return send(200,await loadPublicCatalog());
       const {data,etag}=await readPublished();
       if(data.intro)data.intro=restoreOriginalIntro(data.intro)!;
       if(Array.isArray(data.deals)){
