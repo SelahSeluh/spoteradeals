@@ -1,3 +1,4 @@
+import {accountPage,bookingReport,securityReport,auditPage,salesReport,reportPage,reportQuery,PAGE_SIZE} from '../src/server/adminReports.js';
 import {by,eq,append,usingPostgres,postgresRatingSummary,consumeQuota,dbPool,ensureImported,reportDatabaseFailure} from '../src/server/postgresCommerce.js';
 import {exportAccount,eraseAccount} from '../src/server/accountPrivacy.js';
 import {recordRating,ratingSummary} from "../src/server/verifiedRatings.js";
@@ -17,7 +18,7 @@ import type {IncomingMessage,ServerResponse} from 'node:http';
 import {get,put} from '@vercel/blob';
 import {createHash,randomBytes} from 'node:crypto';
 import {randomUUID} from 'node:crypto';
-import {hashPassword,verifyPassword} from '../src/server/security.js';
+import {hashPasswordAsync,verifyPasswordAsync} from '../src/server/security.js';
 import {CMS_SCOPES,adminPasswordHash,consumeLoginAttempt,reserveLoginAttempt,ContentConflict,issueAdminSession,verifyAdminSession,readContent,writeContent,readPublished,writeContents,safeContent,updateMerchantSchedule} from '../src/server/cms.js';
 
 import {readCommerce,transact,findSessionAccount,prepareDatabaseMigration,publicAccount,accountCookie,verifyAccountCookie,reserve,redeem,cancel,visibleBookings,CommerceError,payWithPoints,publicSlotAvailability,emptyCommerce,recordPaymentReversal} from '../src/server/commerce.js';
@@ -67,7 +68,7 @@ export default async function handler(req:Request,res:ServerResponse){
     if(origin && origin!==`https://${host}` && !(host?.startsWith('localhost:')&&origin===`http://${host}`))return send(403,{error:'CROSS_ORIGIN_REQUEST'});
     if(!req.headers['content-type']?.startsWith('application/json'))return send(415,{error:'JSON_REQUIRED'});
   }
-  if(path==='/api/health'){let databaseReady=false,databaseReachable=false;if(process.env.SPOTERA_DATABASE_URL||process.env.DATABASE_URL||usingPostgres()){try{await dbPool().query('select 1 from spotera.migration_state limit 1');databaseReachable=true;await ensureImported(dbPool());databaseReady=true}catch(error){reportDatabaseFailure(error)}}return send(usingPostgres()&&!databaseReady?503:200,{status:usingPostgres()&&!databaseReady?'degraded':'ok',release:'scale-hardening-2026-12-29',commerceBackend:usingPostgres()?'postgres':'blob',databaseReachable,databaseReady,adminConfigured:configured,accountsConfigured:configured,paymentsConfigured:paymentsConfigured()});}
+  if(path==='/api/health'){let databaseReady=false,databaseReachable=false;if(process.env.SPOTERA_DATABASE_URL||process.env.DATABASE_URL||usingPostgres()){try{await dbPool().query('select 1 from spotera.migration_state limit 1');databaseReachable=true;await ensureImported(dbPool());databaseReady=true}catch(error){reportDatabaseFailure(error)}}return send(usingPostgres()&&!databaseReady?503:200,{status:usingPostgres()&&!databaseReady?'degraded':'ok',release:'scale-100k-readiness-2026-12-31',commerceBackend:usingPostgres()?'postgres':'blob',databaseReachable,databaseReady,adminConfigured:configured,accountsConfigured:configured,paymentsConfigured:paymentsConfigured()});}
   if(path==='/api/auth/status')return send(200,{adminConfigured:configured,accountsConfigured:configured});
   if(path==='/api/auth/logout' && req.method==='POST'){res.setHeader('Set-Cookie',['spotera_admin=; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age=0','spotera_account=; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age=0']);return send(200,{success:true})}
   try{
@@ -166,7 +167,7 @@ export default async function handler(req:Request,res:ServerResponse){
     if(path==='/api/account/delete'&&req.method==='POST'){
       if(!account)return send(401,{message:'Sign in first.'});
       const input=await body(req,4096);
-      if(input.confirm!=='DELETE'||typeof input.password!=='string'||input.password.length>128||!verifyPassword(input.password,account.hash))return send(403,{message:'Confirm deletion with your current password.'});
+      if(input.confirm!=='DELETE'||typeof input.password!=='string'||input.password.length>128||!await verifyPasswordAsync(input.password,account.hash))return send(403,{message:'Confirm deletion with your current password.'});
       await transact(state=>eraseAccount(state,account),{...bookingListScope({id:account.id,role:'CUSTOMER'}),familyRequests:by(eq('ownerId',account.id)),familyQuotes:{related:{collection:'familyRequests',field:'id',targetField:'requestId',match:[eq('ownerId',account.id)]}},auditLogs:append()});
       res.setHeader('Set-Cookie','spotera_account=; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age=0');return send(200,{success:true});
     }
@@ -180,7 +181,8 @@ export default async function handler(req:Request,res:ServerResponse){
       const input=await body(req);const email=String(input.email||'').trim().toLowerCase();
       if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)||email.length>254||typeof input.password!=='string'||input.password.length<12||input.password.length>128||typeof input.name!=='string'||!input.name.trim()||input.name.length>120)return send(400,{message:'Use a valid email, name, and a password of 12–128 characters.'});
       const ip=String(req.headers['x-vercel-forwarded-for']||req.headers['x-forwarded-for']||req.socket?.remoteAddress||'unknown').split(',')[0].trim();if(!await consumeLoginAttempt('register:'+ip,Date.now(),15))return send(429,{message:'Please wait 15 minutes before trying again.'});
-      const created=await transact(state=>{if(state.users.some(u=>u.email===email)||email===process.env.ADMIN_EMAIL)throw new CommerceError(409,'This email is already registered.');const a={id:randomUUID(),email,name:input.name.trim(),phone:String(input.phone||'').slice(0,40),hash:hashPassword(input.password),role:'CUSTOMER' as const};state.users.push(a);return a},{users:by(eq('email',email))});
+      const passwordHash=await hashPasswordAsync(input.password);
+      const created=await transact(state=>{if(state.users.some(u=>u.email===email)||email===process.env.ADMIN_EMAIL)throw new CommerceError(409,'This email is already registered.');const a={id:randomUUID(),email,name:input.name.trim(),phone:String(input.phone||'').slice(0,40),hash:passwordHash,role:'CUSTOMER' as const};state.users.push(a);return a},{users:by(eq('email',email))});
       res.setHeader('Set-Cookie',[`spotera_account=${accountCookie(created)}; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age=28800`,'spotera_admin=; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age=0']);return send(200,{success:true,token:'cookie-session',user:publicAccount(created)});
     }
     if(path==='/api/reviews'&&req.method==='POST'){
@@ -190,7 +192,12 @@ export default async function handler(req:Request,res:ServerResponse){
       return send(201,{success:saved});
     }
     if(path==='/api/bookings'&&req.method==='GET'){
-      if(!actor)return send(401,{message:'Sign in first.'});const state=(await readCommerce(bookingListScope(actor))).data;return send(200,{success:true,bookings:visibleBookings(state,actor),refundPoints:state.users.find(u=>u.id===actor.id)?.refundPoints||0,pointsLedger:(state.pointsLedger||[]).filter(l=>l.userId===actor.id)});
+      if(!actor)return send(401,{message:'Sign in first.'});
+      if(usingPostgres()&&actor.role!=='CUSTOMER'){
+        const report=await bookingReport(actor.role==='PARTNER'?(actor.businessId||'__none__'):null,'','all',reportPage(url.searchParams.get('page')));
+        return send(200,{success:true,...report,bookings:visibleBookings({...emptyCommerce(),bookings:report.bookings},actor),refundPoints:0,pointsLedger:[]});
+      }
+      const state=(await readCommerce(bookingListScope(actor))).data;return send(200,{success:true,bookings:visibleBookings(state,actor),refundPoints:state.users.find(u=>u.id===actor.id)?.refundPoints||0,pointsLedger:(state.pointsLedger||[]).filter(l=>l.userId===actor.id)});
     }
     if(path==='/api/bookings'&&req.method==='POST'){
       if(!account)return send(401,{message:'Sign in as a customer to book.'});const input=await body(req);
@@ -234,7 +241,18 @@ export default async function handler(req:Request,res:ServerResponse){
       return send(405,{message:'Invalid method.'});
     }
     if(path==='/api/partner/overview'){
-      if(!account||account.role!=='PARTNER')return send(403,{message:'Business sign-in required.'});const state=(await readCommerce(bookingListScope(account))).data;const {data}=await readPublished();const business=data.businesses?.find((b:any)=>b.id===account.businessId&&b.status==='approved');if(!business)return send(403,{message:'Approved business access required.'});return send(200,{success:true,business,bookings:visibleBookings(state,account),deals:data.deals?.filter((d:any)=>d.businessId===account.businessId)||[]});
+      if(!account||account.role!=='PARTNER')return send(403,{message:'Business sign-in required.'});
+      const {data}=await readPublished();const business=data.businesses?.find((b:any)=>b.id===account.businessId&&b.status==='approved');if(!business)return send(403,{message:'Approved business access required.'});
+      const report=usingPostgres()?await bookingReport(account.businessId||'__none__','','all',reportPage(url.searchParams.get('page'))):null;
+      const state=report?{...emptyCommerce(),bookings:report.bookings}:(await readCommerce(bookingListScope(account))).data;
+      return send(200,{success:true,...report,business,bookings:visibleBookings(state,account),deals:data.deals?.filter((d:any)=>d.businessId===account.businessId)||[]});
+    }
+    if(path==='/api/partner/sales'&&req.method==='GET'){
+      if(!account||account.role!=='PARTNER'||!account.businessId)return send(403,{message:'Business sign-in required.'});
+      if(!usingPostgres())return send(503,{message:'Sales reporting unavailable.'});
+      const {data}=await readPublished();if(!data.businesses?.some((b:any)=>b.id===account.businessId&&b.status==='approved'))return send(403,{message:'Approved business access required.'});
+      const report=await salesReport(account.businessId,url.searchParams.get('from')||'',url.searchParams.get('to')||'',url.searchParams.get('start')||'00:00',url.searchParams.get('end')||'23:59');
+      return report?send(200,{success:true,report}):send(400,{message:'Choose a valid date and time range.'});
     }
     if(path==='/api/auth/forgot-password'&&req.method==='POST'){
       const input=await body(req);
@@ -264,10 +282,10 @@ export default async function handler(req:Request,res:ServerResponse){
       if(!record||record.statusCode!==200)return send(400,{message:'This reset link is invalid or expired.'});
       const data=JSON.parse(await new Response(record.stream).text());
       if(data.used||data.expires<Date.now()||typeof data.email!=='string')return send(400,{message:'This reset link is invalid or expired.'});
+      const hash=await hashPasswordAsync(input.password);
       // Conditional write ensures only one concurrent request can consume a token.
       try{await put('auth/resets/'+id+'.json',JSON.stringify({...data,used:true}),{access:'private',addRandomSuffix:false,allowOverwrite:true,ifMatch:record.blob.etag.replace(/^W\//,''),contentType:'application/json',cacheControlMaxAge:0})}
       catch{return send(400,{message:'This reset link has already been used.'})}
-      const hash=hashPassword(input.password);
       if(data.email===process.env.ADMIN_EMAIL){
         await put('auth/password.json',JSON.stringify({hash}),{access:'private',addRandomSuffix:false,allowOverwrite:true,contentType:'application/json',cacheControlMaxAge:0});
         // An explicit emergency override must be removed after recovery.
@@ -283,15 +301,16 @@ export default async function handler(req:Request,res:ServerResponse){
       const ip=String(req.headers['x-vercel-forwarded-for']||req.headers['x-forwarded-for']||req.socket?.remoteAddress||'unknown').split(',')[0].trim();
       const attempt=await reserveLoginAttempt('login:'+ip+':'+input.email.trim().toLowerCase());
       const ipAttempt=attempt?await reserveLoginAttempt('login-ip:'+ip,Date.now(),80):null;
-      if(!attempt||!ipAttempt){res.setHeader('Retry-After','900');return send(429,{error:'TOO_MANY_ATTEMPTS',message:'Please wait 15 minutes before trying again.'})}
+      if(!attempt||!ipAttempt){if(attempt)await attempt.release();res.setHeader('Retry-After','900');return send(429,{error:'TOO_MANY_ATTEMPTS',message:'Please wait 15 minutes before trying again.'})}
+      const verifyLogin=async(hash:unknown)=>{try{return await verifyPasswordAsync(input.password,hash)}catch(error){if(error instanceof Error&&error.message==='PASSWORD_WORK_BUSY')await Promise.all([attempt.release(),ipAttempt.release()]);throw error}};
       if(input.email.trim().toLowerCase()!==process.env.ADMIN_EMAIL){
         const a=(await readCommerce({users:by(eq('email',input.email.trim().toLowerCase()))})).data.users.find(u=>u.email===input.email.trim().toLowerCase()&&!u.disabled);
-        if(!a||!verifyPassword(input.password,a.hash))return send(401,{message:'Incorrect email or password.'});
+        if(!a||!await verifyLogin(a.hash))return send(401,{message:'Incorrect email or password.'});
         await Promise.all([attempt.release(),ipAttempt!.release()]);
         res.setHeader('Set-Cookie',[`spotera_account=${accountCookie(a)}; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age=28800`,'spotera_admin=; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age=0']);return send(200,{success:true,token:'cookie-session',user:publicAccount(a,true)});
       }
       const hash=await adminPasswordHash();
-      const valid=verifyPassword(input.password,hash);
+      const valid=await verifyLogin(hash);
       if(!valid||input.email.trim().toLowerCase()!==process.env.ADMIN_EMAIL)return send(401,{error:'INVALID_CREDENTIALS',message:'Incorrect email or password.'});
       await Promise.all([attempt.release(),ipAttempt!.release()]);
       res.setHeader('Set-Cookie',[`spotera_admin=${issueAdminSession(process.env.ADMIN_EMAIL!,Date.now(),hash)}; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age=28800`,'spotera_account=; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age=0']);
@@ -300,9 +319,9 @@ export default async function handler(req:Request,res:ServerResponse){
     if(path==='/api/auth/change-password'&&req.method==='POST'){
       if(!owner&&!account)return send(401,{error:'AUTHENTICATION_REQUIRED'});
       const input=await body(req);if(typeof input.newPassword!=='string'||input.newPassword.length<12||input.newPassword.length>128)return send(400,{message:'Use a password between 12 and 128 characters.'});
-      const hash=hashPassword(input.newPassword);
+      const hash=await hashPasswordAsync(input.newPassword);
       if(!owner&&account){
-        if(typeof input.currentPassword!=='string'||input.currentPassword.length>128||!verifyPassword(input.currentPassword,account.hash))return send(403,{message:'Incorrect current password.'});
+        if(typeof input.currentPassword!=='string'||input.currentPassword.length>128||!await verifyPasswordAsync(input.currentPassword,account.hash))return send(403,{message:'Incorrect current password.'});
         const updated=await transact(state=>{const a=state.users.find(u=>u.id===account.id&&!u.disabled);if(!a||a.hash!==account.hash)throw new CommerceError(409,'Sign in again.');a.hash=hash;return a},accountScope(account.id));
         res.setHeader('Set-Cookie',`spotera_account=${accountCookie(updated)}; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age=28800`);return send(200,{success:true});
       }
@@ -345,12 +364,14 @@ export default async function handler(req:Request,res:ServerResponse){
         if(req.method==='POST'){const input=await body(req,4096);await transact(state=>{const application=state.merchantApplications?.find(a=>a.id===input.id);if(!application)throw new CommerceError(404,'Application not found.');application.status='reviewed';return true},{merchantApplications:by(eq('id',input.id))});return send(200,{success:true});}
       }
       if(path==='/api/admin/security-check'&&req.method==='GET'){
-        const {data}=await readCommerce({users:{},bookings:{}});const {data:catalog}=await readPublished();
+        const checks=usingPostgres()?await securityReport():null;
+        const legacy=checks?null:(await readCommerce({users:{},bookings:{}})).data;
+        const {data:catalog}=await readPublished();
         const activeOffers=(catalog.deals||[]).filter((d:any)=>d.isPublished!==false);
         return send(200,{success:true,checks:[
           {label:'Owner authentication and private storage',ok:configured},
-          {label:'Active business accounts assigned to a venue',ok:data.users.filter(u=>u.role==='PARTNER'&&!u.disabled).every(u=>!!u.businessId)},
-          {label:'Unpaid reservations cannot have active QR codes',ok:data.bookings.every(b=>['paid','paid_points'].includes(b.paymentStatus)||!b.bookingCode)},
+          {label:'Active business accounts assigned to a venue',ok:checks?.businessAccess??legacy!.users.filter(u=>u.role==='PARTNER'&&!u.disabled).every(u=>!!u.businessId)},
+          {label:'Unpaid reservations cannot have active QR codes',ok:checks?.unpaidPasses??legacy!.bookings.every(b=>['paid','paid_points'].includes(b.paymentStatus)||!b.bookingCode)},
           {label:'Published offers with merchant-confirmed commercial terms ('+activeOffers.filter(confirmedOffer).length+'/'+activeOffers.length+')',ok:activeOffers.length>0&&activeOffers.every(confirmedOffer)},
           {label:'Payment provider configured',ok:paymentsConfigured()},
         ]});
@@ -360,16 +381,19 @@ export default async function handler(req:Request,res:ServerResponse){
         await transact(state=>{const account=state.users.find(u=>u.id===input.id);if(!account)throw new CommerceError(404,'Account not found.');account.disabled=input.disabled;state.auditLogs.unshift({id:randomUUID(),action:input.disabled?'ACCOUNT_DISABLED':'ACCOUNT_ENABLED',actorId:'spotera-owner',at:new Date().toISOString()});return true},{users:by(eq('id',input.id)),auditLogs:append()});return send(200,{success:true});
       }
       if(path==='/api/admin/users'&&req.method==='GET'){
-        const state=(await readCommerce({users:{}})).data;
-        return send(200,{success:true,roleManagement:false,users:[user(),...state.users.map(a=>publicAccount(a))]});
+        const q=reportQuery(url.searchParams.get('q')),page=reportPage(url.searchParams.get('page'));
+        const result=usingPostgres()?await accountPage(q,page):null;
+        const accounts=result?result.accounts:(await readCommerce({users:{}})).data.users.filter(a=>!q||a.email.toLowerCase().includes(q)||a.name.toLowerCase().includes(q)).slice(page*PAGE_SIZE,(page+1)*PAGE_SIZE+1);
+        return send(200,{success:true,roleManagement:false,page,hasMore:result?.hasMore??accounts.length>PAGE_SIZE,users:[...(page===0&&(!q||String(user().email||'').toLowerCase().includes(q)||user().name.toLowerCase().includes(q))?[user()]:[]),...accounts.slice(0,PAGE_SIZE).map(a=>publicAccount(a))]});
       }
       if(path==='/api/admin/audit-logs'&&req.method==='GET'){
+        if(usingPostgres())return send(200,{success:true,logs:await auditPage(url.searchParams.get('status'),url.searchParams.get('action'),url.searchParams.get('actor'),process.env.ADMIN_EMAIL||'',Math.max(1,Math.min(200,Math.floor(Number(url.searchParams.get('limit'))||200))))});
         const state=(await readCommerce({users:{},auditLogs:{}})).data;
         const accountsById=new Map(state.users.map(a=>[a.id,a]));
         let logs=state.auditLogs.map(event=>{const account=accountsById.get(event.actorId);return {...event,timestamp:event.at,actorEmail:event.actorId==='spotera-owner'?process.env.ADMIN_EMAIL:account?.email||event.actorId,role:account?.role||'ADMIN',status:'SUCCESS',resource:event.bookingId?'booking':undefined,resourceId:event.bookingId}});
         const status=url.searchParams.get('status'),action=url.searchParams.get('action'),actor=url.searchParams.get('actor')?.toLowerCase();
         if(status)logs=logs.filter(l=>l.status===status);if(action)logs=logs.filter(l=>l.action===action);if(actor)logs=logs.filter(l=>String(l.actorEmail).toLowerCase().includes(actor));
-        return send(200,{success:true,logs:logs.slice(0,Math.max(1,Math.min(200,Number(url.searchParams.get('limit'))||200)))});
+        return send(200,{success:true,logs:logs.slice(0,Math.max(1,Math.min(200,Math.floor(Number(url.searchParams.get('limit'))||200))))});
       }
       if(path==='/api/admin/upload-media'&&req.method==='POST'){
         const input=await body(req);const ext:Record<string,string>={'image/jpeg':'jpg','image/png':'png','image/webp':'webp','video/mp4':'mp4','video/webm':'webm'};
@@ -396,7 +420,8 @@ export default async function handler(req:Request,res:ServerResponse){
       if(path==='/api/admin/business-account'&&req.method==='POST'){
         const input=await body(req);const email=String(input.email||'').trim().toLowerCase();const {data}=await readPublished();
         if(!data.businesses?.some((b:any)=>b.id===input.businessId)||!/^\S+@\S+\.\S+$/.test(email)||email===process.env.ADMIN_EMAIL||typeof input.password!=='string'||input.password.length<12||input.password.length>128)return send(400,{message:'Select a business, valid email, and a password of 12–128 characters.'});
-        const a=await transact(state=>{const existing=state.users.find(u=>u.email===email);if(existing&&existing.role!=='PARTNER')throw new CommerceError(409,'That email belongs to a customer.');if(existing){existing.hash=hashPassword(input.password);existing.businessId=input.businessId;existing.disabled=false;return existing}const created={id:randomUUID(),email,name:data.businesses.find((b:any)=>b.id===input.businessId).name,hash:hashPassword(input.password),role:'PARTNER' as const,businessId:input.businessId};state.users.push(created);return created},{users:by(eq('email',email))});return send(200,{success:true,user:publicAccount(a)});
+        const passwordHash=await hashPasswordAsync(input.password);
+        const a=await transact(state=>{const existing=state.users.find(u=>u.email===email);if(existing&&existing.role!=='PARTNER')throw new CommerceError(409,'That email belongs to a customer.');if(existing){existing.hash=passwordHash;existing.businessId=input.businessId;existing.disabled=false;return existing}const created={id:randomUUID(),email,name:data.businesses.find((b:any)=>b.id===input.businessId).name,hash:passwordHash,role:'PARTNER' as const,businessId:input.businessId};state.users.push(created);return created},{users:by(eq('email',email))});return send(200,{success:true,user:publicAccount(a)});
       }
       if(path==='/api/admin/partner-support'){
         if(req.method==='GET')return send(200,{tickets:((await readCommerce({partnerTickets:{limit:200}})).data.partnerTickets||[]).slice(0,200)});
@@ -409,10 +434,28 @@ export default async function handler(req:Request,res:ServerResponse){
         for(const quote of state.familyQuotes||[]){const quotes=quotesByRequest.get(quote.requestId)||[];quotes.push(quote);quotesByRequest.set(quote.requestId,quotes)}
         return send(200,{requests:(state.familyRequests||[]).slice(0,200).map(({ownerId,...r})=>({...r,quotes:quotesByRequest.get(r.id)||[]}))});
       }
+      if(path==='/api/admin/bookings'&&req.method==='GET'){
+        if(!usingPostgres())return send(503,{message:'Scalable reports require the database.'});
+        const status=url.searchParams.get('status')||'all';
+        if(!['all','confirmed','redeemed'].includes(status))return send(400,{message:'Invalid status.'});
+        const report=await bookingReport(null,reportQuery(url.searchParams.get('q')),status,reportPage(url.searchParams.get('page')));
+        return send(200,{success:true,...report,bookings:visibleBookings({...emptyCommerce(),bookings:report.bookings},user())});
+      }
+      if(path==='/api/admin/sales'&&req.method==='GET'){
+        if(!usingPostgres())return send(503,{message:'Scalable reports require the database.'});
+        const report=await salesReport(null,url.searchParams.get('from')||'',url.searchParams.get('to')||'',url.searchParams.get('start')||'00:00',url.searchParams.get('end')||'23:59');
+        return report?send(200,{success:true,report}):send(400,{message:'Choose a valid date and time range.'});
+      }
+      if(path==='/api/admin/overview'&&req.method==='GET'&&usingPostgres()){
+        const report=await bookingReport(null,'','all',reportPage(url.searchParams.get('page')));
+        const {rows:[count]}=await dbPool().query('select count(*)::int as total from spotera.users where environment=$1',[process.env.VERCEL_ENV==='production'?'production':'sandbox']);
+        const {rows:partners}=await dbPool().query("select data from spotera.users where environment=$1 and data->>'role'='PARTNER' order by id limit 100",[process.env.VERCEL_ENV==='production'?'production':'sandbox']);
+        return send(200,{success:true,...report,adminSubRole:'SUPER_ADMIN',stats:{...report.stats,totalUsers:Number(count.total)+1,activeVouchers:report.stats.confirmed,redeemedVouchers:report.stats.redeemed,totalBackups:0},users:partners.map(r=>publicAccount(r.data)),vouchers:[],bookings:visibleBookings({...emptyCommerce(),bookings:report.bookings},user()),auditLogs:[],backups:[]});
+      }
       if(path==='/api/admin/overview'){const state=(await readCommerce({users:{},bookings:{},auditLogs:{}})).data;return send(200,{success:true,adminSubRole:'SUPER_ADMIN',stats:{totalUsers:state.users.length+1,activeVouchers:state.bookings.filter(b=>b.status==='confirmed'&&['paid','paid_points'].includes(b.paymentStatus)).length,redeemedVouchers:state.bookings.filter(b=>b.status==='redeemed').length,totalBookings:state.bookings.length,totalBackups:0},users:[user(),...state.users.map(a=>publicAccount(a))],vouchers:[],bookings:visibleBookings(state,user()),auditLogs:state.auditLogs,backups:[]})}
       return send(501,{error:'SERVICE_NOT_CONFIGURED',message:'This account feature is not configured.'});
     }
     return send(503,{success:false,error:'Account services are not configured yet. Please continue as a guest.'});
-  }catch(error){if(error instanceof Error&&error.message==='TOO_LARGE')return send(413,{success:false,message:'Request too large.'});if(error instanceof SyntaxError)return send(400,{success:false,message:'Invalid JSON.'});if(error instanceof Error&&error.message==='INVALID_DATABASE_FILTER')return send(400,{success:false,message:'Invalid request reference.'});if((error as {code?:string})?.code==='23505')return send(409,{success:false,message:'This record already exists or has been processed.'});if(error instanceof CommerceError)return send(error.status,{success:false,message:error.message});console.error('CMS request failed',error instanceof Error?error.name:'unknown');return send(error instanceof Error&&error.message==='TOO_LARGE'?413:503,{success:false,error:'SERVICE_UNAVAILABLE',message:'Could not complete the request. Please try again.'})}
+  }catch(error){if(error instanceof Error&&error.message==='PASSWORD_WORK_BUSY'){res.setHeader('Retry-After','5');return send(503,{success:false,message:'Many sign-ins are in progress. Please try again in a few seconds.'})}if(error instanceof Error&&error.message==='TOO_LARGE')return send(413,{success:false,message:'Request too large.'});if(error instanceof SyntaxError)return send(400,{success:false,message:'Invalid JSON.'});if(error instanceof Error&&error.message==='INVALID_DATABASE_FILTER')return send(400,{success:false,message:'Invalid request reference.'});if((error as {code?:string})?.code==='23505')return send(409,{success:false,message:'This record already exists or has been processed.'});if(error instanceof CommerceError)return send(error.status,{success:false,message:error.message});console.error('CMS request failed',error instanceof Error?error.name:'unknown');return send(error instanceof Error&&error.message==='TOO_LARGE'?413:503,{success:false,error:'SERVICE_UNAVAILABLE',message:'Could not complete the request. Please try again.'})}
 }
 
