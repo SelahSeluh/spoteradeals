@@ -3,6 +3,7 @@ import {literalUi} from './literalUi';
 import type {Language} from '../types';
 // English source followed by Arabic, Russian, French, Urdu, Afrikaans, Chinese.
 export const customerRows = [
+["Explore","استكشف","Исследовать","Explorer","دریافت کریں","Verken","探索"],
 ["Art galleries, cafés, cinema and cultural events.","معارض فنية ومقاهٍ وسينما وفعاليات ثقافية.","Галереи, кафе, кино и культурные мероприятия.","Galeries d’art, cafés, cinéma et événements culturels.","آرٹ گیلریاں، کیفے، سینما اور ثقافتی تقریبات۔","Kunsgalerye, kafees, rolprente en kultuurgeleenthede.","艺术画廊、咖啡馆、影院和文化活动。"],
 ["Dining and local food concepts.","مطاعم ومفاهيم طعام محلية.","Рестораны и местная кухня.","Restaurants et cuisine locale.","مقامی کھانے اور ریستوران۔","Eetplekke en plaaslike koskonsepte.","餐饮和本地美食。"],
 ["Live music, theatre and cultural performances.","موسيقى حية ومسرح وعروض ثقافية.","Живая музыка, театр и культурные представления.","Musique live, théâtre et spectacles culturels.","لائیو موسیقی، تھیٹر اور ثقافتی پرفارمنس۔","Lewendige musiek, teater en kulturele vertonings.","现场音乐、戏剧和文化演出。"],

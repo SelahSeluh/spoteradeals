@@ -106,3 +106,23 @@ test('age controls stay inside optional family settings on both discovery screen
   }
  }finally{dom.window.close()}
 });
+
+
+test('offer details return to their actual originating Explore page, not a stale previous route',async()=>{
+ const dom=new JSDOM('<div id="app"></div>',{url:'https://spoteradeals.com/#home',pretendToBeVisual:true});
+ Object.assign(globalThis,{window:dom.window,document:dom.window.document,IS_REACT_ACT_ENVIRONMENT:true});
+ const oldFetch=globalThis.fetch;
+ const {initialDeals,initialBusinesses}=await import('../src/lib/mockData');
+ globalThis.fetch=async()=>Response.json({success:true,authenticated:false,configured:false,deals:initialDeals,businesses:initialBusinesses});
+ let app:ReturnType<typeof useApp>;
+ function Harness(){app=useApp();return <span>{app.activeView}</span>}
+ const root=createRoot(document.getElementById('app')!);
+ try{
+  await act(async()=>{root.render(<ToastProvider><AppProvider><Harness/></AppProvider></ToastProvider>)});
+  await act(async()=>app!.setActiveView('terms'));
+  await act(async()=>app!.setActiveView('explore'));
+  await act(async()=>app!.setSelectedDealId(initialDeals[0].id));
+  assert.equal(app!.activeView,'deal-detail');assert.equal(app!.previousView,'explore');
+  await act(async()=>app!.goBack());assert.equal(app!.activeView,'explore');assert.equal(dom.window.location.hash,'#explore');
+ }finally{await act(async()=>root.unmount());globalThis.fetch=oldFetch;dom.window.close()}
+});
