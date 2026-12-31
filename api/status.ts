@@ -35,7 +35,7 @@ async function body(req:Request,max=3_500_000){
 }
 const accountScope=(id:string)=>({users:by(eq('id',id))});
 const bookingScope=(field:string,value:unknown)=>({bookings:by(eq(field,value)),users:{related:{collection:'bookings' as const,field:'userId',match:[eq(field,value)]}},auditLogs:append(),pointsLedger:append()});
-const bookingListScope=(actor:{id:string;role:string;businessId?:string})=>actor.role==='ADMIN'?{users:{},bookings:{},pointsLedger:{limit:0}}:actor.role==='PARTNER'?{users:by(eq('id',actor.id)),bookings:by(eq('businessId',actor.businessId||'__none__')),pointsLedger:{limit:0}}:{users:by(eq('id',actor.id)),bookings:by(eq('userId',actor.id)),pointsLedger:by(eq('userId',actor.id))};
+const bookingListScope=(actor:{id:string;role:string;businessId?:string})=>actor.role==='ADMIN'?{users:by(eq('id',actor.id)),bookings:{},pointsLedger:{limit:0}}:actor.role==='PARTNER'?{users:by(eq('id',actor.id)),bookings:by(eq('businessId',actor.businessId||'__none__')),pointsLedger:{limit:0}}:{users:by(eq('id',actor.id)),bookings:by(eq('userId',actor.id)),pointsLedger:by(eq('userId',actor.id))};
 const budgetLimits=new Map<string,{count:number;until:number}>();
 export default async function handler(req:Request,res:ServerResponse){
   res.setHeader('Content-Type','application/json');res.setHeader('Cache-Control','no-store');
@@ -319,7 +319,7 @@ export default async function handler(req:Request,res:ServerResponse){
         if(req.method==='POST'){const input=await body(req,4096);await transact(state=>{const application=state.merchantApplications?.find(a=>a.id===input.id);if(!application)throw new CommerceError(404,'Application not found.');application.status='reviewed';return true},{merchantApplications:by(eq('id',input.id))});return send(200,{success:true});}
       }
       if(path==='/api/admin/security-check'&&req.method==='GET'){
-        const {data}=await readCommerce();const {data:catalog}=await readPublished();
+        const {data}=await readCommerce({users:{},bookings:{}});const {data:catalog}=await readPublished();
         const activeOffers=(catalog.deals||[]).filter((d:any)=>d.isPublished!==false);
         return send(200,{success:true,checks:[
           {label:'Owner authentication and private storage',ok:configured},
@@ -334,12 +334,13 @@ export default async function handler(req:Request,res:ServerResponse){
         await transact(state=>{const account=state.users.find(u=>u.id===input.id);if(!account)throw new CommerceError(404,'Account not found.');account.disabled=input.disabled;state.auditLogs.unshift({id:randomUUID(),action:input.disabled?'ACCOUNT_DISABLED':'ACCOUNT_ENABLED',actorId:'spotera-owner',at:new Date().toISOString()});return true},{users:by(eq('id',input.id)),auditLogs:append()});return send(200,{success:true});
       }
       if(path==='/api/admin/users'&&req.method==='GET'){
-        const state=(await readCommerce()).data;
+        const state=(await readCommerce({users:{}})).data;
         return send(200,{success:true,roleManagement:false,users:[user(),...state.users.map(a=>publicAccount(a))]});
       }
       if(path==='/api/admin/audit-logs'&&req.method==='GET'){
-        const state=(await readCommerce()).data;
-        let logs=state.auditLogs.map(event=>{const account=state.users.find(a=>a.id===event.actorId);return {...event,timestamp:event.at,actorEmail:event.actorId==='spotera-owner'?process.env.ADMIN_EMAIL:account?.email||event.actorId,role:account?.role||'ADMIN',status:'SUCCESS',resource:event.bookingId?'booking':undefined,resourceId:event.bookingId}});
+        const state=(await readCommerce({users:{},auditLogs:{}})).data;
+        const accountsById=new Map(state.users.map(a=>[a.id,a]));
+        let logs=state.auditLogs.map(event=>{const account=accountsById.get(event.actorId);return {...event,timestamp:event.at,actorEmail:event.actorId==='spotera-owner'?process.env.ADMIN_EMAIL:account?.email||event.actorId,role:account?.role||'ADMIN',status:'SUCCESS',resource:event.bookingId?'booking':undefined,resourceId:event.bookingId}});
         const status=url.searchParams.get('status'),action=url.searchParams.get('action'),actor=url.searchParams.get('actor')?.toLowerCase();
         if(status)logs=logs.filter(l=>l.status===status);if(action)logs=logs.filter(l=>l.action===action);if(actor)logs=logs.filter(l=>String(l.actorEmail).toLowerCase().includes(actor));
         return send(200,{success:true,logs:logs.slice(0,Math.max(1,Math.min(200,Number(url.searchParams.get('limit'))||200)))});
@@ -377,10 +378,12 @@ export default async function handler(req:Request,res:ServerResponse){
         return send(405,{message:'Invalid method.'});
       }
       if(path==='/api/admin/requests'&&req.method==='GET'){
-        const state=(await readCommerce()).data;
-        return send(200,{requests:(state.familyRequests||[]).slice(0,200).map(({ownerId,...r})=>({...r,quotes:(state.familyQuotes||[]).filter(q=>q.requestId===r.id)}))});
+        const state=(await readCommerce({familyRequests:{limit:200},familyQuotes:{}})).data;
+        const quotesByRequest=new Map<string,NonNullable<typeof state.familyQuotes>>();
+        for(const quote of state.familyQuotes||[]){const quotes=quotesByRequest.get(quote.requestId)||[];quotes.push(quote);quotesByRequest.set(quote.requestId,quotes)}
+        return send(200,{requests:(state.familyRequests||[]).slice(0,200).map(({ownerId,...r})=>({...r,quotes:quotesByRequest.get(r.id)||[]}))});
       }
-      if(path==='/api/admin/overview'){const state=(await readCommerce()).data;return send(200,{success:true,adminSubRole:'SUPER_ADMIN',stats:{totalUsers:state.users.length+1,activeVouchers:state.bookings.filter(b=>b.status==='confirmed'&&['paid','paid_points'].includes(b.paymentStatus)).length,redeemedVouchers:state.bookings.filter(b=>b.status==='redeemed').length,totalBookings:state.bookings.length,totalBackups:0},users:[user(),...state.users.map(a=>publicAccount(a))],vouchers:[],bookings:visibleBookings(state,user()),auditLogs:state.auditLogs,backups:[]})}
+      if(path==='/api/admin/overview'){const state=(await readCommerce({users:{},bookings:{},auditLogs:{}})).data;return send(200,{success:true,adminSubRole:'SUPER_ADMIN',stats:{totalUsers:state.users.length+1,activeVouchers:state.bookings.filter(b=>b.status==='confirmed'&&['paid','paid_points'].includes(b.paymentStatus)).length,redeemedVouchers:state.bookings.filter(b=>b.status==='redeemed').length,totalBookings:state.bookings.length,totalBackups:0},users:[user(),...state.users.map(a=>publicAccount(a))],vouchers:[],bookings:visibleBookings(state,user()),auditLogs:state.auditLogs,backups:[]})}
       return send(501,{error:'SERVICE_NOT_CONFIGURED',message:'This account feature is not configured.'});
     }
     return send(503,{success:false,error:'Account services are not configured yet. Please continue as a guest.'});

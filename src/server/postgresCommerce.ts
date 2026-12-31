@@ -76,7 +76,20 @@ export function dbPool(){
  }
  return pool;
 }
-function fieldSql(field:string,alias:string){if(!fields.has(field))throw new Error('INVALID_DATABASE_FIELD');return field==='id'?alias+'.id':field==='email'?'lower('+alias+".data->>'email')":alias+".data->>'"+field+"'"}
+// Generated lookup columns let the production RLS role use ordinary btree equality indexes.
+const lookupColumns:Partial<Record<Collection,Record<string,string>>> = {
+ users:{email:'lookup_email'},
+ bookings:{userId:'lookup_user_id',businessId:'lookup_business_id',dealId:'lookup_deal_id',date:'lookup_booking_date',timeSlot:'lookup_time_slot',bookingCode:'lookup_booking_code',checkoutSessionId:'lookup_checkout_session_id',paymentIntentId:'lookup_payment_intent_id'},
+ pointsLedger:{userId:'lookup_user_id'},familyRequests:{ownerId:'lookup_owner_id'},familyQuotes:{requestId:'lookup_request_id',businessId:'lookup_business_id'},
+ partnerTickets:{businessId:'lookup_business_id'},verifiedRatings:{dealId:'lookup_deal_id'},paymentReversals:{intent:'lookup_intent'}
+};
+function fieldSql(collection:Collection,field:string,alias:string){
+ if(!fields.has(field))throw new Error('INVALID_DATABASE_FIELD');
+ if(field==='id')return alias+'.id';
+ const column=lookupColumns[collection]?.[field];
+ if(column)return alias+'.'+column;
+ return field==='email'?'lower('+alias+".data->>'email')":alias+".data->>'"+field+"'";
+}
 function empty():Commerce{return {users:[],bookings:[],auditLogs:[]}}
 function identifier(k:Collection,d:any){const id=k==='verifiedRatings'?d.bookingId:k==='paymentReversals'?d.eventId:d.id;if(typeof id!=='string'||!id||id.length>256)throw new Error('INVALID_ROW_ID');return id}
 export function recordCounts(state:Commerce){return Object.fromEntries(keys.map(k=>[k,(state[k]||[]).length]))}
@@ -88,10 +101,10 @@ function canonical(value:any):any{if(Array.isArray(value))return value.map(canon
 async function selected(client:Queryable,k:Collection,filter:Filter,environment:string):Promise<Row[]>{
  if(filter.limit===0)return [];
  const args:any[]=[environment];let query='select r.id,r.data from spotera.'+tables[k]+' r where r.environment=$1';
- for(const c of filter.where||[]){args.push(c.value);query+=' and '+fieldSql(c.field,'r')+'=$'+args.length}
+ for(const c of filter.where||[]){args.push(c.value);query+=' and '+fieldSql(k,c.field,'r')+'=$'+args.length}
  if(filter.related){
-  const rel=filter.related;query+=' and '+fieldSql(rel.targetField||'id','r')+' in (select '+fieldSql(rel.field,'z')+' from spotera.'+tables[rel.collection]+' z where z.environment=$1';
-  for(const c of rel.match){args.push(c.value);query+=' and '+fieldSql(c.field,'z')+'=$'+args.length}query+=')';
+  const rel=filter.related;query+=' and '+fieldSql(k,rel.targetField||'id','r')+' in (select '+fieldSql(rel.collection,rel.field,'z')+' from spotera.'+tables[rel.collection]+' z where z.environment=$1';
+  for(const c of rel.match){args.push(c.value);query+=' and '+fieldSql(rel.collection,c.field,'z')+'=$'+args.length}query+=')';
  }
  query+=" order by coalesce(r.data->>'createdAt',r.data->>'at','') desc,r.id";
  if(filter.limit!==undefined){if(!Number.isInteger(filter.limit)||filter.limit<0||filter.limit>10000)throw new Error('INVALID_LIMIT');args.push(filter.limit);query+=' limit $'+args.length}
@@ -122,7 +135,7 @@ export async function transactPostgres<T>(change:(state:Commerce)=>T,scope=fullS
  for(let attempt=0;attempt<5;attempt++){
   let client:PoolClient|undefined;
   try{client=await pool.connect();await client.query('begin isolation level serializable');await ensureImported(client);const before=await readRows(client,scope);const after=structuredClone(before);const value=change(after);await writeChanges(client,before,after,scope);await client.query('commit');return value}
-  catch(e){if(client)await client.query('rollback').catch(()=>{});const code=(e as {code?:string}).code;if(!['40001','40P01'].includes(code||'')||attempt===4)throw e;await new Promise(r=>setTimeout(r,15+Math.random()*50*(attempt+1)))}
+  catch(e){if(client)await client.query('rollback').catch(()=>{});const code=(e as {code?:string}).code;if(!['40001','40P01'].includes(code||'')||attempt===4)throw e;client?.release();client=undefined;await new Promise(r=>setTimeout(r,15+Math.random()*50*(attempt+1)))}
   finally{client?.release()}
  }
  throw new Error('TRANSACTION_RETRY_LIMIT');
@@ -149,11 +162,19 @@ export async function postgresRatingSummary(){
  where r.environment=$1 and b.data->>'dealId'=r.data->>'dealId' and b.data->>'status' in ('redeemed','completed') and b.data->>'paymentStatus' in ('paid','paid_points') and b.data->>'redeemedAt' is not null and r.data->>'rating' in ('1','2','3','4','5') group by 1`,[envName()]);
  return new Map(rows.map(r=>[r.id,{rating:Number(r.rating),reviewCount:Number(r.count)}]));
 }
-export async function consumeQuota(key:string,limit:number,periodMs:number,now=Date.now()){
+export async function reserveQuota(key:string,limit:number,periodMs:number,now=Date.now()){
  const p=dbPool();const window=Math.floor(now/periodMs)*periodMs;const bucket=createHash('sha256').update(key).digest('hex');
  const {rows}=await p.query(`insert into spotera.request_limits(environment,bucket,window_start,hits) values($1,$2,$3,1)
  on conflict(environment,bucket,window_start) do update set hits=spotera.request_limits.hits+1 where spotera.request_limits.hits<$4 returning hits`,[envName(),bucket,window,limit]);
  // Bounded housekeeping; expiry uses milliseconds for every quota.
  if(Math.random()<0.01)await p.query('delete from spotera.request_limits where window_start<$1',[now-2*86400000]).catch(()=>{});
- return rows.length>0;
+ if(!rows.length)return null;
+ // Successful authentication returns only its own reserved attempt; repeated release is harmless.
+ let released=false;
+ return {release:async()=>{if(released)return;released=true;await p.query(
+  'update spotera.request_limits set hits=greatest(hits-1,0) where environment=$1 and bucket=$2 and window_start=$3',
+  [envName(),bucket,window]).catch(reportDatabaseFailure)}};
+}
+export async function consumeQuota(key:string,limit:number,periodMs:number,now=Date.now()){
+ return Boolean(await reserveQuota(key,limit,periodMs,now));
 }
