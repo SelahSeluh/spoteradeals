@@ -4,7 +4,10 @@ import {dbPool,databaseFailureKind,ensureImported,canonicalChecksum,readRows,ful
 
 async function main(){
   // Non-production preview builds are deliberately read/write-free.
-  if(process.env.VERCEL_ENV!=='production'){console.log('Commerce cutover skipped outside production');return}
+  if(process.env.VERCEL_ENV!=='production'){
+    if(process.env.SPOTERA_COMMERCE_BACKEND==='postgres')throw new Error('CUTOVER_ENVIRONMENT_MISMATCH');
+    console.log('Commerce cutover skipped outside production');return
+  }
   if(process.env.SPOTERA_COMMERCE_BACKEND!=='postgres')throw new Error('CUTOVER_NOT_ARMED');
   const pool=dbPool();
   let sourceWasFrozen=true;
