@@ -85,7 +85,48 @@ jobs:
           xcodebuild -version
           xcodebuild -workspace ios/App/App.xcworkspace -scheme App -configuration Debug -destination 'generic/platform=iOS Simulator' -derivedDataPath "$PWD/ios-build" CODE_SIGNING_ALLOWED=NO build
           ditto -c -k --sequesterRsrc --keepParent ios-build/Build/Products/Debug-iphonesimulator/App.app spoteradeals-ios-simulator.zip
+      - name: Launch on iPhone and iPad simulators
+        timeout-minutes: 15
+        run: |
+          mkdir -p ios-simulator-results
+          xcrun simctl list devices available -j > ios-simulator-results/devices.json
+          python3 - <<'PY' > ios-simulator-results/selected.tsv
+          import json,re
+          devices=json.load(open('ios-simulator-results/devices.json'))['devices']
+          def version(runtime):return tuple(int(v) for v in re.findall(r'\d+',runtime))
+          for kind in ('iPhone','iPad'):
+              found=next((d for r in sorted(devices,key=version,reverse=True) if '.iOS-' in r for d in devices[r] if d['name'].startswith(kind) and d.get('isAvailable')),None)
+              if found is None:raise SystemExit('No available '+kind+' simulator')
+              print(kind+'\t'+found['udid']+'\t'+found['name'])
+          PY
+          cat ios-simulator-results/selected.tsv
+          while IFS=
+          path: spoteradeals-ios-simulator.zip
+          if-no-files-found: error
+\t' read -r kind udid label; do
+            echo "Testing $label ($udid)"
+            xcrun simctl boot "$udid" || true
+            xcrun simctl bootstatus "$udid" -b
+            xcrun simctl status_bar "$udid" override --time '9:41' || true
+            xcrun simctl install "$udid" ios-build/Build/Products/Debug-iphonesimulator/App.app
+            xcrun simctl get_app_container "$udid" com.spoteradeals.app app
+            xcrun simctl launch --terminate-running-process "$udid" com.spoteradeals.app | tee "ios-simulator-results/$kind-launch.txt"
+            sleep 10
+            xcrun simctl io "$udid" screenshot "ios-simulator-results/$kind.png"
+            test -s "ios-simulator-results/$kind.png"
+            xcrun simctl spawn "$udid" launchctl list > "ios-simulator-results/$kind-processes.txt"
+            grep -E 'application[^[:space:]]*com\.spoteradeals\.app|com\.spoteradeals\.app' "ios-simulator-results/$kind-processes.txt" || { echo 'SpoteraDeals process not found after launch'; exit 1; }
+            xcrun simctl shutdown "$udid"
+          done < ios-simulator-results/selected.tsv
+      - name: Upload iOS launch smoke results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: spoteradeals-ios-device-smoke
+          path: ios-simulator-results/
+          if-no-files-found: warn
       - uses: actions/upload-artifact@v4
+        if: always()
         with:
           name: spoteradeals-ios-simulator
           path: spoteradeals-ios-simulator.zip
