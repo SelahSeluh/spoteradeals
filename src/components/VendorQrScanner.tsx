@@ -1,341 +1,218 @@
+import React, {useEffect,useId,useRef,useState} from 'react';
+import {AlertCircle,Camera,CameraOff,CheckCircle2,ImagePlus,QrCode,RefreshCw,Search,ShieldCheck,User,X,XCircle} from 'lucide-react';
 import {LocaleText} from './LocaleText';
-import React, { useState, useEffect, useRef } from 'react';
-import {
-  QrCode,
-  CheckCircle2,
-  XCircle,
-  Camera,
-  Search,
-  Sparkles,
-  Ticket,
-  CalendarCheck,
-  User,
-  ShieldCheck,
-  AlertCircle,
-  CameraOff,
-  Clock,
-  RefreshCw,
-  X,
-} from 'lucide-react';
-import jsQR from 'jsqr';
-import { useApp } from '../context/AppContext';
+import {useApp} from '../context/AppContext';
+import {decodeVoucherFrame,decodeVoucherPhoto,normalizeVoucherCode} from '../utils/qrCompatibility';
 
 interface VendorQrScannerProps {
-  businessName?: string;
-  title?: string;
-  subtitle?: string;
-  onRedeemedSuccess?: () => void;
-  onClose?: () => void;
+  businessName?:string; title?:string; subtitle?:string;
+  onRedeemedSuccess?:()=>void; onClose?:()=>void;
 }
+type ScanResult={success:boolean;type?:'booking'|'coupon';title?:string;customerName?:string;code?:string;message:string};
+type Facing='environment'|'user';
 
-export const VendorQrScanner: React.FC<VendorQrScannerProps> = ({
-  businessName = 'Spotera Partner Venue',
-  title = 'Scan QR Code or Enter Voucher',
-  subtitle,
-  onRedeemedSuccess,
-  onClose,
-}) => {
-  const { isAdminAuthenticated,isPartnerAuthenticated, redeemCode } = useApp();
+export const VendorQrScanner:React.FC<VendorQrScannerProps>=({
+  businessName='Spotera Partner Venue',title='Scan QR Code or Enter Voucher',subtitle,onRedeemedSuccess,onClose
+})=>{
+  const {isAdminAuthenticated,isPartnerAuthenticated,redeemCode}=useApp();
+  const authorized=isAdminAuthenticated||isPartnerAuthenticated;
+  const inputId=useId();
+  const [inputCode,setInputCode]=useState('');
+  const [cameraActive,setCameraActive]=useState(false);
+  const [cameraStarting,setCameraStarting]=useState(false);
+  const [busy,setBusy]=useState(false);
+  const [photoBusy,setPhotoBusy]=useState(false);
+  const [cameraError,setCameraError]=useState('');
+  const [scanResult,setScanResult]=useState<ScanResult|null>(null);
+  const [facing,setFacing]=useState<Facing>('environment');
+  const videoRef=useRef<HTMLVideoElement>(null);
+  const canvasRef=useRef<HTMLCanvasElement>(null);
+  const fileRef=useRef<HTMLInputElement>(null);
+  const streamRef=useRef<MediaStream|null>(null);
+  const frameRef=useRef<number|null>(null);
+  const generation=useRef(0);
+  const mounted=useRef(true);
+  const gate=useRef(false);
+  const cameraOpening=useRef(false);
 
-  const [inputCode, setInputCode] = useState('');
-  const [isCameraActive, setIsCameraActive] = useState(false);
-  const [cameraError, setCameraError] = useState<string | null>(null);
-  const [scanResult, setScanResult] = useState<{
-    success: boolean;
-    type?: 'booking' | 'coupon';
-    title?: string;
-    customerName?: string;
-    code?: string;
-    message: string;
-  } | null>(null);
-
-  const videoRef = useRef<HTMLVideoElement | null>(null);
-  const canvasRef = useRef<HTMLCanvasElement | null>(null);
-  const animFrameId = useRef<number | null>(null);
-  const mediaStreamRef = useRef<MediaStream | null>(null);
-  const isProcessingRef = useRef(false);
-
-  const handleVerify = async (codeToTest: string) => {
-    if (!codeToTest.trim()) return;
-    const res = await redeemCode(codeToTest, businessName);
-    setScanResult(res);
-    setInputCode('');
-    if (res.success && onRedeemedSuccess) {
-      onRedeemedSuccess();
-    }
+  // Stopping invalidates even an unresolved permission prompt. A late stream is
+  // immediately closed rather than continuing to use the camera off screen.
+  const releaseMedia=()=>{
+    generation.current++;
+    cameraOpening.current=false;
+    if(frameRef.current!==null){cancelAnimationFrame(frameRef.current);frameRef.current=null;}
+    streamRef.current?.getTracks().forEach(track=>track.stop());
+    streamRef.current=null;
+    if(videoRef.current)videoRef.current.srcObject=null;
+  };
+  const stopCamera=()=>{
+    releaseMedia();
+    if(mounted.current){setCameraActive(false);setCameraStarting(false);}
   };
 
-  const startCamera = async () => {
-    setCameraError(null);
-    setScanResult(null);
+  useEffect(()=>{
+    mounted.current=true;
+    const visibility=()=>{if(document.visibilityState==='hidden')stopCamera()};
+    const hide=()=>stopCamera();
+    document.addEventListener('visibilitychange',visibility);
+    window.addEventListener('pagehide',hide);
+    return ()=>{
+      mounted.current=false;
+      releaseMedia();
+      document.removeEventListener('visibilitychange',visibility);
+      window.removeEventListener('pagehide',hide);
+    };
+  },[]);
+  useEffect(()=>{if(!authorized)stopCamera()},[authorized]);
 
-    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-      setCameraError('Camera API is not supported on this device/browser. Please use manual code verification below.');
+  const verify=async(raw:string)=>{
+    const code=normalizeVoucherCode(raw);
+    if(!authorized||gate.current)return;
+    if(!code){setCameraError('Enter the complete booking reference, then try again.');return;}
+    gate.current=true;setBusy(true);stopCamera();setCameraError('');setScanResult(null);
+    // Pause after ONE decoded code. A stationary QR must never repeatedly redeem.
+    try{
+      const result=await redeemCode(code,businessName);
+      if(!mounted.current)return;
+      setScanResult(result);
+      if(result.success){setInputCode('');try{onRedeemedSuccess?.()}catch{/* redemption is already confirmed */}}
+      else setInputCode(code);
+    }catch{
+      if(mounted.current){setInputCode(code);setScanResult({success:false,message:'Redemption could not be confirmed. Check the booking status before trying again.'});}
+    }finally{gate.current=false;if(mounted.current)setBusy(false);}
+  };
+
+  const startCamera=async(mode:Facing=facing)=>{
+    if(!authorized||gate.current||cameraOpening.current)return;
+    stopCamera();
+    setFacing(mode);setCameraError('');setScanResult(null);
+    if(!navigator.mediaDevices?.getUserMedia){
+      setCameraError('Live camera access is unavailable. Choose a QR photo or enter the booking reference manually.');
       return;
     }
-
-    try {
-      const stream = await navigator.mediaDevices.getUserMedia({
-        video: { facingMode: 'environment' },
-      });
-      mediaStreamRef.current = stream;
-      if (videoRef.current) {
-        videoRef.current.srcObject = stream;
-        videoRef.current.setAttribute('playsinline', 'true');
-        await videoRef.current.play();
-        setIsCameraActive(true);
+    cameraOpening.current=true;setCameraStarting(true);
+    const token=generation.current;
+    const stale=()=>!mounted.current||generation.current!==token;
+    try{
+      let stream:MediaStream;
+      try{
+        stream=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:mode},width:{ideal:1280},height:{ideal:720}}});
+      }catch(error){
+        if(stale())return;
+        const name=(error as {name?:string})?.name;
+        // Single-camera devices and embedded browsers may reject facing constraints.
+        if(!['OverconstrainedError','ConstraintNotSatisfiedError','NotFoundError','DevicesNotFoundError','TypeError'].includes(name||''))throw error;
+        stream=await navigator.mediaDevices.getUserMedia({audio:false,video:true});
       }
-    } catch (err: any) {
-      console.error('Camera permission error:', err);
-      if (err.name === 'NotAllowedError' || err.name === 'PermissionDeniedError') {
-        setCameraError('Camera permission denied. Please allow camera access in your browser settings to scan QR codes.');
-      } else {
-        setCameraError('Unable to access device camera. Please check camera settings or use manual code entry.');
-      }
-      setIsCameraActive(false);
-    }
-  };
-
-  const stopCamera = () => {
-    if (animFrameId.current) {
-      cancelAnimationFrame(animFrameId.current);
-      animFrameId.current = null;
-    }
-    if (mediaStreamRef.current) {
-      mediaStreamRef.current.getTracks().forEach((track) => track.stop());
-      mediaStreamRef.current = null;
-    }
-    if (videoRef.current) {
-      videoRef.current.srcObject = null;
-    }
-    setIsCameraActive(false);
-  };
-
-  // Continuous frame analysis loop
-  useEffect(() => {
-    let active = true;
-
-    const scanFrame = () => {
-      if (!active || !isCameraActive) return;
-
-      const video = videoRef.current;
-      const canvas = canvasRef.current;
-
-      if (video && canvas && video.readyState === video.HAVE_ENOUGH_DATA) {
-        const ctx = canvas.getContext('2d', { willReadFrequently: true });
-        if (ctx) {
-          canvas.height = video.videoHeight;
-          canvas.width = video.videoWidth;
-          ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
-
-          const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
-          const code = jsQR(imageData.data, imageData.width, imageData.height, {
-            inversionAttempts: 'dontInvert',
-          });
-
-          if (code && code.data && !isProcessingRef.current) {
-            isProcessingRef.current = true;
-            void handleVerify(code.data).finally(()=>{setTimeout(()=>{isProcessingRef.current=false},3000)});
-          }
-        }
-      }
-
-      animFrameId.current = requestAnimationFrame(scanFrame);
-    };
-
-    if (isCameraActive) {
-      animFrameId.current = requestAnimationFrame(scanFrame);
-    }
-
-    return () => {
-      active = false;
-      if (animFrameId.current) {
-        cancelAnimationFrame(animFrameId.current);
-      }
-    };
-  }, [isCameraActive]);
-
-  useEffect(() => {
-    return () => {
+      if(stale()){stream.getTracks().forEach(track=>track.stop());return;}
+      streamRef.current=stream;
+      const video=videoRef.current;
+      if(!video)throw new Error('Camera preview unavailable');
+      video.srcObject=stream;video.muted=true;video.playsInline=true;video.setAttribute('playsinline','');
+      await video.play();
+      if(stale())return;
+      if(document.visibilityState==='hidden'){stopCamera();return;}
+      for(const track of stream.getVideoTracks())track.addEventListener('ended',()=>{if(!stale()){stopCamera();setCameraError('Camera disconnected. Start it again or choose a QR photo.');}},{once:true});
+      setCameraActive(true);
+    }catch(error){
+      if(stale())return;
       stopCamera();
-    };
-  }, []);
-
-  const handleFormSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    handleVerify(inputCode);
+      const name=(error as {name?:string})?.name;
+      setCameraError(['NotAllowedError','PermissionDeniedError','SecurityError'].includes(name||'')?'Camera permission denied. Allow camera access in device settings, or choose a QR photo or manual entry.':'Camera unavailable. Try the other camera, choose a QR photo, or enter the booking reference.');
+    }finally{if(!stale()){cameraOpening.current=false;setCameraStarting(false);}}
   };
 
-  if(!isAdminAuthenticated&&!isPartnerAuthenticated)return <p><LocaleText value={"Only signed-in administrators and businesses can scan vouchers."}/></p>;
-  return (
-    <div className="bg-white rounded-3xl border border-slate-200/90 shadow-xl overflow-hidden space-y-0">
-      {/* Top Header */}
-      <div className="bg-gradient-to-r from-[#1D6FE0] to-[#2563EB] text-white p-5 sm:p-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 relative">
-        <div className="space-y-1 pr-8 sm:pr-0">
-          <div className="flex items-center gap-2">
-            <div className="w-7 h-7 rounded-lg bg-white/20 text-white flex items-center justify-center font-bold">
-              <QrCode className="w-4 h-4" />
-            </div>
-            <span className="text-blue-100 font-extrabold text-[11px] uppercase tracking-wider"><LocaleText value={"Spotera QR Scanner"}/></span>
-          </div>
-          <h2 className="text-lg sm:text-xl font-black font-sans">{title}</h2>
-          <p className="text-xs text-blue-100/90">
-            {subtitle || `Validating for ${businessName}`}
-          </p>
-        </div>
+  useEffect(()=>{
+    if(!cameraActive||!authorized)return;
+    let running=true,last=0;
+    const scan=(now:number)=>{
+      if(!running||!streamRef.current)return;
+      const video=videoRef.current,canvas=canvasRef.current;
+      if(video&&video.getClientRects().length===0){stopCamera();return;}
+      // Decode at most five frames per second; old and low-memory phones stay responsive.
+      if(now-last>=200&&video&&canvas&&video.readyState>=2&&!gate.current){
+        last=now;
+        try{
+          const found=decodeVoucherFrame(canvas,video,video.videoWidth,video.videoHeight,1100);
+          if(found){void verify(found);return;}
+        }catch{stopCamera();setCameraError('Unable to read this camera feed. Choose a QR photo or enter the reference.');return;}
+      }
+      frameRef.current=requestAnimationFrame(scan);
+    };
+    frameRef.current=requestAnimationFrame(scan);
+    return ()=>{running=false;if(frameRef.current!==null){cancelAnimationFrame(frameRef.current);frameRef.current=null;}};
+  },[cameraActive,authorized]);
 
-        <div className="flex items-center gap-2 w-full sm:w-auto justify-between sm:justify-end">
-          <button
-            onClick={isCameraActive ? stopCamera : startCamera}
-            className={`px-3.5 py-2 sm:px-4 sm:py-2.5 rounded-xl text-xs font-extrabold flex items-center gap-2 transition-all shadow-xs cursor-pointer ${
-              isCameraActive
-                ? 'bg-rose-600 hover:bg-rose-700 text-white'
-                : 'bg-white hover:bg-blue-50 text-[#1D6FE0]'
-            }`}
-          >
-            {isCameraActive ? (
-              <>
-                <CameraOff className="w-3.5 h-3.5" />
-                <span><LocaleText value={"Turn Off Camera"}/></span>
-              </>
-            ) : (
-              <>
-                <Camera className="w-3.5 h-3.5 text-[#1D6FE0]" />
-                <span><LocaleText value={"Launch Camera"}/></span>
-              </>
-            )}
-          </button>
-
-          {onClose && (
-            <button
-              onClick={() => {
-                stopCamera();
-                onClose();
-              }}
-              className="p-2 rounded-full bg-white/15 hover:bg-white/25 text-white transition-colors cursor-pointer"
-              aria-label="Close QR Scanner"
-            >
-              <X className="w-4 h-4" />
-            </button>
-          )}
+  const readPhoto=async(event:React.ChangeEvent<HTMLInputElement>)=>{
+    const file=event.target.files?.[0];event.target.value='';
+    if(!file||!authorized||gate.current)return;
+    gate.current=true;setPhotoBusy(true);stopCamera();setScanResult(null);setCameraError('');
+    try{
+      const code=await decodeVoucherPhoto(file);
+      if(!mounted.current)return;
+      if(code){setInputCode(code);setCameraError('QR read successfully. Check the reference and tap Verify Code.');}
+      else setCameraError('No readable QR was found. Use a clear close-up or enter the reference manually.');
+    }catch(error){if(mounted.current)setCameraError(error instanceof Error?error.message:'Unable to read the photo. Enter the code manually.');}
+    finally{gate.current=false;if(mounted.current)setPhotoBusy(false);}
+  };
+  if(!authorized)return <p><LocaleText value="Only signed-in administrators and businesses can scan vouchers."/></p>;
+  const disabled=busy||photoBusy;
+  return <section data-testid="vendor-qr-scanner" className="bg-white rounded-3xl border border-slate-200 shadow-xl overflow-hidden min-w-0">
+    <div className="bg-gradient-to-r from-[#1D6FE0] to-[#2563EB] text-white p-4 sm:p-6 flex flex-col gap-3">
+      <div className="flex items-start justify-between gap-2">
+        <div className="min-w-0 space-y-1">
+          <div className="flex items-center gap-2"><QrCode className="w-5 h-5 shrink-0"/><span className="text-xs font-bold"><LocaleText value="Spotera QR Scanner"/></span></div>
+          <h2 className="text-lg sm:text-xl font-black">{title}</h2>
+          <p className="text-xs text-white break-words">{subtitle||`Validating for ${businessName}`}</p>
         </div>
+        {onClose&&<button type="button" onClick={()=>{stopCamera();onClose()}} aria-label="Close QR Scanner" className="min-w-[44px] min-h-[44px] flex items-center justify-center rounded-xl bg-white/20 hover:bg-white/30"><X className="w-5 h-5"/></button>}
       </div>
-
-      <div className="p-4 sm:p-6 space-y-5">
-        {/* Camera Error Alert */}
-        {cameraError && (
-          <div className="p-3.5 bg-amber-50 border border-amber-200 rounded-2xl text-amber-900 text-xs flex items-start gap-2.5">
-            <AlertCircle className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
-            <div className="space-y-0.5">
-              <div className="font-bold"><LocaleText value={"Camera Access Notice"}/></div>
-              <p className="leading-relaxed text-[11px]">{cameraError}</p>
-            </div>
-          </div>
-        )}
-
-        {/* Live Camera Viewfinder Box */}
-        <div hidden={!isCameraActive}>
-          <div className="relative bg-slate-950 rounded-2xl sm:rounded-3xl overflow-hidden p-2 text-center text-white border-2 border-slate-800 shadow-2xl max-w-md mx-auto">
-            <video
-              ref={videoRef}
-              className="w-full h-56 sm:h-64 object-cover rounded-xl"
-              muted
-              playsInline
-            />
-            <canvas ref={canvasRef} className="hidden" />
-
-            {/* Scanning Target Reticle Overlay */}
-            <div className="absolute inset-0 flex items-center justify-center pointer-events-none p-6 sm:p-8">
-              <div className="w-44 h-44 sm:w-48 sm:h-48 border-2 border-[#1D6FE0] rounded-2xl relative shadow-[0_0_20px_rgba(29,111,224,0.5)]">
-                <div className="absolute top-0 left-0 w-4 h-4 border-t-4 border-l-4 border-white -mt-1 -ml-1 rounded-tl" />
-                <div className="absolute top-0 right-0 w-4 h-4 border-t-4 border-r-4 border-white -mt-1 -mr-1 rounded-tr" />
-                <div className="absolute bottom-0 left-0 w-4 h-4 border-b-4 border-l-4 border-white -mb-1 -ml-1 rounded-bl" />
-                <div className="absolute bottom-0 right-0 w-4 h-4 border-b-4 border-r-4 border-white -mb-1 -mr-1 rounded-br" />
-                <div className="w-full h-0.5 bg-[#1D6FE0] absolute top-1/2 -translate-y-1/2 shadow-[0_0_10px_#1D6FE0] animate-pulse" />
-              </div>
-            </div>
-
-            <div className="p-2 bg-slate-900/90 text-[10px] sm:text-[11px] text-blue-200 font-bold flex items-center justify-center gap-1.5 rounded-b-xl mt-1">
-              <span className="w-2 h-2 rounded-full bg-blue-400 animate-ping" />
-              <span><LocaleText value={"Camera Active • Align Spotera QR Code inside target"}/></span>
-            </div>
-          </div>
-        </div>
-
-        {/* Manual Code Form */}
-        <form onSubmit={handleFormSubmit} className="space-y-2.5">
-          <label className="font-extrabold text-xs text-slate-800 block"><LocaleText value={"Manual Booking Ref Code or Voucher Number"}/></label>
-          <div className="flex flex-col sm:flex-row gap-2">
-            <div className="relative flex-1">
-              <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-3.5 pointer-events-none" />
-              <input
-                type="text"
-                placeholder="e.g. SP-BK-2026-8819, SPOTERA-KIDZANIA-1"
-                value={inputCode}
-                onChange={(e) => setInputCode(e.target.value)}
-                className="w-full bg-slate-50 border border-slate-200 rounded-xl pl-10 pr-4 py-2.5 text-xs font-mono font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500"
-              />
-            </div>
-            <button
-              type="submit"
-              className="py-2.5 px-5 bg-[#1D6FE0] hover:bg-[#1557b0] text-white font-extrabold text-xs rounded-xl shadow-xs transition-all flex items-center justify-center gap-1.5 shrink-0 cursor-pointer"
-            >
-              <ShieldCheck className="w-4 h-4" />
-              <span><LocaleText value={"Verify Code"}/></span>
-            </button>
-          </div>
-        </form>
-
-        {/* Verification Result Banner */}
-        {scanResult && (
-          <div
-            className={`p-4 sm:p-5 rounded-2xl border text-xs space-y-2 transition-all ${
-              scanResult.success
-                ? 'bg-emerald-50 border-emerald-200 text-emerald-950 shadow-xs'
-                : 'bg-rose-50 border-rose-200 text-rose-950'
-            }`}
-          >
-            <div className="flex items-start gap-3">
-              {scanResult.success ? (
-                <CheckCircle2 className="w-5 h-5 sm:w-6 sm:h-6 text-emerald-600 shrink-0 mt-0.5" />
-              ) : (
-                <XCircle className="w-5 h-5 sm:w-6 sm:h-6 text-rose-600 shrink-0 mt-0.5" />
-              )}
-              <div className="space-y-1 flex-1">
-                <div className="font-black text-sm flex items-center gap-2">
-                  <span>{scanResult.success ? 'VALID & VERIFIED' : 'VERIFICATION NOTICE'}</span>
-                  {scanResult.type && (
-                    <span className="text-[10px] uppercase px-2 py-0.5 rounded-full font-bold bg-white border border-slate-200 text-slate-700">
-                      {scanResult.type}
-                    </span>
-                  )}
-                </div>
-                <p className="font-semibold text-slate-800 leading-relaxed text-xs">{scanResult.message}</p>
-
-                {scanResult.customerName && (
-                  <div className="pt-2 border-t border-slate-200/60 flex flex-wrap items-center gap-3 text-[11px] text-slate-700 font-bold">
-                    <span className="flex items-center gap-1">
-                      <User className="w-3.5 h-3.5 text-blue-600" /><LocaleText value={"Pass Holder:"}/>{scanResult.customerName}
-                    </span>
-                    {scanResult.code && (
-                      <span className="font-mono bg-white px-2 py-0.5 rounded border border-slate-200"><LocaleText value={"Code:"}/>{scanResult.code}
-                      </span>
-                    )}
-                  </div>
-                )}
-              </div>
-            </div>
-          </div>
-        )}
-
-        {/* Real Venue Scanning Instructions */}
-        <div className="pt-3 border-t border-slate-100 flex items-center justify-between text-[11px] text-slate-500">
-          <span className="flex items-center gap-1.5">
-            <ShieldCheck className="w-3.5 h-3.5 text-blue-600" /><LocaleText value={"Verified Spotera Merchant Redemption Protocol"}/></span>
-          <span><LocaleText value={"Camera or 10-char code"}/></span>
-        </div>
+      <div className="flex flex-wrap items-center gap-2">
+        <button type="button" disabled={disabled} onClick={()=>cameraActive||cameraStarting?stopCamera():void startCamera()} className="min-h-[44px] px-3 rounded-xl text-sm font-bold flex items-center gap-2 bg-white text-[#164A92] disabled:opacity-50">
+          {cameraActive||cameraStarting?<CameraOff className="w-4 h-4"/>:<Camera className="w-4 h-4"/>}
+          <LocaleText value={cameraStarting?'Cancel camera':cameraActive?'Turn Off Camera':'Launch Camera'}/>
+        </button>
+        <button type="button" disabled={disabled||cameraStarting} onClick={()=>void startCamera(facing==='environment'?'user':'environment')} className="min-h-[44px] px-3 rounded-xl text-sm font-bold flex items-center gap-2 bg-white text-[#164A92] disabled:opacity-50"><RefreshCw className="w-4 h-4"/><LocaleText value="Switch camera"/></button>
+        <button type="button" disabled={disabled} onClick={()=>fileRef.current?.click()} className="min-h-[44px] px-3 rounded-xl text-sm font-bold flex items-center gap-2 bg-white text-[#164A92] disabled:opacity-50"><ImagePlus className="w-4 h-4"/><LocaleText value={photoBusy?'Reading photo…':'Read QR photo'}/></button>
+        <input ref={fileRef} type="file" accept="image/*" aria-label="Choose QR photo" className="hidden" onChange={readPhoto}/>
       </div>
     </div>
-  );
+    <div className="p-3 sm:p-6 space-y-4 min-w-0">
+      {cameraError&&<div role="status" className="p-3 bg-amber-50 border border-amber-200 rounded-xl text-amber-950 text-sm flex gap-2"><AlertCircle className="w-5 h-5 shrink-0"/><p className="break-words">{cameraError}</p></div>}
+      <div hidden={!cameraActive&&!cameraStarting}>
+        <div className="relative bg-slate-950 rounded-2xl overflow-hidden p-2 text-white max-w-md mx-auto">
+          <div className="relative">
+            <video ref={videoRef} className="w-full aspect-[4/3] max-h-[300px] object-contain rounded-xl" autoPlay muted playsInline/>
+            <canvas ref={canvasRef} className="hidden"/>
+            <div aria-hidden="true" className="absolute inset-0 flex items-center justify-center pointer-events-none">
+              <div className="w-1/2 max-w-[176px] aspect-square border-2 border-white rounded-xl shadow-[0_0_0_1px_#1D6FE0]"/>
+            </div>
+          </div>
+          <p role="status" className="p-2 text-center text-xs font-bold text-white"><LocaleText value={cameraStarting?'Opening camera…':'Hold the customer QR inside the square. Scanning stops after one code.'}/></p>
+        </div>
+      </div>
+      <form onSubmit={event=>{event.preventDefault();void verify(inputCode)}} className="space-y-2">
+        <label htmlFor={inputId} className="font-bold text-sm text-slate-800 block"><LocaleText value="Manual Booking Ref Code or Voucher Number"/></label>
+        <div className="flex flex-col sm:flex-row gap-2">
+          <div className="relative flex-1 min-w-0">
+            <Search aria-hidden="true" className="w-4 h-4 text-slate-500 absolute left-3 top-4 pointer-events-none"/>
+            <input id={inputId} dir="ltr" type="text" inputMode="text" autoComplete="off" autoCapitalize="none" spellCheck={false} maxLength={256} placeholder="Enter the full reference" disabled={disabled} value={inputCode} onChange={event=>setInputCode(event.target.value)} className="w-full min-w-0 min-h-[48px] rounded-xl bg-slate-50 border border-slate-300 pl-9 pr-3 font-mono text-sm text-slate-900 focus:ring-2 focus:ring-blue-600"/>
+          </div>
+          <button type="submit" disabled={disabled||!normalizeVoucherCode(inputCode)} className="min-h-[48px] px-4 shrink-0 rounded-xl bg-[#1557B0] text-white font-bold text-sm flex items-center justify-center gap-2 disabled:opacity-50"><ShieldCheck className="w-4 h-4"/><LocaleText value={busy?'Verifying…':'Verify Code'}/></button>
+        </div>
+      </form>
+      {scanResult&&<div role="status" data-testid="voucher-result" className={`p-4 rounded-xl border text-sm ${scanResult.success?'bg-emerald-50 border-emerald-300 text-emerald-950':'bg-rose-50 border-rose-300 text-rose-950'}`}>
+        <div className="flex items-start gap-2">
+          {scanResult.success?<CheckCircle2 className="w-6 h-6 shrink-0"/>:<XCircle className="w-6 h-6 shrink-0"/>}
+          <div className="min-w-0 space-y-2">
+            <p className="font-black"><LocaleText value={scanResult.success?'VALID & VERIFIED':'VERIFICATION NOTICE'}/></p>
+            <p className="break-words">{scanResult.message}</p>
+            {scanResult.customerName&&<p className="font-semibold break-words"><User className="inline w-4 h-4"/> {scanResult.customerName}</p>}
+            {scanResult.code&&<p dir="ltr" className="font-mono break-all">{scanResult.code}</p>}
+          </div>
+        </div>
+      </div>}
+      <p className="text-xs text-slate-600"><LocaleText value="Live camera, QR photo or exact reference. Codes are validated by Spotera and can be redeemed only once."/></p>
+    </div>
+  </section>;
 };
-

@@ -20,6 +20,7 @@ export const QrScannerModal: React.FC = () => {
 
   return (
     <div
+      role="dialog" aria-modal="true" aria-label="Spotera QR scanner"
       className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-slate-950/70 backdrop-blur-sm animate-fade-in"
       onClick={(e) => {
         if (e.target === e.currentTarget) {
@@ -27,7 +28,7 @@ export const QrScannerModal: React.FC = () => {
         }
       }}
     >
-      <div className="w-full max-w-xl max-h-[90vh] overflow-y-auto rounded-3xl shadow-2xl animate-scale-up">
+      <div className="w-full max-w-xl max-h-[90vh] max-h-[90dvh] min-w-0 overflow-y-auto rounded-3xl shadow-2xl animate-scale-up">
         <VendorQrScanner
           title="Spotera QR Scanner"
           subtitle="Scan any Spotera digital voucher, booking pass, or promo code"

@@ -28,6 +28,12 @@ jobs:
           QA_ENGINE: ${{ matrix.engine }}
           QA_PLAYWRIGHT_PACKAGE: ${{ runner.temp }}/spotera-browser/package.json
         run: node scripts/responsive-smoke.mjs
+      - name: Exercise QR decoding and merchant scanner
+        if: always()
+        env:
+          QA_ENGINE: ${{ matrix.engine }}
+          QA_PLAYWRIGHT_PACKAGE: ${{ runner.temp }}/spotera-browser/package.json
+        run: node scripts/qr-browser-smoke.mjs
       - name: Upload browser QA report
         if: always()
         uses: actions/upload-artifact@v4
