@@ -6,7 +6,7 @@ test('logo-first entertainment intro is identical on initial load and replay',()
  for(const cls of ['story-brand','story-logo','story-backdrop','story-copy','story-controls']){assert.ok(intro.querySelector('.'+cls),cls);assert.ok(replay.includes(cls),cls)}
  assert.equal(intro.querySelectorAll('img').length,2);assert.ok(intro.querySelector('#spotera-early-skip'));
  assert.match(html,/story-backdrop/);assert.match(replay,/map-1920\.webp/);assert.match(html,/map-1920\.webp/);assert.match(css,/prefers-reduced-motion:reduce/);
- assert.match(read('src/main.tsx'),/gate\.minimumElapsed\(\)/);assert.match(read('src/main.tsx'),/artwork\.decode/);assert.match(read('src/main.tsx'),/opacity 520ms/);assert.match(read('src/pages/AuthPage.tsx'),/href="\/about"/);assert.match(read('src/main.tsx'),/2000-\(performance\.now\(\)-start\)/);assert.match(replay,/config.durationSeconds/);assert.match(html,/--story-duration:2s/);
+ assert.match(read('src/main.tsx'),/gate\.skip\(\)/);assert.doesNotMatch(read('src/main.tsx'),/minimumElapsed|introTimer/);assert.match(read('src/main.tsx'),/artwork\.decode/);assert.match(read('src/main.tsx'),/opacity 520ms/);assert.match(read('src/pages/AuthPage.tsx'),/href="\/about"/);assert.doesNotMatch(replay,/setTimeout\(\(\)=>close\.current\(\)/);assert.match(replay,/config.durationSeconds/);assert.match(html,/--story-duration:2s/);
  assert.match(html,/#spotera-early-intro \.story-content\{[^}]*transform:none!important/);assert.match(replay,/\.story-content\{[^}]*transform:none!important/);
  dom.window.close();
 });
