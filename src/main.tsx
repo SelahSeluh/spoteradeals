@@ -10,7 +10,7 @@ primeLaunchSession();
 primePublicConfig();
 const appModule = import('./bootstrap');
 let introSeen = false;
-try { introSeen = sessionStorage.getItem('spotera_intro_seen') === 'true'; } catch {}
+try { introSeen = sessionStorage.getItem('spotera_intro_acknowledged_v2') === 'true'; } catch {}
 const showIntro = isLaunchLocation(location) && !introSeen && !document.documentElement.hasAttribute('data-spotera-skip');
 const root = document.getElementById('root');
 const earlySkip=document.documentElement.hasAttribute('data-spotera-skip');
@@ -34,26 +34,31 @@ let introFinished=false;
 const finishIntro = () => {
   if(introFinished)return;
   introFinished=true;
-  if(root)root.inert=false;
+  if(introVisible){try{sessionStorage.setItem('spotera_intro_acknowledged_v2','true')}catch{}}
+  if(root){root.inert=false;delete root.dataset.startupDestinationPainted;}
   earlyIntro?.remove();
   document.documentElement.removeAttribute('data-spotera-launch');
   document.documentElement.removeAttribute('data-spotera-skip');
   staticLoader?.remove();
   document.querySelector('meta[name="theme-color"]')?.setAttribute('content','#ffffff');
+  if(introVisible){
+    const destination=root?.querySelector<HTMLElement>('#spotera-auth-screen h1, #spotera-auth-screen h2, main, [role="main"]');
+    if(destination){destination.setAttribute('tabindex','-1');destination.focus({preventScroll:true});}
+  }
 };
 const gate=createStartupGate(()=>{
-  if(introVisible){try{sessionStorage.setItem('spotera_intro_seen','true')}catch{}}
   if(!earlyIntro||!introVisible||window.matchMedia?.('(prefers-reduced-motion: reduce)').matches){
-    if(root)root.inert=false;finishIntro();return;
+    finishIntro();return;
   }
   earlyIntro.inert=true;
-  earlyIntro.style.pointerEvents='none';
+  earlyIntro.style.pointerEvents='auto';
   earlyIntro.style.setProperty('opacity','1','important');
   earlyIntro.style.setProperty('transition','opacity 520ms cubic-bezier(.22,.61,.36,1)','important');
   earlyIntro.style.setProperty('will-change','opacity');
   const artwork=root?.querySelector<HTMLImageElement>('.sd-auth-crisp-backdrop');
   const reveal=()=>{
-    if(root)root.inert=false;
+    // Paint underneath while keeping the destination inert until the overlay is gone.
+    if(root)root.dataset.startupDestinationPainted='true';
     staticLoader?.remove();
     // Make the destination paint in its final position before starting the fade.
     // A suspended animation frame must not leave a full-screen overlay indefinitely.
@@ -74,21 +79,15 @@ const gate=createStartupGate(()=>{
 },introVisible);
 // Keep the first paint photographic. Published CMS video/slideshow settings must not
 // replace the approved static skyline during startup.
-let introTimer=0;
-if(earlySkip){
-  if(skip){skip.disabled=true;skip.textContent=designText(language,'wait')}
+const requestSkip=()=>{
+  if(!introVisible)return;
+  document.documentElement.setAttribute('data-spotera-skip','');
+  if(skip){skip.disabled=true;skip.setAttribute('aria-busy','true');skip.textContent=designText(language,'wait');}
   gate.skip();
-}else if(introVisible){
-  const start=performance.getEntriesByName('spotera-intro-start','mark')[0]?.startTime??performance.now();
-  const remaining=Math.max(0,2000-(performance.now()-start));
-  introTimer=window.setTimeout(()=>gate.minimumElapsed(),remaining);
-}
-skip?.addEventListener('click',()=>{
-  clearTimeout(introTimer);
-  skip.disabled=true;
-  skip.textContent=designText(language,'wait');
-  gate.skip();
-});
+};
+if(earlySkip){requestSkip();}
+else if(introVisible){skip?.focus({preventScroll:true});}
+skip?.addEventListener('click',requestSkip);
 const startupRecovery:Record<string,string[]>={"en":["SpoteraDeals is taking longer than expected to open.","Try again"],"ar":["يستغرق فتح سبوتيرا ديلز وقتاً أطول من المتوقع.","حاول مرة أخرى"],"ru":["SpoteraDeals открывается дольше обычного.","Попробовать снова"],"fr":["SpoteraDeals met plus de temps que prévu à s’ouvrir.","Réessayer"],"ur":["اسپاٹیرا ڈیلز کھلنے میں معمول سے زیادہ وقت لے رہا ہے۔","دوبارہ کوشش کریں"],"af":["SpoteraDeals neem langer as verwag om oop te maak.","Probeer weer"],"zh":["SpoteraDeals打开时间超出预期。","重试"]};
 const showRetry = () => {
   if (!root || document.getElementById('spotera-startup-retry')) return;
@@ -112,6 +111,10 @@ void appModule.then(({ mountApp }) => {
   mountApp(()=>{
     window.clearTimeout(watchdog);
     document.getElementById('spotera-startup-retry')?.remove();
+    if(introVisible&&earlyIntro){
+      earlyIntro.hidden=false;earlyIntro.inert=false;
+      if(!document.documentElement.hasAttribute('data-spotera-skip'))skip?.focus({preventScroll:true});
+    }
     gate.appReady();
   }, showRetry);
   // Remote fonts are enhancement only; never hold back the intro or app.
