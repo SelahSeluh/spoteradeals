@@ -4,6 +4,7 @@ import {compareDistance} from '../lib/locationPreference';
 import {openInRange} from '../utils/catalogDates';
 import {getDealCoordinates,nearVenue} from '../lib/geoUtils';
 import {customerText as discoveryCopy} from '../lib/customerLocale';
+import {directoryMapPoints} from '../lib/directoryLocations';
 import {searchPlaces,matchesWords} from '../lib/venueSearch';
 import { matchesChildrenAges } from '../components/ChildrenAgeFilter';
 import {VenueDirectory} from '../components/VenueDirectory';
@@ -153,13 +154,16 @@ export const ExplorePage: React.FC<ExplorePageProps> = ({ onClaimCoupon, onBookN
   const unmapped=filteredDeals.filter(deal=>!getDealCoordinates(deal,businesses));
   const hasVerifiedDiscount=filteredDeals.some(deal=>deal.merchantConfirmed===true&&deal.discountPercent>0);
   React.useEffect(()=>{if(sort==='discount'&&!hasVerifiedDiscount)setSort('recommended')},[sort,hasVerifiedDiscount]);
-  const mapOpen=viewMode==='map'&&mapped.length>0;
-  const viewBar=React.useRef<HTMLDivElement>(null);
-  React.useEffect(()=>{
-    if(mapOpen)viewBar.current?.scrollIntoView?.({block:'start',behavior:'instant'});
-  },[mapOpen]);
+
+
   const places=!hasPriceRange(range)&&!onlyFavorites&&!childrenAges.length&&filter==='All'&&availabilityFilter==='all'&&!dateFilter.startDate&&!dateFilter.endDate?searchPlaces(query,selectedCity,selectedCategory,language):[];
   const showDirectory=places.length>0;
+  const directoryPoints=directoryMapPoints(places);
+  const canMap=mapped.length>0||showDirectory;
+  const unpinned=places.length-directoryPoints.length;
+  const mapOpen=viewMode==='map'&&canMap;
+  const viewBar=React.useRef<HTMLDivElement>(null);
+  React.useEffect(()=>{if(mapOpen)viewBar.current?.scrollIntoView?.({block:'start',behavior:'instant'});},[mapOpen]);
   const count=[onlyFavorites,filter!=='All',availabilityFilter!=='all',!!childrenAges.length,dateFilter.preset!=='all'||!!dateFilter.startDate,sort!=='recommended',hasPriceRange(range)].filter(Boolean).length;
   const categories=[
     {id:'All',title:t('filterAll'),icon:Compass},
@@ -176,7 +180,7 @@ export const ExplorePage: React.FC<ExplorePageProps> = ({ onClaimCoupon, onBookN
     setDateFilter({startDate:'',endDate:'',preset:'all'});setDenied(false);
     setOnlyFavorites(false);setAvailabilityFilter('all');
   }
-  React.useEffect(()=>{setViewMode('grid')},[selectedCity,selectedCategory,query]);
+  React.useEffect(()=>{if(viewMode==='map'&&!canMap)setViewMode('grid')},[canMap,viewMode]);
   const previews=filteredDeals.length>0&&filteredDeals.every(d=>!d.merchantConfirmed);
   return (
     <div className="paper-explore sd-discovery" dir={isRtl?'rtl':'ltr'}>
@@ -239,11 +243,11 @@ export const ExplorePage: React.FC<ExplorePageProps> = ({ onClaimCoupon, onBookN
           </div>
         </dialog>
         <div className="sd-view" ref={viewBar}>
-          <span role="status">{mapOpen?labels.onMap:!filteredDeals.length&&places.length?discoveryCopy('Places to discover',language):previews?discoveryCopy('Offer previews',language):labels.results} · {mapOpen?mapped.length+'/'+filteredDeals.length:filteredDeals.length||places.length}</span>
+          <span role="status">{mapOpen?labels.onMap:!filteredDeals.length&&places.length?discoveryCopy('Places to discover',language):previews?discoveryCopy('Offer previews',language):labels.results} · {mapOpen?(mapped.length+directoryPoints.length)+'/'+(filteredDeals.length+places.length):filteredDeals.length||places.length}</span>
           <label className="spotera-quick-sort">{t('sortBy')}<select value={sort} onChange={e=>setSort(e.target.value)}><option value="recommended">{labels.recommended}</option><option value="low">{t('sortPriceLow')}</option><option value="high">{t('sortPriceHigh')}</option>{hasVerifiedDiscount&&<option value="discount">{t('sortDiscount')}</option>}</select></label>
           <div className="sd-segment">
             <button type="button" title={t('gridMode')} aria-pressed={!mapOpen} onClick={()=>setViewMode('grid')}><LayoutGrid size={16}/>{t('gridMode')}</button>
-            <button type="button" title={t('mapMode')} disabled={!mapped.length} aria-pressed={mapOpen} onClick={()=>setViewMode('map')}><Map size={16}/>{t('mapMode')}</button>
+            <button type="button" title={t('mapMode')} disabled={!canMap} aria-pressed={mapOpen} onClick={()=>setViewMode('map')}><Map size={16}/>{t('mapMode')}</button>
           </div>
         </div>
       </section>
@@ -253,6 +257,7 @@ export const ExplorePage: React.FC<ExplorePageProps> = ({ onClaimCoupon, onBookN
             <React.Suspense fallback={<p role="status">{t('loading')}</p>}>
               <DealsMap
                 deals={filteredDeals}
+                places={places}
                 onSelectDeal={(deal) => {
                   setSelectedDealId(deal.id);
                   setActiveView('deal-detail');
@@ -262,6 +267,7 @@ export const ExplorePage: React.FC<ExplorePageProps> = ({ onClaimCoupon, onBookN
                 onCloseMap={() => setViewMode('grid')}
               />
             </React.Suspense>
+            {unpinned>0&&<p className="mt-3 text-sm text-slate-600" role="status">{unpinned} · {({en:'Places without a verified pin — use the map links below.',ar:'أماكن دون نقطة موثقة — استخدم روابط الخريطة أدناه.',fr:'Lieux sans repère vérifié — utilisez les liens ci-dessous.',ru:'Места без проверенной метки — используйте ссылки ниже.',ur:'تصدیق شدہ پن کے بغیر مقامات — نیچے نقشے کے لنکس استعمال کریں۔',af:'Plekke sonder ’n bevestigde pen — gebruik die skakels hieronder.',zh:'尚无已核实标记的地点，请使用下方地图链接。'} as const)[language]}</p>}
             {unmapped.length>0&&<section className="mt-5 space-y-3" aria-label={discoveryCopy('Offers without a verified map location',language)}>
               <h2 className="text-lg font-bold">{discoveryCopy('Offers without a verified map location',language)}</h2>
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">{unmapped.map(deal=><DealCard key={deal.id} deal={deal}/>)}</div>
