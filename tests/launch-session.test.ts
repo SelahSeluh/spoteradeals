@@ -44,7 +44,7 @@ import {createStartupGate} from '../src/utils/startupGate';
 test('intro and verified destination complete independently, and skip never bypasses verification',()=>{
  let calls=0;
  const fast=createStartupGate(()=>calls++,true);
- fast.appReady();assert.equal(calls,0);fast.minimumElapsed();assert.equal(calls,1);fast.skip();assert.equal(calls,1);
+ fast.appReady();assert.equal(calls,0);fast.appReady();assert.equal(calls,0);fast.skip();assert.equal(calls,1);fast.skip();assert.equal(calls,1);
  const slow=createStartupGate(()=>calls++,true);
  slow.skip();assert.equal(calls,1);slow.appReady();assert.equal(calls,2);
  const deep=createStartupGate(()=>calls++,false);
