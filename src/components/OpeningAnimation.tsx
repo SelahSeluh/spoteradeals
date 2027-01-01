@@ -32,8 +32,6 @@ export const OpeningAnimation:React.FC<OpeningAnimationProps>=({previewConfig,on
 .spotera-launch .spotera-deal-intro-line{position:absolute;bottom:clamp(82px,17cqh,145px);left:50%;transform:translateX(-50%);z-index:3;width:min(92%,660px);text-align:center;color:#15459c;background:#f7fbffed;border:1px solid #dce8ee;border-radius:16px;padding:12px 16px;font:700 clamp(10px,2.5cqw,14px)/1.6 system-ui,sans-serif;letter-spacing:.05em}
 .spotera-launch .spotera-deal-intro-line b{color:#f67519;margin:0 .25em}
 .spotera-launch .story-track{display:none!important}
-.spotera-launch .story-controls button{width:auto!important;min-width:88px!important;max-width:140px!important;min-height:38px!important;height:40px!important;padding:8px 18px!important;border-radius:999px!important;font-size:13px!important;line-height:20px!important;font-weight:700!important;letter-spacing:0!important;box-shadow:0 3px 12px #15459c22!important}
-@media(max-width:480px){.spotera-launch .story-controls button{min-width:80px!important;height:38px!important;min-height:38px!important;padding:7px 14px!important;font-size:12px!important}}
 @keyframes spoteraSoftAppear{from{opacity:0}to{opacity:1}}
 .spotera-launch .story-content{left:0!important;right:0!important;margin-inline:auto!important;transform:none!important;animation:none!important}
 @media(prefers-reduced-motion:reduce){.spotera-launch .story-content{animation:none!important}}
