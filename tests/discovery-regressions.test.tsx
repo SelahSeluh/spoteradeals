@@ -42,7 +42,7 @@ test('reset filters clears an impossible search, city, category and date range a
  const dom=new JSDOM('<div id="app"></div>',{url:'https://spoteradeals.com/#explore',pretendToBeVisual:true});
  Object.assign(globalThis,{window:dom.window,document:dom.window.document,IS_REACT_ACT_ENVIRONMENT:true});
  const {initialDeals,initialBusinesses}=await import('../src/lib/mockData');
- const originalFetch=globalThis.fetch;globalThis.fetch=async()=>Response.json({success:true,configured:false,deals:initialDeals,businesses:initialBusinesses});
+ const originalFetch=globalThis.fetch;globalThis.fetch=async()=>Response.json({success:true,configured:false,deals:initialDeals.map(d=>({...d,expiryDate:"2099-12-31"})),businesses:initialBusinesses});
  const {ExplorePage}=await import('../src/pages/ExplorePage');let app:any;
  function Harness(){app=useApp();return <ExplorePage onClaimCoupon={()=>{}} onBookNow={()=>{}}/>}
  const root=createRoot(document.getElementById('app')!);
@@ -113,7 +113,7 @@ test('offer details return to their actual originating Explore page, not a stale
  Object.assign(globalThis,{window:dom.window,document:dom.window.document,IS_REACT_ACT_ENVIRONMENT:true});
  const oldFetch=globalThis.fetch;
  const {initialDeals,initialBusinesses}=await import('../src/lib/mockData');
- globalThis.fetch=async()=>Response.json({success:true,authenticated:false,configured:false,deals:initialDeals,businesses:initialBusinesses});
+ globalThis.fetch=async()=>Response.json({success:true,authenticated:false,configured:false,deals:initialDeals.map(d=>({...d,expiryDate:"2099-12-31"})),businesses:initialBusinesses});
  let app:ReturnType<typeof useApp>;
  function Harness(){app=useApp();return <span>{app.activeView}</span>}
  const root=createRoot(document.getElementById('app')!);
