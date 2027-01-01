@@ -18,11 +18,9 @@ jobs:
         with:
           distribution: temurin
           java-version: '21'
-      - name: Generate security-patched lockfile
-        run: |
-          npm audit fix --package-lock-only --ignore-scripts --no-fund
+      - name: Resolve patched build-time dependency
+        run: npm install --package-lock-only --ignore-scripts --no-fund
       - name: Export candidate lockfile
-        if: always()
         uses: actions/upload-artifact@v4
         with:
           name: mobile-audited-lock
@@ -31,6 +29,8 @@ jobs:
           retention-days: 1
       - name: Install locked dependencies
         run: npm ci --no-audit --no-fund
+      - name: Block high and critical dependency vulnerabilities
+        run: npm audit --audit-level=high
       - name: Typecheck
         run: npm run lint
       - name: Automated tests
