@@ -68,13 +68,13 @@ jobs:
       - run: npm ci --no-audit --no-fund
       - run: npm run build:web
       - name: Generate iOS project
-        run: npx cap add ios --packagemanager SPM
+        run: npx cap add ios
       - run: npx cap sync ios
       - run: node scripts/prepare-native.mjs ios
       - name: Build unsigned iOS simulator application
         run: |
           xcodebuild -version
-          xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Debug -destination 'generic/platform=iOS Simulator' -derivedDataPath "$PWD/ios-build" CODE_SIGNING_ALLOWED=NO build
+          xcodebuild -workspace ios/App/App.xcworkspace -scheme App -configuration Debug -destination 'generic/platform=iOS Simulator' -derivedDataPath "$PWD/ios-build" CODE_SIGNING_ALLOWED=NO build
           ditto -c -k --sequesterRsrc --keepParent ios-build/Build/Products/Debug-iphonesimulator/App.app spoteradeals-ios-simulator.zip
       - uses: actions/upload-artifact@v4
         with:

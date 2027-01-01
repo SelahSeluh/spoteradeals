@@ -16,7 +16,7 @@
     "mobile:android": "npx cap open android",
     "mobile:ios": "npx cap open ios",
     "mobile:init:android": "npm run build:web && npx cap add android && node scripts/prepare-native.mjs android",
-    "mobile:init:ios": "npm run build:web && npx cap add ios --packagemanager SPM && node scripts/prepare-native.mjs ios",
+    "mobile:init:ios": "npm run build:web && npx cap add ios && node scripts/prepare-native.mjs ios",
     "mobile:build": "npm run build:web && npx cap sync && node scripts/prepare-native.mjs projects"
   },
   "dependencies": {
