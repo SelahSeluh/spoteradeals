@@ -133,3 +133,19 @@ nav[data-testid=tab-bar] button:not([aria-current=page]) svg{color:#52647d!impor
 .pp-auth input::placeholder,.sd-search input::placeholder{color:#52647d;opacity:1}
 .fn-dialog dt{color:#52647d}
 .spotera-request-count{color:#102448}
+
+/* Findings from the cross-browser accessibility report, 2 Jan 2027. */
+.paper-wordmark .wordmark-name>span{color:#b64b00!important}
+.fn-profile-card>span:nth-child(2)>small,footer>small{color:#52647d!important}
+.fn-signout{color:#a34400!important}
+.paper-nav-inner>nav button.selected,.paper-nav nav button.selected{color:#102448!important}
+.paper-points-actions button{color:#102448!important}
+@media(pointer:coarse),(max-width:1023px){
+ .fn-search button{min-width:44px!important;min-height:44px!important}
+ .spotera-media-cta,.fn-section-heading button,.fn-empty button,.paper-points-actions button{min-height:48px!important}
+ .spotera-media-controls{min-height:44px!important;flex-wrap:wrap}
+ .spotera-media-dots{max-width:100%;flex-wrap:wrap}
+ .spotera-media-dots button{min-width:44px!important;min-height:44px!important}
+ .sd-segment button{min-width:44px!important}
+ .pp-auth .sd-auth-legal button{min-width:44px;min-height:44px;padding-inline:6px!important}
+}

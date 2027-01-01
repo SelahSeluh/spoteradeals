@@ -86,7 +86,12 @@ async function runCase([name,width,height,lang],fallback=false){
  await context.addInitScript(({lang,fallback})=>{try{localStorage.setItem('spotera_lang',lang)}catch{};if(fallback&&window.HTMLDialogElement){Object.defineProperty(HTMLDialogElement.prototype,'showModal',{value:undefined,configurable:true});Object.defineProperty(HTMLDialogElement.prototype,'close',{value:undefined,configurable:true})}},{lang,fallback});
  await context.route('**/*',route=>{const u=route.request().url();if(u.startsWith(origin+'/')||u.startsWith('data:')||u.startsWith('blob:'))return route.continue();return route.abort()});
  const page=await context.newPage();
- const errors=[],steps=[],accessibility=[];
+ const errors=[],steps=[],accessibility=[],networkEvents=[];
+ const activeRequests=new Set();
+ page.on('request',r=>{if(r.url().startsWith(origin+'/api/')) activeRequests.add(r)});
+ for(const event of ['requestfinished','requestfailed'])page.on(event,r=>{activeRequests.delete(r);if(event==='requestfailed'&&r.url().startsWith(origin+'/api/'))networkEvents.push({path:new URL(r.url()).pathname,error:r.failure()?.errorText})});
+ async function routeTo(view){await page.evaluate(v=>{window.location.hash='#'+v},view);}
+ async function drain(){await page.waitForTimeout(75);for(let n=0;n<40&&activeRequests.size;n++)await page.waitForTimeout(25)}
  const runA11y=engine==='chromium'&&['old-compact','iphone','ipad','laptop','rtl-phone','legacy-dialog'].includes(name);
  async function audit(label){
    if(!runA11y)return;
@@ -95,6 +100,8 @@ async function runCase([name,width,height,lang],fallback=false){
    accessibility.push({label,violations:result.violations.map(v=>({id:v.id,impact:v.impact,nodes:v.nodes.slice(0,15).map(n=>({target:n.target,summary:n.failureSummary}))}))});
  }
  page.on('pageerror',err=>errors.push(err.message));
+ page.on('console',m=>{if(m.text().startsWith('[QA unhandled rejection]'))networkEvents.push({unhandled:m.text()})});
+ await context.addInitScript(()=>window.addEventListener('unhandledrejection',e=>console.error('[QA unhandled rejection]',String(e.reason?.stack||e.reason))));
  try{
    await page.goto(href('auth'));
    await page.locator('.sd-auth-guest').waitFor({state:'visible',timeout:12000});
@@ -106,7 +113,7 @@ async function runCase([name,width,height,lang],fallback=false){
    await page.locator('.sd-auth-guest').click();await settle(page,'home');steps.push(['home',await layout(page,'home')]);await audit('home');
    const tabbar=page.getByTestId('tab-bar');
    if(await tabbar.isVisible()){await tabbar.locator('button').nth(1).click();await settle(page,'explore')}
-   else {await page.goto(href('explore'));await settle(page,'explore')}
+   else {await routeTo('explore');await settle(page,'explore')}
    steps.push(['explore',await layout(page,'explore')]);await audit('explore');
    await page.locator('.sd-filter-btn').click();
    await page.locator('.sd-filter-panel[open]').waitFor({state:'visible',timeout:8000});
@@ -128,23 +135,27 @@ async function runCase([name,width,height,lang],fallback=false){
    if(fallback){await page.locator('.sd-filter-btn').click();await page.keyboard.press('Escape');await page.locator('.sd-filter-panel[open]').waitFor({state:'hidden'});}
    steps.push(['explore-interactions',await layout(page,'explore-interactions')]);
    for(const view of ['requests','bookings','rewards','settings','about','faq','contact','privacy','terms','categories','search']){
-     await page.goto(href(view));await settle(page,view);steps.push([view,await layout(page,view)])
+     await routeTo(view);await settle(page,view);steps.push([view,await layout(page,view)])
    }
-   await page.goto(href('profile'));await page.locator('.sd-auth-guest').waitFor({state:'visible',timeout:12000});
+   await routeTo('profile');await page.locator('.sd-auth-guest').waitFor({state:'visible',timeout:12000});
    steps.push(['guest-profile-gate',await layout(page,'guest-profile-gate')]);
    // Simulated cookie-backed login: this never uses the production backend.
    await page.locator('.sd-auth-fields input[type=email]').fill(account.email);
    await page.locator('.fn-password input').fill('FixturePassword-123');
    await page.locator('.sd-auth-submit').click();
    await page.locator('.sd-auth-submit').waitFor({state:'hidden',timeout:12000});
-   await page.goto(href('profile'));await settle(page,'profile');steps.push(['mock-signed-in-profile',await layout(page,'mock-signed-in-profile')]);await audit('profile');
-   for(const view of ['bookings','rewards','settings']){await page.goto(href(view));await settle(page,view);steps.push(['mock-signed-in-'+view,await layout(page,view)])}
+   await routeTo('profile');await settle(page,'profile');
+   // One real document reload restores the fixture's HttpOnly cookie. Drain completed reads first;
+   // routine navigation is tested through the SPA, not by repeatedly destroying the browser document.
+   await drain();await page.reload();await settle(page,'profile');steps.push(['mock-signed-in-profile',await layout(page,'mock-signed-in-profile')]);await audit('profile');
+   for(const view of ['bookings','rewards','settings']){await routeTo(view);await settle(page,view);steps.push(['mock-signed-in-'+view,await layout(page,view)])}
    if(name==='fold-unfolded'){await page.setViewportSize({width:360,height:800});await layout(page,'folded-live-resize');await page.setViewportSize({width:720,height:900});await layout(page,'unfolded-live-resize')}
-   assert.deepEqual(errors,[],'uncaught browser errors');
-   reports.push({name,width,height,lang,fallback,passed:true,steps,accessibility});console.log('PASS',engine,name,steps.length+' screens');
+   await drain();assert.deepEqual(errors,[],'uncaught browser errors');
+   assert.equal(accessibility.flatMap(a=>a.violations).length,0,'accessibility rule findings');
+   reports.push({name,width,height,lang,fallback,passed:true,steps,accessibility,networkEvents});console.log('PASS',engine,name,steps.length+' screens');
  }catch(err){
    await page.screenshot({path:join(out,name+'.png'),fullPage:false}).catch(()=>{});
-   reports.push({name,width,height,lang,fallback,passed:false,steps,errors,accessibility,error:String(err)});console.error('FAIL',engine,name,String(err));
+   reports.push({name,width,height,lang,fallback,passed:false,steps,errors,accessibility,networkEvents,error:String(err)});console.error('FAIL',engine,name,String(err));
  }finally{await context.close()}
 }
 try{
