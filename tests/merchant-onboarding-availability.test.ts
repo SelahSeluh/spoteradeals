@@ -43,8 +43,10 @@ test('Skip responds even before the React bundle is loaded',()=>{
  dom.window.eval(dom.window.document.querySelector('#spotera-prepaint')!.textContent!);
  dom.window.eval(dom.window.document.querySelector('#spotera-launch-picture')!.textContent!);
  const btn=dom.window.document.querySelector<HTMLButtonElement>('#spotera-early-skip')!;btn.click();
- assert.equal(dom.window.document.documentElement.hasAttribute('data-spotera-launch'),false);
- assert.equal(dom.window.sessionStorage.getItem('spotera_intro_seen'),'true');dom.window.close();
+ assert.equal(dom.window.document.documentElement.hasAttribute('data-spotera-launch'),true);
+ assert.equal(dom.window.document.documentElement.hasAttribute('data-spotera-skip'),true);
+ assert.equal(btn.disabled,true);assert.equal(btn.getAttribute('aria-busy'),'true');
+ assert.equal(dom.window.sessionStorage.getItem('spotera_intro_acknowledged_v2'),null);dom.window.close();
 });
 test('merchant applications are admin protected and mobile booking choices precede authentication',()=>{
  const api=readFileSync('api/status.ts','utf8'),page=readFileSync('src/pages/DealDetailPage.tsx','utf8');
