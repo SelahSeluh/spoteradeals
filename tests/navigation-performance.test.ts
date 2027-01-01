@@ -14,9 +14,9 @@ test('frequent customer routes are included in the initial app bundle, not lazy 
  assert.match(app,/inert=\{navigationPending\}/);
  assert.match(app,/const AdminDashboard = React\.lazy/);
 });
-test('startup has the requested 2.6-second intro only on fresh root launches, with no font render block',()=>{
+test('startup requires manual intro acknowledgement on fresh root launches, with no font render block',()=>{
  const entry=read('src/main.tsx');
- assert.match(entry,/gate\.minimumElapsed\(\)/);
+ assert.match(entry,/gate\.skip\(\)/);assert.doesNotMatch(entry,/minimumElapsed|introTimer/);
  assert.match(entry,/isLaunchLocation\(location\)/);
  assert.match(entry,/fonts\.media = 'print'/);
  assert.match(entry,/fonts\.onload/);
