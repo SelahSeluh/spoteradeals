@@ -1,20 +1,65 @@
 import {by,eq,append} from './postgresCommerce.js';
 import Stripe from 'stripe';
 import {CommerceError,confirmPaidBooking,transact} from './commerce.js';
+import type {StoredBooking} from './commerce.js';
+
+export function dueForReview(b:StoredBooking,now=Date.now()){
+ return b.status==='pending_payment' && b.paymentStatus==='unpaid' &&
+   Boolean(b.checkoutSessionId) && Date.parse(b.createdAt)+31*60_000<=now;
+}
+
+// Never free paid or processing capacity based on elapsed time alone. Provider
+// reads stay outside the serializable transaction and each write rechecks ownership.
+export async function reconcileCheckouts(bookings:StoredBooking[],client:Stripe,persist:typeof transact=transact){
+ const due=bookings.filter(b=>dueForReview(b));
+ // Rotate bounded batches so a processing session cannot starve older holds.
+ const offset=due.length>4?(Math.floor(Date.now()/60000)*4)%due.length:0;
+ const pending=due.slice(offset,offset+4);
+ if(offset&&pending.length<4)pending.push(...due.slice(0,4-pending.length));
+ const results=await Promise.allSettled(pending.map(async b=>{
+   return reviewSession(b,await client.checkout.sessions.retrieve(b.checkoutSessionId!),client,persist);
+ }));
+ if(results.some(r=>r.status==='rejected'))console.warn('Checkout review incomplete. Unverified reservations retained.');
+ return results.some(r=>r.status==='fulfilled'&&r.value);
+}
+
+export async function reviewSession(b:StoredBooking,session:Stripe.Checkout.Session,client:Stripe,persist:typeof transact=transact){
+   const id=b.checkoutSessionId;
+   if(!id)return;
+   if(session.id!==id||session.client_reference_id!==b.id||session.metadata?.bookingId!==b.id||
+      session.mode!=='payment'||session.livemode!==(process.env.VERCEL_ENV==='production')||
+      session.amount_total!==b.amountMinor||session.currency!=='aed')return;
+   if(session.payment_status==='paid')return settleCheckout(session,persist,client);
+   if(session.status!=='expired'||session.payment_status!=='unpaid')return;
+   return persist(state=>{
+     const current=state.bookings.find(row=>row.id===b.id&&row.checkoutSessionId===id);
+     if(!current||!dueForReview(current))return;
+     current.status='cancelled';
+     current.paymentStatus='expired';
+     return current;
+   },{bookings:by(eq('id',b.id))});
+}
 
 export const STRIPE_ACCOUNT='acct_1TOui83YTRMQpiD2';
 export const CHECKOUT_ORIGIN='https://www.spoteradeals.com';
 export function paymentsConfigured(){
+ // Only sandbox sessions can be created in this release.
+ return process.env.VERCEL_ENV!=='production' && settlementConfigured();
+}
+export function settlementConfigured(){
  const key=process.env.STRIPE_RESTRICTED_KEY||'';
- const live=/^[rs]k_live_.+/.test(key);
  const test=/^[rs]k_test_.+/.test(key);
- const environment=process.env.VERCEL_ENV;
- return (environment==='production'?live:test) &&
+ // Existing sessions still need signed webhooks, refunds and dispute handling.
+ return (process.env.VERCEL_ENV==='production'?/^[rs]k_live_.+/.test(key):test) &&
    /^whsec_.+/.test(process.env.STRIPE_WEBHOOK_SECRET||'') &&
    process.env.STRIPE_PAYMENTS_ENABLED==='true';
 }
 export function stripeClient(){
  if(!paymentsConfigured())throw new CommerceError(503,'Online payments are not enabled yet. No booking or ticket has been confirmed.');
+ return settlementClient();
+}
+export function settlementClient(){
+ if(!settlementConfigured())throw new CommerceError(503,'Payment verification is unavailable.');
  return new Stripe(process.env.STRIPE_RESTRICTED_KEY!,{maxNetworkRetries:2,timeout:15000});
 }
 export function checkoutOrigin(host:string|undefined){
@@ -23,6 +68,7 @@ export function checkoutOrigin(host:string|undefined){
  return `https://${host}`;
 }
 export async function startCheckout(booking:any,origin=CHECKOUT_ORIGIN,stripe:Stripe=stripeClient()){
+ if(process.env.VERCEL_ENV==='production')throw new CommerceError(503,'Production checkout is disabled.');
  if(checkoutOrigin(new URL(origin).host)!==origin)throw new CommerceError(503,'Invalid checkout return address.');
  // Verify the server credential belongs to the account explicitly selected by the owner.
  const account=await stripe.accounts.retrieve(null);
@@ -41,13 +87,13 @@ export async function startCheckout(booking:any,origin=CHECKOUT_ORIGIN,stripe:St
 export async function settleCheckout(session:Stripe.Checkout.Session,persist:typeof transact=transact,client?:Stripe){
  if(session.payment_status!=='paid')return null;
  if(session.mode!=='payment'||!session.metadata?.bookingId||session.client_reference_id!==session.metadata.bookingId)throw new CommerceError(409,'Invalid payment reference.');
- if(!paymentsConfigured()||session.livemode!==(process.env.VERCEL_ENV==='production')||
+ if(!settlementConfigured()||session.livemode!==(process.env.VERCEL_ENV==='production')||
     session.status!=='complete'||!session.id||!Number.isSafeInteger(session.amount_total)||
     !session.amount_total||session.amount_total<200||session.currency!=='aed')
    throw new CommerceError(409,'Invalid payment environment or incomplete checkout.');
  const intent=typeof session.payment_intent==='string'?session.payment_intent:session.payment_intent?.id;
  if(!intent?.startsWith('pi_'))throw new CommerceError(409,'Missing payment intent.');
- const captured=await (client??stripeClient()).paymentIntents.retrieve(intent);
+ const captured=await (client??settlementClient()).paymentIntents.retrieve(intent);
  if(captured.id!==intent||captured.status!=='succeeded'||captured.livemode!==session.livemode||
     captured.currency!==session.currency||captured.amount_received!==session.amount_total)
    throw new CommerceError(409,'Payment capture not verified.');

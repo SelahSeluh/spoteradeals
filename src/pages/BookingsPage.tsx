@@ -14,7 +14,7 @@ import {GuestAccountPanel} from '../components/GuestAccountPanel';
 
 export const BookingsPage: React.FC = () => {
   const designTextForPasses=useDesignText();
-  const { bookings, deals, cancelBooking, setActiveView, setSelectedBookingId, isLoggedIn, t, user, language } = useApp();
+  const { bookings, deals, checkPayment, cancelBooking, setActiveView, setSelectedBookingId, isLoggedIn, t, user, language } = useApp();
   const { showToast } = useToast();
   const [activeTab, setActiveTab] = useState<'upcoming' | 'completed' | 'cancelled'>('upcoming');
 
@@ -49,6 +49,14 @@ export const BookingsPage: React.FC = () => {
     }
   };
 
+  const [checking,setChecking]=useState(false);
+  async function review(session:string){
+    setChecking(true);
+    try{
+      if(!await checkPayment(session))showToast(customerText('Payment not yet confirmed.',language),'info');
+    }catch{showToast(customerText('Unable to verify payment. Try again later.',language),'error')}
+    finally{setChecking(false)}
+  }
   const handleViewQr = (bookingId: string) => {
     setSelectedBookingId(bookingId);
     setActiveView('booking-confirm');
@@ -133,11 +141,14 @@ export const BookingsPage: React.FC = () => {
                   <div className="h-px bg-[#F0F5FB]" />
 
                   {/* Bottom: Ref & Actions */}
-                  <div className="flex items-center justify-between pt-0.5">
+                  <div className="flex flex-wrap gap-2 items-center justify-between pt-0.5">
                     <span className="text-xs font-mono font-semibold text-[#5F6B82]"><LocaleText value={"Ref:"}/>{(booking.bookingCode || booking.id).slice(-8).toUpperCase()}
                     </span>
 
                     <div className="flex items-center gap-2">
+                      {booking.status==='pending_payment'&&booking.checkoutSessionId?
+                        <button type="button" disabled={checking} className="min-h-11 px-3 rounded-full bg-[#EBF2FF] text-[#1A4FBF] text-xs font-bold"
+                          onClick={()=>review(booking.checkoutSessionId!)}><LocaleText value="Check payment"/></button>:
                       <button
                         onClick={() => handleViewQr(booking.id)}
                         disabled={!hasPaidPass(booking)}
@@ -145,7 +156,7 @@ export const BookingsPage: React.FC = () => {
                       >
                         <QrCode className="w-3.5 h-3.5" />
                         <span>{booking.status==='pending_payment'?customerText('Payment required',language):t('viewVoucher') || 'View QR'}</span>
-                      </button>
+                      </button>}
 
                       {activeTab === 'upcoming' && cancellationAllowed(booking) && (
                         <button

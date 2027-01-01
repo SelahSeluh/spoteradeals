@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {paymentsConfigured,settleCheckout} from '../src/server/payments';
+import {paymentsConfigured,settleCheckout,settlementConfigured,startCheckout,stripeClient} from '../src/server/payments';
 import {emptyCommerce,reserve,payWithPoints,cancel,redeem,confirmPaidBooking} from '../src/server/commerce';
 
 const now=Date.parse('2030-01-01T08:00:00Z');
@@ -48,10 +48,14 @@ test('mode isolation and full capture before fulfillment',async t=>{
  t.after(()=>{process.env=saved});
  assert.equal(paymentsConfigured(),false);
  process.env.STRIPE_RESTRICTED_KEY='rk_live_fixture';
- assert.equal(paymentsConfigured(),true);
+ assert.equal(paymentsConfigured(),false,'This build must never activate production payments, even with a live key.');
+ assert.equal(settlementConfigured(),true);
+ assert.throws(()=>stripeClient(),/not enabled/);
+ await assert.rejects(startCheckout({},undefined,{} as any),/Production checkout is disabled/);
  process.env.VERCEL_ENV='preview';
  assert.equal(paymentsConfigured(),false);
  process.env.STRIPE_RESTRICTED_KEY='rk_test_fixture';
+ assert.equal(paymentsConfigured(),true);
  const session={id:'cs_test_a',metadata:{bookingId:'a'},client_reference_id:'a',mode:'payment',payment_status:'paid',status:'complete',livemode:false,currency:'aed',amount_total:5000,payment_intent:'pi_a'};
  const intent={id:'pi_a',status:'succeeded',livemode:false,currency:'aed',amount_received:5000};
  let writes=0;

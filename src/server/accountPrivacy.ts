@@ -14,7 +14,7 @@ export function eraseAccount(state:Commerce,account:Account,now=Date.now()){
  const today=new Date(now+4*3600000).toISOString().slice(0,10);
  if((own.refundPoints||0)>0||state.bookings.some(b=>b.userId===own.id&&(b.status==='pending_payment'||b.status==='confirmed'&&b.date>=today)))throw new CommerceError(409,'Resolve active bookings or remaining wallet credit with support before deleting your account.');
  // Retain pseudonymous financial/audit records, not contact details or login credentials.
- own.disabled=true;own.email='deleted-'+randomUUID()+'@example.invalid';own.name='Deleted account';own.hash='';delete own.phone;delete own.familyProfile;
+ own.disabled=true;own.email='deleted-'+randomUUID()+'@example.invalid';own.name='Deleted account';own.hash='';delete own.socialId;delete own.vipCheckoutId;delete own.vipUntil;delete own.phone;delete own.familyProfile;
  for(const b of state.bookings.filter(b=>b.userId===own.id)){b.userName='Deleted account';b.userEmail='';b.userPhone='';b.bookingCode='';b.qrCodeData=''}
  const ids=new Set((state.familyRequests||[]).filter(r=>r.ownerId===own.id).map(r=>r.id));
  state.familyRequests=(state.familyRequests||[]).filter(r=>!ids.has(r.id));state.familyQuotes=(state.familyQuotes||[]).filter(q=>!ids.has(q.requestId));

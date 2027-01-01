@@ -8,10 +8,10 @@ import {bookingTimeSlots,validBookingSchedule} from '../utils/bookingSchedule.js
 import {isOfferAvailable} from '../utils/offerAvailability.js';
 import type {Booking,FamilyProfile} from '../types.js';
 export type StoredBooking=Booking & {businessId?:string;amountMinor:number;currency:string;refundPolicyVersion:string;refundPolicyAcceptedAt:string;checkoutSessionId?:string};
-export type Account={id:string;email:string;name:string;role:'CUSTOMER'|'PARTNER';businessId?:string;hash:string;phone?:string;disabled?:boolean;refundPoints?:number;walletReviewRequired?:boolean;familyProfile?:FamilyProfile};
+export type Account={id:string;socialId?:string;vipCheckoutId?:string;vipUntil?:number;email:string;name:string;role:'CUSTOMER'|'PARTNER';businessId?:string;hash:string;phone?:string;disabled?:boolean;refundPoints?:number;walletReviewRequired?:boolean;familyProfile?:FamilyProfile};
 export type Commerce={verifiedRatings?:import("./verifiedRatings.js").VerifiedRating[];merchantApplications?:import("./merchantApplications.js").MerchantApplication[];partnerTickets?:import("./partnerSupport.js").PartnerTicket[];users:Account[];bookings:any[];auditLogs:any[];pointsLedger?:any[];familyRequests?:FamilyRequest[];familyQuotes?:FamilyQuote[];paymentReversals?:{intent:string;kind:string;eventId:string;at:string}[]};
 export const emptyCommerce=():Commerce=>({users:[],bookings:[],auditLogs:[]});
-export function publicAccount(account:Account,includeFamily=false){const {hash,familyProfile,...safe}=account;return {...safe,...(includeFamily?{familyProfile:familyProfile||null}:{}),membership:'Free'}}
+export function publicAccount(account:Account,includeFamily=false){const {hash,familyProfile,socialId,vipCheckoutId,vipUntil,...safe}=account;return {...safe,...(includeFamily?{familyProfile:familyProfile||null}:{}),membership:process.env.VERCEL_ENV==='preview'&&vipUntil&&vipUntil>Date.now()?'VIP Family Pass':'Free'}}
 // Preview and production can share a Blob store. Never write test bookings into live records.
 export function commercePath(){
  return process.env.VERCEL_ENV==='production'?'operations/state.json':'sandbox/operations/state.json';
@@ -34,7 +34,7 @@ export async function prepareDatabaseMigration(){
  const {migrationFrozen,...snapshot}=frozen.data;
  return importBlobSnapshot(snapshot);
 }
-export function accountCookie(account:Account,now=Date.now()){if(!process.env.ADMIN_SESSION_SECRET||!account.hash)throw new Error('SESSION_NOT_CONFIGURED');const payload=Buffer.from(JSON.stringify({id:account.id,exp:now+28800000})).toString('base64url');return `${payload}.${createHmac('sha256',`${process.env.ADMIN_SESSION_SECRET}:${account.hash}`).update(payload).digest('base64url')}`}
+export function accountCookie(account:Account,now=Date.now()){if(!process.env.ADMIN_SESSION_SECRET||!account.hash)throw new Error('SESSION_NOT_CONFIGURED');const payload=Buffer.from(JSON.stringify({id:account.id,exp:now+28800000})).toString('base64url');return `${payload}.${createHmac('sha256',`${commercePath()}:${process.env.ADMIN_SESSION_SECRET}:${account.hash}`).update(payload).digest('base64url')}`}
 export function verifyAccountCookie(token:string,users:Account[],now=Date.now()){try{if(!process.env.ADMIN_SESSION_SECRET||token.length>2048)return null;const [payload,sig,...extra]=token.split('.');if(extra.length||!sig)return null;const data=JSON.parse(Buffer.from(payload,'base64url').toString());const account=users.find(u=>u.id===data.id&&!u.disabled);if(!account||typeof data.exp!=='number'||!Number.isFinite(data.exp)||data.exp<=now||data.exp>now+28800000)return null;const expected=accountCookie(account,data.exp-28800000).split('.')[1];const a=Buffer.from(sig),b=Buffer.from(expected);return a.length===b.length&&timingSafeEqual(a,b)?account:null}catch{return null}}
 export function visibleBookings(state:Commerce,actor:{id:string;role:string;businessId?:string},now=Date.now()){return state.bookings.filter(b=>actor.role==='ADMIN'||actor.role==='PARTNER'&&!!actor.businessId&&b.businessId===actor.businessId||actor.role==='CUSTOMER'&&b.userId===actor.id).map(b=>{const noShow=b.status==='confirmed'&&['paid','paid_points'].includes(b.paymentStatus)&&b.date<new Date(now+4*3600000).toISOString().slice(0,10);return {...b,status:noShow?'no_show':b.status==='confirmed'&&!['paid','paid_points'].includes(b.paymentStatus)?'pending_payment':b.status,...(noShow||!['paid','paid_points'].includes(b.paymentStatus)||b.status!=='confirmed'?{bookingCode:'',qrCodeData:''}:{})}})}
 // A checkout that never reached session binding cannot be paid through our UI.
@@ -72,6 +72,12 @@ export function reserve(state:Commerce,actor:Account,deal:any,input:any,now=Date
    b.status='cancelled';b.paymentStatus='expired';
  }
  if(remaining!==null&&(deal.priceMode==='guest'?guests:1)>remaining)throw new CommerceError(409,'Not enough availability for this date and time. Choose another slot or quantity.');
+ // Run after stale setup cleanup and within the same serializable slot read.
+ // A retried checkout must not reserve twice, even if inventory is plentiful.
+ if(state.bookings.some(b=>b.userId===actor.id && b.dealId===deal.id && b.date===input.date &&
+    b.timeSlot===input.timeSlot && b.childrenCount===guests &&
+    ['pending_payment','confirmed','redeemed','completed'].includes(b.status)))
+   throw new CommerceError(409,'You already have a matching reservation. Check your bookings before trying again.');
  const id=randomUUID();
  const amountMinor=Math.round(deal.discountPrice*(deal.priceMode==='guest'?guests:1)*100);
  if(!Number.isSafeInteger(amountMinor)||amountMinor<200||amountMinor>10000000)throw new CommerceError(409,'This offer is not available for online payment.');

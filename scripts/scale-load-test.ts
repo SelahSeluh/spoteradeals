@@ -19,7 +19,7 @@ if(!['127.0.0.1','localhost','[::1]'].includes(url.hostname)||url.pathname!=='/s
 url.searchParams.set('sslmode','disable'); // loopback disposable database only
 const owner=new Pool({connectionString:url.toString(),max:2});
 const role='spotera_load_app';
-const testPassword='local-synthetic-only';
+const testPassword=crypto.randomUUID();
 const appUrl=new URL(url);appUrl.username=role;appUrl.password=testPassword;
 process.env.SPOTERA_DATABASE_URL=appUrl.toString();
 process.env.SPOTERA_COMMERCE_BACKEND='postgres';
@@ -66,9 +66,12 @@ async function main(){
  server.listen(0,'127.0.0.1');await once(server,'listening');
  const address=server.address();assert.ok(address&&typeof address!=='string');
  const base='http://127.0.0.1:'+address.port;
+ const stages=process.env.SPOTERA_PROGRESSIVE==='1'?[...new Set([5,25,50,100,200,concurrency].filter(n=>n<=concurrency))]:[concurrency];
+ for(const parallel of stages){
+ const samples=parallel===concurrency?requests:Math.min(requests,Math.max(250,parallel*20));
  const latencies:number[]=[];let errors=0;const examples:string[]=[];
  const start=performance.now();
- await wave(requests,concurrency,async i=>{
+ await wave(samples,parallel,async i=>{
    const a=fixture(i+1),path=i%2===0?'/api/auth/me':'/api/bookings';
    const before=performance.now();
    try{
@@ -80,8 +83,9 @@ async function main(){
    finally{latencies.push(performance.now()-before);}
  });
  const secs=(performance.now()-start)/1000;latencies.sort((a,b)=>a-b);
- console.log('HTTP_LOAD '+JSON.stringify({users,bookings:users*2,requests,concurrency,errors,seconds:+secs.toFixed(2),requestsPerSecond:+(requests/secs).toFixed(1),p50Ms:+percentile(latencies,.5).toFixed(1),p95Ms:+percentile(latencies,.95).toFixed(1),p99Ms:+percentile(latencies,.99).toFixed(1),examples}));
+ console.log('HTTP_LOAD '+JSON.stringify({users,bookings:users*2,requests:samples,concurrency:parallel,peakProcessMiB:+(process.resourceUsage().maxRSS/1024).toFixed(1),errors,seconds:+secs.toFixed(2),requestsPerSecond:+(samples/secs).toFixed(1),p50Ms:+percentile(latencies,.5).toFixed(1),p95Ms:+percentile(latencies,.95).toFixed(1),p99Ms:+percentile(latencies,.99).toFixed(1),examples}));
  assert.equal(errors,0);
+ }
  // Shared rate-limit: exactly five failures over 100 simultaneous requests.
  const quotaNow=Date.now();
  const quota=await Promise.all(Array.from({length:100},()=>reserveLoginAttempt('load-test-key',quotaNow,5)));
@@ -118,10 +122,58 @@ async function main(){
  assert.equal(bookingResult.bookings.length,Math.min(100,users*2+10));
  assert.equal(bookingResult.stats.totalBookings,users*2+10);
  assert.equal((await bookingReport('unrelated-merchant','','all',0)).stats.totalBookings,0);
+ // Prove merchant isolation and UAE day boundaries against non-zero synthetic card totals.
+ const salesFixtures=[['2030-01-30T19:59:00Z',20],['2030-01-23T19:59:00Z',10],['2030-01-30T20:00:00Z',50]];
+ for(const [stamp,amount] of salesFixtures){
+   const id='sale-'+amount;
+   await owner.query("insert into spotera.bookings(environment,id,data) values ('production',$1,$2)",[id,JSON.stringify({id,businessId:'reports',status:'confirmed',paymentStatus:'paid',paidAt:stamp,totalPrice:amount})]);
+ }
+ for(const [from,expected,days] of [['2030-01-24',20,7],['2030-01-01',30,30],['2030-01-31',50,1]] as const){
+   const result=await salesReport('reports',from,days===1?from:'2030-01-30','00:00','23:59');
+   assert.equal(result?.total,expected);assert.equal(result?.current.length,days);
+ }
+ assert.equal((await salesReport('other','2030-01-01','2030-01-31','00:00','23:59'))?.total,0);
+ assert.equal(await salesReport('reports','2030-02-30','2030-03-01','00:00','23:59'),null);
+ console.log('SALES 7-day, 30-day, custom range, UAE midnight, invalid date and merchant isolation passed');
  const sec=await securityReport();assert.equal(sec.businessAccess,true);assert.equal(sec.unpaidPasses,true);
  assert.equal((await salesReport(null,'2029-12-01','2030-01-02','00:00','23:59'))?.total,0);
  assert.ok((await auditPage(null,null,null,'owner@example.invalid',200)).length<=200);
  console.log('REPORTS '+JSON.stringify({accountsPerPage:accountResult.accounts.length,bookingsPerPage:bookingResult.bookings.length,totalBookings:bookingResult.stats.totalBookings,merchantIsolation:true,security:sec}));
+ // Customer authentication must work independently of the owner and CMS credentials.
+ delete process.env.ADMIN_PASSWORD_HASH;
+ const post=(path:string,data:object,cookie='',origin=base.replace('http:','https:'))=>fetch(base+path,{
+   method:'POST',headers:{'content-type':'application/json',cookie,origin},body:JSON.stringify(data)
+ });
+ const data={email:'new@example.invalid',name:'Test Customer',password:crypto.randomUUID()};
+ assert.equal((await post('/api/auth/register',data,'','https://untrusted.invalid')).status,403);
+ const registered=await post('/api/auth/register',{...data,role:'ADMIN'});
+ assert.equal(registered.status,200);
+ const registration=await registered.json();
+ assert.equal(registration.user.role,'CUSTOMER');assert.equal(registration.user.hash,undefined);
+ assert.equal((await post('/api/auth/register',data)).status,409);
+ assert.equal((await post('/api/auth/login',{...data,password:'wrong'})).status,401);
+ const login=await post('/api/auth/login',data);assert.equal(login.status,200);
+ const header=login.headers.getSetCookie()[0];
+ assert.match(header,/HttpOnly; Secure; SameSite=Strict/);
+ const cookie=header.split(';')[0];
+ const me=async(value:string)=>(await fetch(base+'/api/auth/me',{headers:{cookie:value}})).json();
+ assert.equal((await me(cookie)).user.id,registration.user.id);
+ assert.equal((await me(cookie+'x')).authenticated,false);
+ const health=await (await fetch(base+'/api/health')).json();
+ assert.equal(health.databaseReady,true);assert.equal(health.accountsConfigured,true);
+ assert.equal(health.paymentsConfigured,false);
+ assert.equal((await post('/api/payments/verify',{sessionId:'cs_test_fixture12345'})).status,401);
+ assert.equal((await post('/api/payments/verify',{sessionId:'cs_test_fixture12345'},cookie)).status,404);
+ assert.equal((await post('/api/bookings',{expectedAmountMinor:5000},cookie)).status,503);
+ assert.equal((await post('/api/bookings',{expectedAmountMinor:5000,usePoints:true},cookie)).status,503);
+ assert.equal((await post('/api/bookings/cancel',{id:'load-book-1'},cookie)).status,403);
+ assert.equal((await post('/api/vouchers/redeem',{code:'synthetic'},cookie)).status,403);
+ assert.equal((await post('/api/vip/test',{start:true},cookie)).status,403);
+ console.log('ACCESS database ready, unauthorized checkout, payment off, cross-account cancellation, redemption and VIP blocked');
+ const logout=await post('/api/auth/logout',{},cookie);
+ assert.match(logout.headers.getSetCookie().join(' '),/spotera_account=;.*Max-Age=0/);
+ assert.equal((await me('')).authenticated,false);
+ console.log('AUTH registration, duplicate, role isolation, origin, login, cookie, tampering and logout passed');
  console.log('PASS: isolated HTTP, PostgreSQL, rate limits, booking capacity, redemption and refunds');
 }
 main().catch(e=>{console.error(e);process.exitCode=1}).finally(async()=>{server.closeAllConnections();server.close();await dbPool().end().catch(()=>{});await owner.end()});

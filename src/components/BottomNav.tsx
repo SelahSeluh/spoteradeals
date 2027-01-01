@@ -106,7 +106,7 @@ export const BottomNav: React.FC = () => {
 
               <span
                 className={`text-[9px] min-[375px]:text-[10px] mt-1 font-bold tracking-tight text-center leading-tight transition-colors ${
-                  active ? 'text-[#ff7900]' : 'text-slate-500 group-hover:text-slate-700'
+                  active ? 'text-[#ab4900]' : 'text-slate-500 group-hover:text-slate-700'
                 }`}
               >
                 {tab.label}

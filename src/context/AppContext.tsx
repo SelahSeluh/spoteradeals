@@ -1,3 +1,4 @@
+import {readAuthStatus} from '../services/authStatus';
 import {needsBookingRefresh,bookingRefreshDelay} from '../utils/bookingRefreshPolicy';
 import {readLocationPreference,storeLocationPreference,validatePreference,type LocationPreference} from '../lib/locationPreference';
 import {readWallet,type WalletSnapshot} from '../lib/walletLedger';
@@ -267,7 +268,7 @@ interface AppContextType {
   sessionToken: string | null;
   adminLoginWithCreds: (email: string, pass: string) => Promise<{ success: boolean; message: string }>;
   setupAdminAccount: (email: string, pass: string) => void;
-  changeAdminPassword: (newPass: string) => Promise<boolean>;
+  changeAdminPassword: (newPass: string, currentPassword: string) => Promise<boolean>;
   adminLogout: () => void;
 
   isPartnerAuthenticated: boolean;
@@ -297,6 +298,7 @@ interface AppContextType {
     totalPrice: number,
     pointsOnly?: boolean
   ) => Promise<Booking>;
+  checkPayment: (sessionId:string)=>Promise<boolean>;
   cancelBooking: (bookingId: string) => Promise<boolean>;
   updateBookingStatus: (bookingId: string, status: Booking['status']) => void;
   toggleFavoriteDeal: (dealId: string) => void;
@@ -411,43 +413,16 @@ interface AppContextType {
 const AppContext = createContext<AppContextType | undefined>(undefined);
 
 export const AppProvider: React.FC<{ children: React.ReactNode; initialCatalog?:{deals:Deal[];businesses:Business[]} }> = ({ children,initialCatalog }) => {
-  // Helper to reliably check if a user stored in local storage is a genuinely authenticated user
-  const getStoredAuthUser = (): User | null => {
-    const saved = safeStorage.getItem('spotera_user');
-    if (!saved) return null;
-    try {
-      const parsed = JSON.parse(saved);
-      if (
-        parsed &&
-        parsed.email &&
-        !parsed.email.includes('guest') &&
-        Boolean(safeStorage.getItem('spotera_session_token'))
-      ) {
-        // Sanitize any legacy Google User label
-        const rawName = (parsed.name || '').trim();
-        if (!rawName || ['google user', 'google', 'g', 'guest user'].includes(rawName.toLowerCase())) {
-          const handle = parsed.email.split('@')[0].replace(/[._-]/g, ' ');
-          parsed.name = handle ? handle.charAt(0).toUpperCase() + handle.slice(1) : 'Spotera Member';
-        }
-        return parsed;
-      }
-    } catch (_) {}
-    return null;
-  };
-
-  const [initialAuthUser] = useState(getStoredAuthUser);
+  // Shared devices must not restore account data or pass codes from a previous session.
+  useEffect(()=>{
+    for(const key of ['spotera_user','spotera_bookings','spotera_coupons','spotera_admin_pass','spotera_partner_pass'])safeStorage.removeItem(key);
+  },[]);
   const [sessionRestore,setSessionRestore]=useState<'checking'|'ready'|'unavailable'>('checking');
   const sessionRestored=useRef(false);
   const authEpoch=useRef(0);
   const logoutPending=useRef(false);
 
-  const [user, setUser] = useState<User>(() => {
-    if (initialAuthUser) {
-      return {...initialAuthUser, role:'customer'};
-    }
-    safeStorage.removeItem('spotera_user');
-    return defaultGuestUser;
-  });
+  const [user, setUser] = useState<User>(defaultGuestUser);
 
   const [isLoggedIn, setIsLoggedIn] = useState<boolean>(() => {
     return false;
@@ -612,6 +587,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode; initialCatalog?:
       // ignore
     }
 
+    if (/^business-detail(?:[/?]|$)/i.test(rawHash||rawPath)||queryView==='business-detail') return 'business-detail';
     // Direct deal link support: ?deal=..., #deal/..., #/deal/..., /deal/...
     if (queryDeal || rawHash.toLowerCase().startsWith('deal/') || rawHash.toLowerCase().startsWith('deal-detail') || rawPath.startsWith('deal/') || rawPath.startsWith('deals/')) {
       return 'deal-detail';
@@ -670,7 +646,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode; initialCatalog?:
     if (locationView === 'admin') return 'admin';
     // The launch route opens sign-in unless a server session is restored.
     const explicit=!isLaunchLocation(window.location);
-    return launchDestination(locationView,initialAuthUser?.role,explicit,safeSessionStorage.getItem('paper_guest_entered')==='true',new URLSearchParams(window.location.search).has('reset_token'));
+    return launchDestination(locationView,undefined,explicit,safeSessionStorage.getItem('paper_guest_entered')==='true',new URLSearchParams(window.location.search).has('reset_token'));
   });
 
   const [sessionToken, setSessionToken] = useState<string | null>(() => {
@@ -680,7 +656,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode; initialCatalog?:
   const [authModalReason, setAuthModalReason] = useState<string>('');
   const pendingAuthCallbackRef = useRef<(() => void) | null>(null);
 
-  const isGuest = !isLoggedIn || !user.email || user.email.includes('guest');
+  const isGuest = !isLoggedIn || !user.email;
 
   const [isAdminAuthenticated, setIsAdminAuthenticated] = useState<boolean>(() => {
     return false;
@@ -695,7 +671,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode; initialCatalog?:
   });
 
   const [hasAdminPasswordSet, setHasAdminPasswordSet] = useState<boolean>(() => {
-    return !!safeStorage.getItem('spotera_admin_pass') || safeStorage.getItem('spotera_admin_configured') === 'true';
+    return safeStorage.getItem('spotera_admin_configured') === 'true';
   });
 
   // Verify the actual HttpOnly session before a destination can become visible.
@@ -714,7 +690,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode; initialCatalog?:
       if(cancelled||epoch!==authEpoch.current)return;
       const initial=!sessionRestored.current;
       if(result.kind==='unavailable'){
-        if(initial){setIsLoggedIn(false);setUser(defaultGuestUser);setIsAdminAuthenticated(false);setIsPartnerAuthenticated(false);setSessionToken(null);setActiveViewState(isLaunchLocation(window.location)?'home':launchDestination(parseViewFromLocation(),undefined,true,true,new URLSearchParams(window.location.search).has('reset_token')));setSessionRestore('ready');}
+        if(initial){setIsLoggedIn(false);setUser(defaultGuestUser);setIsAdminAuthenticated(false);setIsPartnerAuthenticated(false);setSessionToken(null);setActiveViewState(isLaunchLocation(window.location)?'auth':launchDestination(parseViewFromLocation(),undefined,true,true,new URLSearchParams(window.location.search).has('reset_token')));setSessionRestore('ready');}
         return;
       }
       const requested=parseViewFromLocation();
@@ -747,7 +723,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode; initialCatalog?:
       setSessionRestore('ready');
     };
     // Administrator configuration is independent of login and never blocks the destination.
-    void fetch('/api/auth/status').then(res=>res.ok?res.json():null).then(data=>{
+    void readAuthStatus().then(data=>{
       if(!cancelled&&data?.adminConfigured){setHasAdminPasswordSet(true);safeStorage.setItem('spotera_admin_configured','true')}
     }).catch(()=>{});
     void checkServerAuth();
@@ -758,7 +734,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode; initialCatalog?:
   }, []);
 
   const requireUserAuth = (reason = 'Please sign in or create an account to proceed.', onAuthorized?: () => void): boolean => {
-    if (isLoggedIn && user && user.email && !user.email.includes('guest')) {
+    if (isLoggedIn && user && user.email) {
       onAuthorized?.();
       return true;
     }
@@ -776,7 +752,6 @@ export const AppProvider: React.FC<{ children: React.ReactNode; initialCatalog?:
     setUser(authUser);
     setIsAdminAuthenticated(authUser.role==='ADMIN');
     setIsPartnerAuthenticated(authUser.role==='PARTNER');
-    safeStorage.setItem('spotera_user', JSON.stringify({...authUser,familyProfile:undefined}));
     if (token) {
       setSessionToken(token);
       safeStorage.setItem('spotera_session_token', token);
@@ -832,6 +807,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode; initialCatalog?:
     safeStorage.removeItem('spotera_session_token');
     safeStorage.removeItem('spotera_user');
     safeStorage.removeItem('spotera_has_entered');
+    safeStorage.removeItem('spotera_admin_auth');
+    safeStorage.removeItem('spotera_partner_auth');
+    pendingAuthCallbackRef.current=null;
     safeSessionStorage.removeItem('spotera_welcome_modal_seen');
     safeSessionStorage.removeItem('spotera_auth_chosen');
     safeSessionStorage.removeItem('paper_guest_entered');
@@ -875,42 +853,35 @@ export const AppProvider: React.FC<{ children: React.ReactNode; initialCatalog?:
     return { success: false, message: 'Admin sign-in is unavailable until the server is configured.' };
   };
 
-  const changeAdminPassword = async (newPassword: string) => {
-    try{const response=await fetch('/api/auth/change-password',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({newPassword})});return response.ok && (await response.json()).success===true;}catch{return false;}
+  const changeAdminPassword = async (newPassword: string, currentPassword: string) => {
+    try{const response=await fetch('/api/auth/change-password',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({newPassword,currentPassword})});return response.ok && (await response.json()).success===true;}catch{return false;}
   };
 
-  const adminLogout = () => {
-    authEpoch.current++;logoutPending.current=true;
-    void authService.logout(sessionToken||'cookie-session').finally(()=>{logoutPending.current=false});
-    setIsAdminAuthenticated(false);
-    safeStorage.removeItem('spotera_admin_auth');
-    safeStorage.removeItem('spotera_session_token');
-    setSessionToken(null);
-  };
+  const adminLogout = logout;
 
   const [partnerEmail, setPartnerEmail] = useState<string>(() => {
     return safeStorage.getItem('spotera_partner_email') || '';
   });
 
   const [hasPartnerPasswordSet, setHasPartnerPasswordSet] = useState<boolean>(() => {
-    return !!safeStorage.getItem('spotera_partner_pass');
+    return false;
   });
 
   const setupPartnerAccount = () => {window.alert('Business accounts are created by the administrator in Business accounts & live bookings.');};
   const partnerLoginWithCreds = () => ({success:false,message:'Use the regular email sign-in screen with your administrator-provided business account.'});
   const changePartnerPassword = () => {setActiveView('partners');};
-  const partnerLogout = () => {
-    authEpoch.current++;logoutPending.current=true;
-    void authService.logout(sessionToken||'cookie-session').finally(()=>{logoutPending.current=false});
-    setIsPartnerAuthenticated(false);setIsLoggedIn(false);setUser(defaultGuestUser);
-    safeStorage.removeItem('spotera_partner_auth');
-    safeStorage.removeItem('spotera_session_token');
-    setSessionToken(null);
-  };
+  const partnerLogout = logout;
 
   const [selectedDealId, setSelectedDealIdState] = useState<string | null>(() => parseDealIdFromLocation());
   const [selectedBookingId, setSelectedBookingId] = useState<string | null>(null);
-  const [selectedBusinessId, setSelectedBusinessId] = useState<string | null>(null);
+  function businessFromLocation(){
+    if(typeof window==='undefined')return null;
+    const route=window.location.hash.slice(1)||window.location.pathname;
+    const match=route.match(/^\/?business-detail\/([^/?#]+)/i);
+    const params=new URLSearchParams(route.split('?')[1]||window.location.search);
+    try{return match?decodeURIComponent(match[1]):params.get('businessId')||params.get('id')}catch{return null}
+  }
+  const [selectedBusinessId, setSelectedBusinessId] = useState<string | null>(businessFromLocation);
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [savedLocation,setSavedLocation]=useState<LocationPreference|null>(readLocationPreference);
   const [selectedCity, setSelectedCity] = useState<City | 'All'>(()=>discoveryCity(typeof window==='undefined'?'/':window.location.pathname,safeSessionStorage.getItem('spotera_selected_city')||readLocationPreference()?.city||null));
@@ -987,10 +958,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode; initialCatalog?:
         setActiveViewState('auth');
         return;
       }
-      const publicLocation = ['home','explore','family','requests','deal-detail','about','faq','contact','privacy','terms','categories','search','partners','auth'].includes(matched) && Boolean(window.location.hash || window.location.pathname !== '/');
-      if (publicLocation || matched === 'admin' || safeStorage.getItem('spotera_session_token') || safeSessionStorage.getItem('paper_guest_entered') === 'true') {
-        setActiveViewState(matched);
-      }
+      // Match cold-load navigation. Page and API guards enforce private access.
+      setActiveViewState(matched);
+      if(matched==='business-detail')setSelectedBusinessId(businessFromLocation());
 
       // Extract deal ID if present
       const detectedDealId = parseDealIdFromLocation();
@@ -1010,24 +980,12 @@ export const AppProvider: React.FC<{ children: React.ReactNode; initialCatalog?:
   }, [isLoggedIn,user.role]);
 
   useEffect(() => {
-    safeStorage.setItem('spotera_user', JSON.stringify({...user,familyProfile:undefined}));
-  }, [user]);
-
-  useEffect(() => {
     safeStorage.setItem('spotera_businesses', JSON.stringify(businesses));
   }, [businesses]);
 
   useEffect(() => {
     safeStorage.setItem('spotera_deals', JSON.stringify(deals));
   }, [deals]);
-
-  useEffect(() => {
-    safeStorage.setItem('spotera_coupons', JSON.stringify(coupons));
-  }, [coupons]);
-
-  useEffect(() => {
-    safeStorage.setItem('spotera_bookings', JSON.stringify(bookings));
-  }, [bookings]);
 
   useEffect(() => {
     safeStorage.setItem('spotera_reviews', JSON.stringify(reviews));
@@ -1152,7 +1110,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode; initialCatalog?:
   const accountKeyRef=useRef(accountKey);accountKeyRef.current=accountKey;
   const refreshBookings = async () => { const requestedAccount=accountKey;try{
     const params=new URLSearchParams(window.location.search),sessionId=params.get('checkout_session_id');
-    if(sessionId&&isLoggedIn){try{const verified=await apiAction('/api/payments/verify',{sessionId});if(verified.paid){params.delete('checkout_session_id');window.history.replaceState(null,'',`${window.location.pathname}${params.size?'?'+params:''}#bookings`);setActiveView('bookings')}}catch{/* Keep pending until a verified Stripe event or reconciliation succeeds. */}}
+    if(sessionId&&isLoggedIn){try{const verified=await apiAction('/api/payments/verify',{sessionId});if(accountKeyRef.current!==requestedAccount)return;if(verified.paid||verified.expired){params.delete('checkout_session_id');window.history.replaceState(null,'',`${window.location.pathname}${params.size?'?'+params:''}#bookings`);setActiveView('bookings')}}catch{/* Keep pending until a verified Stripe event or reconciliation succeeds. */}}
     const data=await apiAction('/api/bookings');if(accountKeyRef.current!==requestedAccount)return;setBookings(data.bookings||[]);setUser(prev=>({...prev,refundPoints:data.refundPoints||0}));if(requestedAccount)setWalletSnapshot(readWallet(requestedAccount,data));
   }catch{if(accountKeyRef.current===requestedAccount){setBookings([]);if(requestedAccount)setWalletSnapshot({userId:requestedAccount,balance:0,entries:[],status:'unavailable'})}} };
   useEffect(()=>{setBookings([]);setCoupons([]);setWalletSnapshot(null)},[accountKey]);
@@ -1179,9 +1137,12 @@ export const AppProvider: React.FC<{ children: React.ReactNode; initialCatalog?:
     const usePoints=(user.refundPoints||0)>=amountMinor&&window.confirm(copy.points);
     if(pointsOnly&&!usePoints)throw new Error('Checkout cancelled. No payment was taken.');
     const data=await apiAction('/api/bookings',{dealId:deal.id,date,timeSlot,childrenCount,usePoints,expectedAmountMinor:amountMinor,refundPolicyVersion:REFUND_POLICY_VERSION});
+    if(accountKeyRef.current!==accountKey)throw new Error('Your session changed. Sign in again to check your bookings.');
     if(data.checkoutUrl){const url=new URL(data.checkoutUrl);if(url.origin!=='https://checkout.stripe.com')throw new Error('Invalid checkout address.');window.location.assign(url.href);return data.booking;}
     if(data.booking?.status!=='confirmed'||!['paid','paid_points'].includes(data.booking.paymentStatus))throw new Error('Payment has not been confirmed.');
-    setBookings(prev=>[data.booking,...prev.filter(b=>b.id!==data.booking.id)]);await refreshBookings();return data.booking;
+    setBookings(prev=>[data.booking,...prev.filter(b=>b.id!==data.booking.id)]);await refreshBookings();
+    if(accountKeyRef.current!==accountKey)throw new Error('Your session changed. Sign in again to check your bookings.');
+    return data.booking;
   };
   const claimCoupon = async (deal:Deal):Promise<Coupon> => {
     const date=new Date(Date.now()+4*3600000).toISOString().slice(0,10);
@@ -1582,14 +1543,15 @@ export const AppProvider: React.FC<{ children: React.ReactNode; initialCatalog?:
     const preference=validatePreference(value);setSavedLocation(preference);setUserLocation(preference);storeLocationPreference(preference);if(preference)setSelectedCity(preference.city);
   };
   const requestUserLocation = async (): Promise<boolean> => {
-    return new Promise((resolve) => {
-      if (!('geolocation' in navigator)) {
+    return new Promise<boolean>((resolve) => {
+      if (!navigator.geolocation) {
         resolve(false);
         return;
       }
       navigator.geolocation.getCurrentPosition(
         (pos) => {
           const loc = { lat: pos.coords.latitude, lng: pos.coords.longitude };
+          if(!Number.isFinite(loc.lat)||!Number.isFinite(loc.lng)||Math.abs(loc.lat)>90||Math.abs(loc.lng)>180){resolve(false);return}
           setUserLocation(loc);
 
           resolve(true);
@@ -1600,7 +1562,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode; initialCatalog?:
         },
         { enableHighAccuracy: false, timeout: 8000, maximumAge: 600000 }
       );
-    });
+    }).catch(()=>false);
   };
 
   const calculateDistanceKm = (targetLat: number, targetLng: number): number | null => {
@@ -1817,14 +1779,12 @@ export const AppProvider: React.FC<{ children: React.ReactNode; initialCatalog?:
     };
 
     setUser(updatedUser);
-    safeStorage.setItem('spotera_user', JSON.stringify(updatedUser));
     return { success: true, message: `Invitation & AED ${referralConfig.rewardAED} credit voucher sent to ${email}!` };
   };
 
   const updateFamilyProfile = (profile: FamilyProfile) => {
     const updatedUser = { ...user, familyProfile: profile };
     setUser(updatedUser);
-    safeStorage.setItem('spotera_user', JSON.stringify(updatedUser));
   };
 
   return (
@@ -1904,6 +1864,11 @@ export const AppProvider: React.FC<{ children: React.ReactNode; initialCatalog?:
         redeemCoupon,
         redeemCode,
         createBooking,
+        checkPayment:async(sessionId:string)=>{
+          const result=await apiAction('/api/payments/verify',{sessionId});
+          await refreshBookings();
+          return Boolean(result.paid||result.expired);
+        },
         cancelBooking,
         updateBookingStatus,
         selectedBookingId,

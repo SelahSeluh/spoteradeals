@@ -1,3 +1,5 @@
+import {LocaleText} from './components/LocaleText';
+const BusinessProfile=React.lazy(()=>import('./components/BusinessOperations').then(m=>({default:m.PublicBusinessProfile})));
 import {PublicMetadata} from './components/PublicMetadata';
 import {DesignReview} from './components/DesignReview';
 import {DiscoveryHelpPage as FaqPage,DiscoveryContactPage as ContactPage} from './pages/DiscoveryHelpPage';
@@ -9,10 +11,10 @@ import { OpeningAnimation } from './components/OpeningAnimation';
 import { Navbar } from './components/Navbar';
 import { ExpeditionSkyline } from './components/ExpeditionScenery';
 import { Footer } from './components/Footer';
-import { LinkShareModal } from './components/LinkShareModal';
+const LinkShareModal=React.lazy(()=>import('./components/LinkShareModal').then(m=>({default:m.LinkShareModal})));
 import { BottomNav } from './components/BottomNav';
 import { PaperChat } from './components/PaperChat';
-import { WelcomeAuthModal } from './components/WelcomeAuthModal';
+const WelcomeAuthModal=React.lazy(()=>import('./components/WelcomeAuthModal').then(m=>({default:m.WelcomeAuthModal})));
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { OfflineAlertBanner } from './components/OfflineAlertBanner';
 
@@ -55,6 +57,7 @@ const MainAppContent: React.FC<{onReady?:()=>void;onFailure?:()=>void}> = ({onRe
   const {
     user,
     isLoggedIn,
+    businesses,selectedBusinessId,
     hasEnteredApp,
     activeView,
     setActiveView,
@@ -178,7 +181,7 @@ const MainAppContent: React.FC<{onReady?:()=>void;onFailure?:()=>void}> = ({onRe
             <React.Suspense fallback={<MainViewSkeleton activeView={renderedView} />}>
               <ErrorBoundary key={renderedView}>
               {(renderedView === 'home' || renderedView === 'deals' || (![
-                'explore', 'requests', 'family', 'categories', 'wishlist', 'deal-detail',
+                'explore', 'requests', 'family', 'categories', 'wishlist', 'deal-detail', 'business-detail',
                 'profile', 'bookings', 'rewards', 'search', 'booking-confirm', 'coupons',
                 'admin', 'partners', 'membership', 'auth', 'about', 'contact', 'faq',
                 'privacy', 'terms', 'settings'
@@ -194,6 +197,14 @@ const MainAppContent: React.FC<{onReady?:()=>void;onFailure?:()=>void}> = ({onRe
               )}
               {renderedView === 'categories' && <CategoriesPage />}
               {renderedView === 'wishlist' && <FavoritesPage />}
+              {renderedView==='business-detail'&&(
+                selectedBusinessId&&businesses.some(b=>b.id===selectedBusinessId&&b.status==='approved')
+                ?<BusinessProfile businessId={selectedBusinessId} onClose={()=>setActiveView('explore')}/>
+                :<section className="mx-auto max-w-md text-center py-12 px-4">
+                  <h1 className="text-2xl font-black"><LocaleText value="Venue unavailable"/></h1>
+                  <button className="mt-4 min-h-[44px] rounded-full bg-sky-600 text-white px-6 font-bold" onClick={()=>setActiveView('explore')}><LocaleText value="Explore"/></button>
+                </section>
+              )}
               {renderedView === 'deal-detail' && (
                 <DealDetailPage onClaimCoupon={handleClaimCoupon} onBookNow={handleBookNow} />
               )}
@@ -237,16 +248,18 @@ const MainAppContent: React.FC<{onReady?:()=>void;onFailure?:()=>void}> = ({onRe
       </ErrorBoundary>
 
       {/* Access Links Modal for Users & Admin */}
+      <ErrorBoundary><React.Suspense fallback={null}>
       {showLinksModal && <LinkShareModal onClose={() => setShowLinksModal(false)} />}
 
       {/* Initial Onboarding & Auth Modal (Login / Sign Up) */}
-      <WelcomeAuthModal
+      {showWelcomeModal&&<WelcomeAuthModal
         isOpen={showWelcomeModal}
         onClose={() => {
           safeSessionStorage.setItem('spotera_welcome_modal_seen', 'true');
           setShowWelcomeModal(false);
         }}
-      />
+      />}
+      </React.Suspense></ErrorBoundary>
 
       <PaperChat />
 

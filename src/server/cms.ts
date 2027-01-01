@@ -7,8 +7,17 @@ export const CMS_SCOPES = ['homepage','branding','footer','intro','deals','categ
 export type CmsScope = typeof CMS_SCOPES[number];
 // CDN compression can prefix a storage ETag with W/. Conditional writes need the strong tag.
 export function strongEtag(etag:string){return etag.replace(/^W\//,'')}
+export function contentPath(file:string){
+ return (process.env.VERCEL_ENV==='production'?'':'sandbox/')+file;
+}
+// Automatically completed directory profiles are display data, never a merchant approval.
+export async function approvedMerchant(id:unknown){
+  if(typeof id!=='string'||!id)return false;
+  const {data}=await readStoredJson<{businesses?:{id:string;status:string}[]}>(contentPath('cms/published.json'),()=>({}));
+  return Array.isArray(data.businesses)&&data.businesses.some(b=>b.id===id&&b.status==='approved');
+}
 export async function readPublished() {
-  const current=await readStoredJson<Record<string,any>>('cms/published.json',()=>({}));
+  const current=await readStoredJson<Record<string,any>>(contentPath('cms/published.json'),()=>({}));
   if (Array.isArray(current.data.deals)) {
     // These admission offers sell individual tickets, including the older catalog records.
     current.data.deals = current.data.deals.map(deal =>
@@ -28,22 +37,42 @@ export async function writeContents(patch:Record<string,unknown>,expectedVersion
     const current=await readPublished();
     if(expectedVersion!==undefined&&(current.etag??null)!==expectedVersion)throw new ContentConflict('Content has changed since it was loaded. Review the latest version before publishing.');
     try{
-      const saved=await put('cms/published.json',JSON.stringify({...current.data,...patch}),{access:'private',allowOverwrite:!!current.etag,addRandomSuffix:false,contentType:'application/json',cacheControlMaxAge:0,...(current.etag?{ifMatch:current.etag}:{})});return saved.etag.replace(/^W\//,'');
+      const saved=await put(contentPath('cms/published.json'),JSON.stringify({...current.data,...patch}),{access:'private',allowOverwrite:!!current.etag,addRandomSuffix:false,contentType:'application/json',cacheControlMaxAge:0,...(current.etag?{ifMatch:current.etag}:{})});return saved.etag.replace(/^W\//,'');
     }catch(error){ if(attempt===3)throw error; if(!(error instanceof BlobPreconditionFailedError) && current.etag)throw error; }
   }
 }
 export async function writeContent(scope:string,data:unknown) { await writeContents({[scope]:data}); }
+export function authStoragePath(file:string){
+  return (process.env.VERCEL_ENV==='production'?'auth/':'sandbox/auth/')+file;
+}
+export function recoveryOrigin(){
+  if(process.env.VERCEL_ENV==='production')return 'https://www.spoteradeals.com';
+  const host=process.env.VERCEL_URL;
+  if(process.env.VERCEL_ENV==='preview'&&host&&/^[a-z0-9-]+\.vercel\.app$/.test(host))return 'https://'+host;
+  return null;
+}
+export function credentialVersion(id:string,hash:string){
+  if(!process.env.ADMIN_SESSION_SECRET||!id||!hash)throw new Error('ACCOUNT_NOT_CONFIGURED');
+  return createHmac('sha256',process.env.ADMIN_SESSION_SECRET).update(JSON.stringify([authStoragePath(''),id,hash])).digest('hex');
+}
+export async function adminPasswordRecord(){
+  const {data,etag}=await readStoredJson<{hash:string}>(authStoragePath('password.json'),()=>({hash:process.env.ADMIN_PASSWORD_HASH!}));
+  if(typeof data.hash!=='string')throw new Error('INVALID_PASSWORD_RECORD');
+  return {hash:data.hash,etag};
+}
+export async function saveAdminPassword(hash:string,etag?:string){
+  await put(authStoragePath('password.json'),JSON.stringify({hash}),{access:'private',addRandomSuffix:false,
+    allowOverwrite:!!etag,...(etag?{ifMatch:etag}:{}),contentType:'application/json',cacheControlMaxAge:0});
+}
 export async function adminPasswordHash(){
   // An explicit recovery override allows the owner to recover access using a
   // freshly generated Vercel hash without deleting the persisted credentials.
   // Remove ADMIN_PASSWORD_RECOVERY_HASH after changing the password in the CMS.
   const recovery=process.env.ADMIN_PASSWORD_RECOVERY_HASH;
   if(recovery && /^scrypt\$[a-f0-9]{32}\$[a-f0-9]{128}$/.test(recovery))return recovery;
-  const {data}=await readStoredJson<{hash:string}>('auth/password.json',()=>({hash:process.env.ADMIN_PASSWORD_HASH!}));
-  if(typeof data.hash!=='string')throw new Error('INVALID_PASSWORD_RECORD');
-  return data.hash;
+  return (await adminPasswordRecord()).hash;
 }
-function signingKey(hash=process.env.ADMIN_PASSWORD_HASH){return `${process.env.ADMIN_SESSION_SECRET}:${hash}`}
+function signingKey(hash=process.env.ADMIN_PASSWORD_HASH){return `${authStoragePath('')}:${process.env.ADMIN_SESSION_SECRET}:${hash}`}
 export function issueAdminSession(email:string,now=Date.now(),hash?:string){
   const body=Buffer.from(JSON.stringify({email,exp:now+8*60*60*1000})).toString('base64url');
   return `${body}.${createHmac('sha256',signingKey(hash)).update(body).digest('base64url')}`;
@@ -63,7 +92,7 @@ export async function reserveLoginAttempt(ip:string,now=Date.now(),limit=5){
   const fingerprint=createHmac('sha256',signingKey()).update(ip).digest('hex').slice(0,32);
   if(usingPostgres())return reserveQuota('auth:'+fingerprint,limit,900000,now);
   for(let slot=0;slot<limit;slot++){
-    const name=`auth-attempts/${Math.floor(now/900000)}/${fingerprint}-${slot}`;
+    const name=contentPath(`auth-attempts/${Math.floor(now/900000)}/${fingerprint}-${slot}`);
     try{await put(name,'1',{access:'private',addRandomSuffix:false,allowOverwrite:false,contentType:'text/plain'});return {release:async()=>{await del(name).catch(()=>{})}}}
     catch(error){const existing=await get(name,{access:'private',useCache:false});if(!existing)throw error}
   }
@@ -95,7 +124,7 @@ export async function updateMerchantSchedule(businessId:string,dealId:string,sch
   const current=await readPublished();
   const deals=applyMerchantSchedule(current.data,businessId,dealId,schedule);
   if(!deals)return false;
-  try{await put('cms/published.json',JSON.stringify({...current.data,deals}),{access:'private',allowOverwrite:!!current.etag,addRandomSuffix:false,contentType:'application/json',cacheControlMaxAge:0,...(current.etag?{ifMatch:current.etag}:{})});return true}
+  try{await put(contentPath('cms/published.json'),JSON.stringify({...current.data,deals}),{access:'private',allowOverwrite:!!current.etag,addRandomSuffix:false,contentType:'application/json',cacheControlMaxAge:0,...(current.etag?{ifMatch:current.etag}:{})});return true}
   catch(error){if(attempt===3||(!(error instanceof BlobPreconditionFailedError)&&current.etag))throw error}
  }
  return false;

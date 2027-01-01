@@ -383,6 +383,7 @@ export interface Coupon {
 }
 
 export interface Booking {
+  checkoutSessionId?: string;
   id: string;
   dealId: string;
   dealTitle: string;

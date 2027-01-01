@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@import "leaflet/dist/leaflet.css";
 
 @layer base {
   :root {
@@ -202,7 +203,6 @@
 }
 
 /* Leaflet Map & Custom Markers */
-@import "leaflet/dist/leaflet.css";
 
 .leaflet-container {
   font-family: inherit;
@@ -210,6 +210,11 @@
   height: 100%;
   background: #E8EEF5;
   outline: none;
+}
+
+.leaflet-marker-icon:focus-visible {
+  outline: 3px solid #164b93;
+  outline-offset: 3px;
 }
 
 .custom-map-marker {

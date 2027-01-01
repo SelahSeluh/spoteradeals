@@ -16,7 +16,7 @@ test('Profile is the only account destination and guest profile links show authe
  assert.match(auth,/if\(fromProfile\)setActiveView\(.*previousView.*'home'/);
 });
 
-const chrome=['/usr/bin/google-chrome','/usr/bin/chromium-browser'].find(p=>existsSync(p));
+const chrome=['/usr/bin/google-chrome','/usr/bin/chromium-browser','/usr/bin/chromium','C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe','C:/Program Files/Google/Chrome/Application/chrome.exe','/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'].find(p=>existsSync(p));
 test('one visible Profile button at phone, tablet and desktop widths', {skip:!chrome},async()=>{
  const dir=mkdtempSync(join(tmpdir(),'spotera-nav-'));
  try{
@@ -62,5 +62,5 @@ test('one visible Profile button at phone, tablet and desktop widths', {skip:!ch
   </script>`);
   const html=execFileSync(chrome!,['--headless','--disable-gpu','--disable-background-networking','--user-data-dir='+join(dir,'browser'),'--virtual-time-budget=5000','--dump-dom',pathToFileURL(path).href],{encoding:'utf8',maxBuffer:16*1024*1024,timeout:40000,stdio:['ignore','pipe','pipe']});
   assert.match(html.slice(0,html.indexOf("<script>")),/data-passed="8"/);
- }finally{rmSync(dir,{recursive:true,force:true})}
+ }finally{rmSync(dir,{recursive:true,force:true,maxRetries:5,retryDelay:250})}
 });

@@ -1,10 +1,35 @@
+import {readAuthStatus} from '../services/authStatus';
 import {LocaleText} from '../components/LocaleText';
 import React from 'react';
 import { Crown, CheckCircle2, Sparkles, ShieldCheck, Zap, Gift } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 
 export const MembershipPage: React.FC = () => {
-  const {user,setActiveView}=useApp();
+  const {user,setActiveView,isLoggedIn}=useApp();
+  const [test,setTest]=React.useState(false);
+  const [busy,setBusy]=React.useState(false);
+  const [verified,setVerified]=React.useState(false);
+  const [message,setMessage]=React.useState('');
+  async function review(start:boolean){
+    if(!isLoggedIn){setActiveView('auth');return}
+    setBusy(true);setMessage('');
+    try{
+      const response=await fetch('/api/vip/test',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({start})});
+      const data=await response.json();
+      if(!response.ok)throw new Error();
+      if(start&&data.url?.startsWith('https://checkout.stripe.com/')){window.location.assign(data.url);return}
+      setVerified(data.until>Date.now());
+      if(start&&!data.until)setMessage('Test subscription not verified.');
+    }catch{setMessage('VIP test service unavailable.')}
+    finally{setBusy(false)}
+  }
+  React.useEffect(()=>{
+    let mounted=true;
+    void readAuthStatus().then(data=>{
+      if(mounted&&data.vipTest===true){setTest(true);if(isLoggedIn)void review(false)}
+    }).catch(()=>{});
+    return ()=>{mounted=false};
+  },[isLoggedIn,user.id]);
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-12">
@@ -73,12 +98,13 @@ export const MembershipPage: React.FC = () => {
             </ul>
           </div>
 
-          <button
+          {test?<button type="button" disabled={busy||verified} onClick={()=>review(true)} className="w-full py-3.5 bg-white text-[#0C5CAB] font-extrabold rounded-2xl">{verified?"Sandbox subscription verified":"Test annual checkout (sandbox only)"}</button>:<button
             disabled
             className="w-full py-3.5 bg-white disabled:opacity-75 text-[#0C5CAB] font-extrabold rounded-2xl text-xs shadow-xl transition-all cursor-not-allowed"
           >
             <LocaleText value={user.membership === 'VIP Family Pass' ? 'Current VIP member' : 'Online VIP subscriptions coming soon'}/>
-          </button>
+          </button>}
+          {message&&<p role="status">{message}</p>}
           <p className="text-xs text-blue-100"><LocaleText value="No payment will be taken and no membership will activate here until secure subscriptions are available."/></p>
           <button onClick={()=>setActiveView('contact')} type="button" className="underline text-sm text-white"><LocaleText value="Contact support"/></button>
         </div>

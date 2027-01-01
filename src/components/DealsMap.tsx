@@ -28,6 +28,19 @@ import {PlanToggle,useStops} from './Outing';
 import { useApp } from '../context/AppContext';
 import { getDealCoordinates, calculateHaversineKm, UAE_CITY_CENTERS } from '../lib/geoUtils';
 
+// Leaflet div icons expose role="button" but lack native button activation.
+function enableMarkerKeyboard(marker:L.Marker){
+  const node=marker.getElement();
+  if(!node)return;
+  if(marker.options.title)node.setAttribute('aria-label',marker.options.title);
+  node.onkeydown=e=>{
+    if(e.key!=='Enter' && e.key!==' ')return;
+    e.preventDefault();
+    e.stopPropagation();
+    if(!e.repeat)node.click();
+  };
+}
+
 interface DealsMapProps {
   deals: Deal[];
   places?: DirectoryVenue[];
@@ -117,6 +130,9 @@ export const DealsMap: React.FC<DealsMapProps> = ({
       zoomControl: false,
       attributionControl: true,
       scrollWheelZoom: false,
+      // A pending Leaflet zoom transition can access a removed pane on navigation.
+      zoomAnimation: false,
+      fadeAnimation: false,
     });
 
     // Load the map layer only once.
@@ -151,14 +167,25 @@ export const DealsMap: React.FC<DealsMapProps> = ({
       }
     });
 
+    const onEscape=(event:KeyboardEvent)=>{
+      if(event.key!=='Escape')return;
+      map.closePopup();
+      setActiveDealId(null);
+      setActivePlaceId(null);
+    };
+    document.addEventListener('keydown',onEscape);
     // Invalidate size after mount to prevent grey tiles
     const resizeTimer=window.setTimeout(()=>map.invalidateSize({pan:false}),150);
     const resizeObserver=typeof ResizeObserver!=='undefined'?new ResizeObserver(()=>map.invalidateSize({pan:false})):undefined;
     resizeObserver?.observe(mapContainerRef.current);
 
     return () => {
+      document.removeEventListener('keydown',onEscape);
+      fittedBounds.current='';
       window.clearTimeout(resizeTimer);
       resizeObserver?.disconnect();
+      tiles.off("tileerror").off("tileload");
+      map.stop();
       map.remove();
       mapInstanceRef.current = null;
       markersLayerRef.current=null;userMarkerRef.current=null;radiusCircleRef.current=null;
@@ -268,7 +295,7 @@ export const DealsMap: React.FC<DealsMapProps> = ({
 
       const marker = L.marker([lat, lng], {
         icon: customIcon,
-        title: [deal.businessName,deal.merchantConfirmed?'':customerText('Offer previews',language)].filter(Boolean).join(' · '),
+        title: [deal.businessName,getLocalizedTitle(deal,language),priceText,deal.merchantConfirmed?'':customerText('Offer previews',language)].filter(Boolean).join(' · '),
         zIndexOffset: isSelected ? 900 : 100,
       });
 
@@ -279,6 +306,7 @@ export const DealsMap: React.FC<DealsMapProps> = ({
       });
 
       marker.addTo(layer);
+      enableMarkerKeyboard(marker);
       pins.push(marker);
     });
 
@@ -303,6 +331,7 @@ export const DealsMap: React.FC<DealsMapProps> = ({
         marker.bindPopup(menu);
       }
       marker.addTo(layer);
+      enableMarkerKeyboard(marker);
     }
 
     // Shift overlapping labels in screen space only. A line retains the true anchor.
@@ -354,6 +383,7 @@ export const DealsMap: React.FC<DealsMapProps> = ({
   const handleLocateMe = async () => {
     setIsLocating(true);
     try { const ok=await requestUserLocation(); setDenied(!ok); return ok; }
+    catch {setDenied(true);return false}
     finally {setIsLocating(false)}
   };
   useEffect(()=>{if(userLocation)mapInstanceRef.current?.setView([userLocation.lat,userLocation.lng],13)},[userLocation]);
@@ -372,9 +402,9 @@ export const DealsMap: React.FC<DealsMapProps> = ({
 
   return (
     <div className="relative w-full h-[calc(100vh-210px)] sm:h-[calc(100vh-230px)] min-h-[360px] sm:min-h-[440px] rounded-3xl overflow-hidden border border-[#E7EBF2] shadow-sm bg-slate-100 flex flex-col">
-      {tilesUnavailable&&<p role="status" className="absolute z-[500] top-28 left-3 right-14 bg-white/95 p-3 rounded-xl text-sm">{customerText("Map tiles are temporarily unavailable. You can still browse offers in the list.",language)}</p>}
+      {tilesUnavailable&&<p role="status" className="pointer-events-none absolute z-[500] top-28 left-3 right-14 bg-white/95 p-3 rounded-xl text-sm">{customerText("Map tiles are temporarily unavailable. You can still browse offers in the list.",language)}</p>}
       {!filteredDeals.length&&!placePoints.length&&<p role="status" className="absolute bottom-4 left-3 right-3 z-[400] bg-white/95 p-3 rounded-xl text-sm">{customerText("No offers with confirmed map locations match these filters.",language)}</p>}
-      {denied&&<p role="status" className="absolute z-[500] top-16 left-3 right-3 bg-white p-2 rounded-xl text-sm">{customerText('Location unavailable. Choose a city instead.',language)}</p>}
+      {denied&&<p role="status" className="pointer-events-none absolute z-[500] top-16 left-3 right-3 bg-white p-2 rounded-xl text-sm">{customerText('Location unavailable. Choose a city instead.',language)}</p>}
       {/* 1. Floating Top Bar with Proximity Controls & Info */}
       <div className="sd-map-radius absolute top-3 left-3 right-14 z-[400] flex items-center gap-2 overflow-x-auto no-scrollbar pointer-events-none">
         {/* Proximity Radius Selector */}
@@ -409,9 +439,9 @@ export const DealsMap: React.FC<DealsMapProps> = ({
         {/* Locate Me Button */}
         <button
           type="button"
-          onClick={handleLocateMe}
+          onClick={handleLocateMe} disabled={isLocating} aria-busy={isLocating}
           title={customerText('Find my location',language)} aria-label={customerText('Find my location',language)}
-          className="w-10 h-10 rounded-2xl bg-white text-slate-700 hover:text-[#0D9CFD] hover:bg-slate-50 border border-slate-200 shadow-md flex items-center justify-center transition-transform active:scale-95 cursor-pointer"
+          className="w-11 h-11 rounded-2xl bg-white text-slate-700 hover:text-[#0D9CFD] hover:bg-slate-50 border border-slate-200 shadow-md flex items-center justify-center transition-transform active:scale-95 cursor-pointer"
         >
           <Crosshair className={`w-4 h-4 ${isLocating ? 'animate-spin text-[#0D9CFD]' : ''}`} />
         </button>
@@ -421,7 +451,7 @@ export const DealsMap: React.FC<DealsMapProps> = ({
           type="button"
           onClick={handleFitAll}
           title={customerText('Show all deals on map',language)} aria-label={customerText('Show all deals on map',language)}
-          className="w-10 h-10 rounded-2xl bg-white text-slate-700 hover:text-[#0D9CFD] hover:bg-slate-50 border border-slate-200 shadow-md flex items-center justify-center transition-transform active:scale-95 cursor-pointer"
+          className="w-11 h-11 rounded-2xl bg-white text-slate-700 hover:text-[#0D9CFD] hover:bg-slate-50 border border-slate-200 shadow-md flex items-center justify-center transition-transform active:scale-95 cursor-pointer"
         >
           <Maximize2 className="w-4 h-4" />
         </button>
@@ -439,6 +469,7 @@ export const DealsMap: React.FC<DealsMapProps> = ({
             {/* Close Button */}
             <button
               type="button"
+              aria-label={t('close')}
               onClick={() => setActiveDealId(null)}
               className="absolute top-2.5 right-2.5 w-7 h-7 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-500 flex items-center justify-center transition-colors cursor-pointer z-10"
             >
@@ -447,10 +478,8 @@ export const DealsMap: React.FC<DealsMapProps> = ({
 
             <div className="flex gap-3">
               {/* Thumbnail */}
-              <div
-                onClick={() => {
-                  onSelectDeal(activeDeal);
-                }}
+              <button type="button" aria-label={getLocalizedTitle(activeDeal,language)}
+                onClick={() => onSelectDeal(activeDeal)}
                 className="w-24 h-24 rounded-2xl overflow-hidden shrink-0 bg-slate-100 relative cursor-pointer group"
               >
                 <img
@@ -462,7 +491,7 @@ export const DealsMap: React.FC<DealsMapProps> = ({
                 <div className="absolute top-1.5 left-1.5 bg-[#FD9302] text-white text-[10px] font-black px-1.5 py-0.5 rounded-md shadow-xs">
                   {activeDeal.merchantConfirmed===true?`-${localizedNumber(activeDeal.discountPercent,language)}%`:customerText("Preview",language)}
                 </div>
-              </div>
+              </button>
 
               {/* Info Column */}
               <div className="flex-1 min-w-0 pr-6">
@@ -471,12 +500,12 @@ export const DealsMap: React.FC<DealsMapProps> = ({
                   {Boolean(activeDeal.district||activeDeal.city)&&<><span>•</span><span>{translateLiteral(activeDeal.district||activeDeal.city,language)}</span></>}
                 </div>
 
-                <h4
+                <button type="button"
                   onClick={() => onSelectDeal(activeDeal)}
                   className="text-sm font-black text-slate-900 line-clamp-1 hover:text-[#0D9CFD] cursor-pointer transition-colors mt-0.5"
                 >
                   {getLocalizedTitle(activeDeal,language)}
-                </h4>
+                </button>
 
                 {/* Proximity Distance & Rating */}
                 <div className="flex items-center gap-2 text-xs text-slate-500 mt-1">

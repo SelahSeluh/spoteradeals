@@ -11,7 +11,7 @@ test('intro HTML paints without React, app stylesheets or remote fonts',()=>{
  const doc=dom.window.document;
  assert.ok(doc.querySelector('#spotera-early-intro h1')?.textContent?.includes('SpoteraDeals'));
  const logo=doc.querySelector('#spotera-early-intro .story-logo')?.getAttribute('src')||'';
- assert.match(logo,/^data:image\/svg\+xml,/);assert.equal(decodeURIComponent(logo.split(',')[1]),read('public/spotera-mark.svg'));
+ assert.match(logo,/^data:image\/svg\+xml,/);assert.equal(decodeURIComponent(logo.split(',')[1]),read('public/spotera-mark.svg').replaceAll('\r\n','\n'));
  assert.ok([...doc.querySelectorAll('style')].some(s=>s.textContent?.includes('#spotera-early-intro')));
  assert.equal(doc.querySelector('link[rel="stylesheet"]'),null);
  assert.ok(doc.querySelector('script[src="/storage-bootstrap.js"][defer]'));

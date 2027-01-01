@@ -58,7 +58,7 @@ body:has(.sd-filter-panel[open]){overflow:hidden}
 }
 @media(max-width:374px){.sd-controls{padding-inline:12px}.sd-cats button{font-size:11px}.sd-search input::placeholder{font-size:12px}.sd-segment button{padding-inline:8px}.sd-segment svg{display:none}.sd-view{font-size:12px}}
 .sd-discovery .sd-map-tools{top:94px;right:10px}
-.sd-discovery .sd-map-tools button{background:#fff!important;border:1px solid #c9d7e6!important;color:#153e86!important;border-radius:12px!important;height:42px!important;width:42px!important}
+.sd-discovery .sd-map-tools button{background:#fff!important;border:1px solid #c9d7e6!important;color:#153e86!important;border-radius:12px!important;height:44px!important;width:44px!important}
 .sd-discovery .sd-map-radius{left:9px;right:58px;top:10px;overflow:visible}
 .sd-discovery .sd-map-radius>div{min-width:0;max-width:100%;background:white}
 .sd-discovery .sd-map-radius button{min-height:38px!important;font-size:12px!important;white-space:nowrap;padding-inline:10px!important;border-radius:16px!important}

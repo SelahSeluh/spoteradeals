@@ -1,3 +1,5 @@
+import {vipSandbox,vipSandboxEnabled} from '../src/server/vipSandbox.js';
+import {socialProviders,startSocial,finishSocial,socialCookie,clearSocial} from '../src/server/socialAuth.js';
 import {accountPage,bookingReport,securityReport,auditPage,salesReport,sandboxBookingReport,sandboxSalesReport,reportPage,reportQuery,PAGE_SIZE} from '../src/server/adminReports.js';
 import {by,eq,append,usingPostgres,postgresRatingSummary,consumeQuota,dbPool,ensureImported,reportDatabaseFailure} from '../src/server/postgresCommerce.js';
 import {exportAccount,eraseAccount} from '../src/server/accountPrivacy.js';
@@ -19,10 +21,10 @@ import {get,put} from '@vercel/blob';
 import {createHash,randomBytes} from 'node:crypto';
 import {randomUUID} from 'node:crypto';
 import {hashPasswordAsync,verifyPasswordAsync} from '../src/server/security.js';
-import {CMS_SCOPES,adminPasswordHash,consumeLoginAttempt,reserveLoginAttempt,ContentConflict,issueAdminSession,verifyAdminSession,readContent,writeContent,readPublished,writeContents,safeContent,updateMerchantSchedule} from '../src/server/cms.js';
+import {approvedMerchant,contentPath,CMS_SCOPES,authStoragePath,recoveryOrigin,credentialVersion,adminPasswordRecord,saveAdminPassword,adminPasswordHash,consumeLoginAttempt,reserveLoginAttempt,ContentConflict,issueAdminSession,verifyAdminSession,readContent,writeContent,readPublished,writeContents,safeContent,updateMerchantSchedule} from '../src/server/cms.js';
 
 import {readCommerce,transact,findSessionAccount,prepareDatabaseMigration,publicAccount,accountCookie,verifyAccountCookie,reserve,redeem,cancel,visibleBookings,CommerceError,payWithPoints,publicSlotAvailability,emptyCommerce,recordPaymentReversal} from '../src/server/commerce.js';
-import {paymentsConfigured,stripeClient,startCheckout,settleCheckout,checkoutOrigin} from '../src/server/payments.js';
+import {reviewSession,dueForReview,reconcileCheckouts,paymentsConfigured,settlementConfigured,settlementClient,startCheckout,settleCheckout,checkoutOrigin} from '../src/server/payments.js';
 
 // Stripe signature verification requires the exact request bytes, not parsed JSON.
 export const config={api:{bodyParser:false}};
@@ -61,15 +63,16 @@ export default async function handler(req:Request,res:ServerResponse){
   const send=(status:number,data:unknown)=>{res.statusCode=status;res.end(JSON.stringify(data))};
   const url=new URL(req.url||'/','https://spoteradeals.com');
   const path=url.searchParams.has('route')?'/api/'+url.searchParams.get('route'):url.pathname;
+  const accountsConfigured=Boolean(process.env.ADMIN_SESSION_SECRET&&(usingPostgres()?(process.env.SPOTERA_DATABASE_URL||process.env.DATABASE_URL):process.env.BLOB_READ_WRITE_TOKEN));
   const configured=Boolean(process.env.ADMIN_EMAIL&&process.env.ADMIN_PASSWORD_HASH&&process.env.ADMIN_SESSION_SECRET&&process.env.BLOB_READ_WRITE_TOKEN);
   if(!['GET','POST'].includes(req.method||'')){res.setHeader('Allow','GET, POST');return send(405,{error:'METHOD_NOT_ALLOWED'})}
   if(req.method==='POST'&&path!=='/api/payments/webhook'){
     const origin=req.headers.origin, host=req.headers.host;
-    if(origin && origin!==`https://${host}` && !(host?.startsWith('localhost:')&&origin===`http://${host}`))return send(403,{error:'CROSS_ORIGIN_REQUEST'});
+    if(origin && origin!==`https://${host}` && !(process.env.VERCEL_ENV!=='production'&&host?.startsWith('localhost:')&&origin===`http://${host}`))return send(403,{error:'CROSS_ORIGIN_REQUEST'});
     if(!req.headers['content-type']?.startsWith('application/json'))return send(415,{error:'JSON_REQUIRED'});
   }
-  if(path==='/api/health'){let databaseReady=false,databaseReachable=false;if(process.env.SPOTERA_DATABASE_URL||process.env.DATABASE_URL||usingPostgres()){try{await dbPool().query('select 1 from spotera.migration_state limit 1');databaseReachable=true;await ensureImported(dbPool());databaseReady=true}catch(error){reportDatabaseFailure(error)}}return send(usingPostgres()&&!databaseReady?503:200,{status:usingPostgres()&&!databaseReady?'degraded':'ok',release:'scale-100k-readiness-2026-12-31',commerceBackend:usingPostgres()?'postgres':'blob',databaseReachable,databaseReady,adminConfigured:configured,accountsConfigured:configured,paymentsConfigured:paymentsConfigured()});}
-  if(path==='/api/auth/status')return send(200,{adminConfigured:configured,accountsConfigured:configured});
+  if(path==='/api/health'){let databaseReady=false,databaseReachable=false;if(process.env.SPOTERA_DATABASE_URL||process.env.DATABASE_URL||usingPostgres()){try{await dbPool().query('select 1 from spotera.migration_state limit 1');databaseReachable=true;await ensureImported(dbPool());databaseReady=true}catch(error){reportDatabaseFailure(error)}}return send(usingPostgres()&&!databaseReady?503:200,{status:usingPostgres()&&!databaseReady?'degraded':'ok',release:'scale-100k-readiness-2026-12-31',commerceBackend:usingPostgres()?'postgres':'blob',databaseReachable,databaseReady,adminConfigured:configured,accountsConfigured,bookingsEnabled:process.env.VERCEL_ENV!=='production',paymentsConfigured:paymentsConfigured()});}
+  if(path==='/api/auth/status')return send(200,{adminConfigured:configured,accountsConfigured,vipTest:vipSandboxEnabled(),providers:accountsConfigured?socialProviders():[]});
   if(path==='/api/auth/logout' && req.method==='POST'){res.setHeader('Set-Cookie',['spotera_admin=; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age=0','spotera_account=; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age=0']);return send(200,{success:true})}
   try{
     if((path==='/api/sitemap'||path==='/sitemap.xml')&&req.method==='GET'){
@@ -80,9 +83,9 @@ export default async function handler(req:Request,res:ServerResponse){
       res.statusCode=200;return res.end(renderSitemap(data.deals));
     }
     if(path==='/api/payments/webhook'&&req.method==='POST'){
-      if(!paymentsConfigured())return send(503,{message:'Payments are not configured.'});
+      if(!settlementConfigured())return send(503,{message:'Payments are not configured.'});
       const signature=req.headers['stripe-signature'];if(typeof signature!=='string')return send(400,{message:'Missing payment signature.'});
-      let event;try{event=stripeClient().webhooks.constructEvent(await rawBody(req),signature,process.env.STRIPE_WEBHOOK_SECRET!)}catch{return send(400,{message:'Invalid payment signature.'})}
+      let event;try{event=settlementClient().webhooks.constructEvent(await rawBody(req),signature,process.env.STRIPE_WEBHOOK_SECRET!)}catch{return send(400,{message:'Invalid payment signature.'})}
       const live=process.env.STRIPE_RESTRICTED_KEY?.startsWith('rk_live_')||process.env.STRIPE_RESTRICTED_KEY?.startsWith('sk_live_');
       if(event.livemode!==Boolean(live))return send(400,{message:'Incorrect payment environment.'});
       if(event.type==='charge.refunded'||event.type==='charge.dispute.created'){
@@ -90,7 +93,7 @@ export default async function handler(req:Request,res:ServerResponse){
         if(!intent)return send(400,{message:'Missing payment intent.'});
         await transact(state=>recordPaymentReversal(state,intent,event.type==='charge.refunded'?'refund':'dispute',event.id),{...bookingScope('paymentIntentId',intent),paymentReversals:by(eq('eventId',event.id))});
       }
-      if(event.type==='checkout.session.completed'||event.type==='checkout.session.async_payment_succeeded')await settleCheckout(event.data.object as any);
+      if((event.type==='checkout.session.completed'||event.type==='checkout.session.async_payment_succeeded')&&event.data.object.mode==='payment')await settleCheckout(event.data.object);
       if(event.type==='checkout.session.expired'||event.type==='checkout.session.async_payment_failed'){
         const s=event.data.object as any;await transact(state=>{const b=state.bookings.find(b=>b.checkoutSessionId===s.id);if(b&&b.status==='pending_payment'&&b.paymentStatus==='unpaid'){b.status='cancelled';b.paymentStatus=event.type==='checkout.session.expired'?'expired':'failed'}return true},{bookings:by(eq('checkoutSessionId',s.id))});
       }
@@ -118,13 +121,25 @@ export default async function handler(req:Request,res:ServerResponse){
       if(!await consumeLoginAttempt('merchant-apply:'+ip))return send(429,{message:'Please wait 15 minutes before submitting again.'});
       await transact(state=>submitMerchantApplication(state,application),{merchantApplications:by(eq('email',application.email))});return send(201,{success:true});
     }
-    if(path==='/api/deals/availability'&&req.method==='GET'){
+    if(path==='/api/deals/availability'&&(req.method==='GET'||req.method==='POST')){
       const dealId=url.searchParams.get('dealId')||'',date=url.searchParams.get('date')||'';
       if(dealId.length>160||date.length!==10)return send(400,{message:'Choose an offer and date.'});
       const {data}=await readPublished();const deal=data.deals?.find((d:any)=>d.id===dealId);
       if(!deal)return send(404,{success:false,message:'Offer unavailable.'});
       if(!confirmedOffer(deal)||!capacityConfirmed(deal))return send(409,{success:false,message:'This listing is awaiting venue confirmation of booking availability.'});
-      const state=deal?.bookingSlotCapacity!=null?(await readCommerce({bookings:by(eq('dealId',deal.id),eq('date',date))})).data:emptyCommerce();
+      const scope={bookings:by(eq('dealId',deal.id),eq('date',date))};
+      let state=deal.bookingSlotCapacity!=null?(await readCommerce(scope)).data:emptyCommerce();
+      if(req.method==='POST'&&settlementConfigured()){
+        const token=req.headers.cookie?.split(';').map(c=>c.trim()).find(c=>c.startsWith('spotera_account='))?.slice(16);
+        const customer=token?await findSessionAccount(token):null;
+        if(customer?.role==='CUSTOMER'){
+          const pending=state.bookings.filter(b=>b.dealId===deal.id&&b.date===date&&dueForReview(b));
+          if(pending.length&&await consumeLoginAttempt('checkout-review:'+customer.id,Date.now(),10)){
+            const client=settlementClient();
+            if(await reconcileCheckouts(pending,client))state=(await readCommerce(scope)).data;
+          }
+        }
+      }
       return send(200,{success:true,slots:publicSlotAvailability(state,deal,date),tracked:deal.bookingSlotCapacity!=null});
     }
     if(path==='/api/public-catalog'&&req.method==='GET'){
@@ -138,6 +153,10 @@ export default async function handler(req:Request,res:ServerResponse){
     const owner=await session(req).catch(error=>{if(publicRead)return false;throw error});
     const accountToken=req.headers.cookie?.split(';').map(c=>c.trim()).find(c=>c.startsWith('spotera_account='))?.slice(16);
     const account=accountToken?await findSessionAccount(accountToken).catch(error=>{if(publicRead)return null;throw error}):null;
+    if(account?.role==='PARTNER'&&!publicRead&&!await approvedMerchant(account.businessId)){
+      if(path==='/api/auth/me')return send(200,{authenticated:false});
+      return send(403,{message:'An approved venue is required.'});
+    }
     const actor=owner?user():account;
     if(path==='/api/auth/me')return send(200,actor?{authenticated:true,user:owner?actor:publicAccount(account!,true)}:{authenticated:false});
     if(path.startsWith('/api/family/requests')){
@@ -177,7 +196,31 @@ export default async function handler(req:Request,res:ServerResponse){
       await transact(state=>{const own=state.users.find(u=>u.id===account.id&&u.role==='CUSTOMER'&&!u.disabled);if(!own)throw new CommerceError(401,'Sign in again.');own.familyProfile=profile;return true},accountScope(account.id));
       return send(200,{success:true,familyProfile:profile});
     }
+    if(path==='/api/auth/social/start'&&req.method==='POST'){
+      if(!accountsConfigured)return send(503,{error:'ACCOUNTS_NOT_CONFIGURED'});
+      const input=await body(req,1024);
+      if(!socialProviders().includes(input.provider)||input.register===true&&input.consent!==true)return send(400,{error:'PROVIDER_UNAVAILABLE'});
+      const origin=checkoutOrigin(req.headers.host);
+      if(req.headers.origin!==origin)return send(403,{error:'CROSS_ORIGIN_REQUEST'});
+      const result=startSocial(input.provider,origin,input.register===true);
+      res.setHeader('Set-Cookie',result.cookie);
+      return send(200,{url:result.url});
+    }
+    if(path==='/api/auth/social/callback'&&req.method==='GET'){
+      const cookie=req.headers.cookie?.split(';').map(c=>c.trim()).find(c=>c.startsWith(socialCookie+'='))?.slice(socialCookie.length+1);
+      res.setHeader('Set-Cookie',clearSocial);
+      res.setHeader('Referrer-Policy','no-referrer');
+      res.statusCode=303;
+      try{
+        if(!accountsConfigured||!cookie)throw new Error('Invalid callback');
+        const customer=await finishSocial(url.searchParams.get('code')||'',cookie);
+        res.setHeader('Set-Cookie',[clearSocial,'spotera_account='+accountCookie(customer)+'; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age=28800','spotera_admin=; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age=0']);
+        res.setHeader('Location','/#profile');
+      }catch{res.setHeader('Location','/?social_error=1#auth')}
+      return res.end();
+    }
     if(path==='/api/auth/register'&&req.method==='POST'){
+      if(!accountsConfigured)return send(503,{error:'ACCOUNTS_NOT_CONFIGURED'});
       const input=await body(req);const email=String(input.email||'').trim().toLowerCase();
       if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)||email.length>254||typeof input.password!=='string'||input.password.length<12||input.password.length>128||typeof input.name!=='string'||!input.name.trim()||input.name.length>120)return send(400,{message:'Use a valid email, name, and a password of 12–128 characters.'});
       const ip=String(req.headers['x-vercel-forwarded-for']||req.headers['x-forwarded-for']||req.socket?.remoteAddress||'unknown').split(',')[0].trim();if(!await consumeLoginAttempt('register:'+ip,Date.now(),15))return send(429,{message:'Please wait 15 minutes before trying again.'});
@@ -202,7 +245,7 @@ export default async function handler(req:Request,res:ServerResponse){
     if(path==='/api/bookings'&&req.method==='POST'){
       if(!account)return send(401,{message:'Sign in as a customer to book.'});const input=await body(req);
       if(!Number.isSafeInteger(input.expectedAmountMinor))return send(400,{message:'Refresh the offer to see the current total before checkout.'});
-      if(!input.usePoints&&!paymentsConfigured())return send(503,{message:'Online payments are not enabled yet. Booking without payment is disabled. Please try again once checkout is available.'});
+      if(process.env.VERCEL_ENV==='production'||(!input.usePoints&&!paymentsConfigured()))return send(503,{message:'Online payments are not enabled yet. Booking without payment is disabled. Please try again once checkout is available.'});
       const {data}=await readPublished();const deal=data.deals?.find((d:any)=>d.id===input.dealId);
       if(!confirmedOffer(deal)||!capacityConfirmed(deal))return send(409,{message:'This listing is awaiting venue confirmation of booking availability. No booking or payment was made.'});
       const scope={...accountScope(account.id),bookings:by(eq('dealId',deal.id),eq('date',input.date),eq('timeSlot',input.timeSlot)),auditLogs:append(),pointsLedger:append()};
@@ -211,15 +254,24 @@ export default async function handler(req:Request,res:ServerResponse){
       const booking=await transact(checkedReserve,scope);
       const checkout=await startCheckout(booking,checkoutOrigin(req.headers.host));
       if(!checkout.url||!checkout.url.startsWith('https://checkout.stripe.com/'))throw new CommerceError(503,'Secure checkout is temporarily unavailable.');
-      await transact(state=>{const b=state.bookings.find(b=>b.id===booking.id);if(!b||b.status!=='pending_payment')throw new CommerceError(409,'Booking no longer available.');b.checkoutSessionId=checkout.id;return true},{bookings:by(eq('id',booking.id))});
+      await transact(state=>{const b=state.bookings.find(b=>b.id===booking.id);if(!b||b.status!=='pending_payment'||b.checkoutSessionId||Date.parse(b.createdAt)+300000<=Date.now())throw new CommerceError(409,'Booking no longer available.');b.checkoutSessionId=checkout.id;return true},{bookings:by(eq('id',booking.id))});
       return send(200,{success:true,checkoutUrl:checkout.url,booking:{...booking,checkoutSessionId:checkout.id}});
+    }
+    if(path==='/api/vip/test'&&req.method==='POST'){
+      if(!account||account.role!=='CUSTOMER'||!vipSandboxEnabled())return send(403,{error:'VIP_TEST_UNAVAILABLE'});
+      if(!await consumeLoginAttempt('vip-test:'+account.id,Date.now(),20))return send(429,{error:'LIMIT'});
+      const input=await body(req,512);
+      return send(200,await vipSandbox(account,req.headers.host,input.start===true));
     }
     if(path==='/api/payments/verify'&&req.method==='POST'){
       if(!account)return send(401,{message:'Sign in to verify your booking.'});const input=await body(req);
       if(typeof input.sessionId!=='string'||!/^cs_[A-Za-z0-9_]{10,250}$/.test(input.sessionId))return send(400,{message:'Invalid checkout reference.'});
       const b=(await readCommerce({bookings:by(eq('checkoutSessionId',input.sessionId),eq('userId',account.id))})).data.bookings.find(b=>b.checkoutSessionId===input.sessionId&&b.userId===account.id);if(!b)return send(404,{message:'Checkout not found for this account.'});
-      const checkout=await stripeClient().checkout.sessions.retrieve(input.sessionId);const booking=await settleCheckout(checkout);
-      return send(200,{success:true,paid:checkout.payment_status==='paid',booking});
+      if(!await consumeLoginAttempt('verify:'+account.id,Date.now(),60))return send(429,{message:'Please wait before checking payment again.'});
+      const client=settlementClient();
+      const checkout=await client.checkout.sessions.retrieve(input.sessionId);
+      const booking=await reviewSession(b,checkout,client);
+      return send(200,{success:true,paid:booking?.paymentStatus==='paid',expired:booking?.paymentStatus==='expired',booking});
     }
     if(path==='/api/bookings/cancel'&&req.method==='POST'){
       if(!actor)return send(401,{message:'Sign in first.'});const input=await body(req);const booking=await transact(state=>cancel(state,actor,input.id),bookingScope('id',input.id));return send(200,{success:true,booking});
@@ -264,14 +316,18 @@ export default async function handler(req:Request,res:ServerResponse){
       const generic='If this address has an account, a reset link will be sent.';
       const ip=String(req.headers['x-vercel-forwarded-for']||req.headers['x-forwarded-for']||'unknown').split(',')[0].trim();
       if(!await consumeLoginAttempt('reset:'+ip+':'+email))return send(429,{message:'Too many attempts. Please try again later.'});
-      const eligible=email===process.env.ADMIN_EMAIL||(await readCommerce({users:by(eq('email',email))})).data.users.some(u=>u.email===email&&!u.disabled);
-      if(!eligible)return send(200,{success:true,message:generic});
-      if(!process.env.RESEND_API_KEY||!process.env.PASSWORD_RESET_FROM){console.warn('Password recovery delivery is not configured');return send(200,{success:true,message:generic});}
+      const origin=recoveryOrigin();
+      if(!origin||!accountsConfigured||!process.env.BLOB_READ_WRITE_TOKEN||!process.env.RESEND_API_KEY||!process.env.PASSWORD_RESET_FROM){console.warn('Password recovery delivery is not configured');return send(200,{success:true,message:generic});}
       try{
+      const target=email===process.env.ADMIN_EMAIL
+        ? configured && !process.env.ADMIN_PASSWORD_RECOVERY_HASH && {id:user().id,hash:await adminPasswordHash()}
+        : (await readCommerce({users:by(eq('email',email))})).data.users.find(u=>u.email===email&&!u.disabled);
+      if(!target)return send(200,{success:true,message:generic});
+      const version=credentialVersion(target.id,target.hash);
       const token=randomBytes(32).toString('hex'),id=createHash('sha256').update(token).digest('hex');
-      await put('auth/resets/'+id+'.json',JSON.stringify({email,expires:Date.now()+15*60*1000,used:false}),{access:'private',addRandomSuffix:false,allowOverwrite:false,contentType:'application/json',cacheControlMaxAge:0});
-      const link='https://www.spoteradeals.com/?reset_token='+encodeURIComponent(token)+'#auth';
-      const sent=await fetch('https://api.resend.com/emails',{method:'POST',headers:{Authorization:'Bearer '+process.env.RESEND_API_KEY,'Content-Type':'application/json'},body:JSON.stringify({from:process.env.PASSWORD_RESET_FROM,to:[email],subject:'Reset your SpoteraDeals password',text:'Use this link to reset your password. It expires in 15 minutes: '+link})});
+      await put(authStoragePath('resets/'+id+'.json'),JSON.stringify({email,version,expires:Date.now()+15*60*1000,used:false}),{access:'private',addRandomSuffix:false,allowOverwrite:false,contentType:'application/json',cacheControlMaxAge:0});
+      const link=origin+'/?reset_token='+encodeURIComponent(token)+'#auth';
+      const sent=await fetch('https://api.resend.com/emails',{method:'POST',signal:AbortSignal.timeout(8000),redirect:'error',headers:{Authorization:'Bearer '+process.env.RESEND_API_KEY,'Content-Type':'application/json'},body:JSON.stringify({from:process.env.PASSWORD_RESET_FROM,to:[email],subject:'Reset your SpoteraDeals password',text:'Use this link to reset your password. It expires in 15 minutes: '+link})});
       if(!sent.ok)console.error('Password reset email delivery failed',sent.status);
       }catch(error){console.error('Password recovery delivery unavailable',error instanceof Error?error.name:'unknown')}
       return send(200,{success:true,message:generic});
@@ -280,26 +336,27 @@ export default async function handler(req:Request,res:ServerResponse){
       const input=await body(req);
       if(typeof input.token!=='string'||!/^[a-f0-9]{64}$/.test(input.token)||typeof input.password!=='string'||input.password.length<12||input.password.length>128)return send(400,{message:'Invalid reset link or password. Use 12–128 characters.'});
       const id=createHash('sha256').update(input.token).digest('hex');
-      const record=await get('auth/resets/'+id+'.json',{access:'private',useCache:false});
+      const record=await get(authStoragePath('resets/'+id+'.json'),{access:'private',useCache:false});
       if(!record||record.statusCode!==200)return send(400,{message:'This reset link is invalid or expired.'});
       const data=JSON.parse(await new Response(record.stream).text());
-      if(data.used||data.expires<Date.now()||typeof data.email!=='string')return send(400,{message:'This reset link is invalid or expired.'});
+      if(data.used!==false||!Number.isSafeInteger(data.expires)||data.expires<=Date.now()||typeof data.version!=='string'||typeof data.email!=='string')return send(400,{message:'This reset link is invalid or expired.'});
       const hash=await hashPasswordAsync(input.password);
       // Conditional write ensures only one concurrent request can consume a token.
-      try{await put('auth/resets/'+id+'.json',JSON.stringify({...data,used:true}),{access:'private',addRandomSuffix:false,allowOverwrite:true,ifMatch:record.blob.etag.replace(/^W\//,''),contentType:'application/json',cacheControlMaxAge:0})}
+      try{await put(authStoragePath('resets/'+id+'.json'),JSON.stringify({...data,used:true}),{access:'private',addRandomSuffix:false,allowOverwrite:true,ifMatch:record.blob.etag.replace(/^W\//,''),contentType:'application/json',cacheControlMaxAge:0})}
       catch{return send(400,{message:'This reset link has already been used.'})}
       if(data.email===process.env.ADMIN_EMAIL){
-        await put('auth/password.json',JSON.stringify({hash}),{access:'private',addRandomSuffix:false,allowOverwrite:true,contentType:'application/json',cacheControlMaxAge:0});
-        // An explicit emergency override must be removed after recovery.
+        const current=await adminPasswordRecord();
+        if(!configured||process.env.ADMIN_PASSWORD_RECOVERY_HASH||data.version!==credentialVersion(user().id,current.hash))return send(400,{message:'This reset link is invalid or expired.'});
+        await saveAdminPassword(hash,current.etag);
       }else{
-        await transact(state=>{const account=state.users.find(u=>u.email===data.email&&!u.disabled);if(!account)throw new CommerceError(404,'Account unavailable.');account.hash=hash;return true},{users:by(eq('email',data.email))});
+        await transact(state=>{const account=state.users.find(u=>u.email===data.email&&!u.disabled);if(!account||data.version!==credentialVersion(account.id,account.hash))throw new CommerceError(400,'This reset link is invalid or expired.');account.hash=hash;return true},{users:by(eq('email',data.email))});
       }
       return send(200,{success:true,message:'Password updated. You can now sign in.'});
     }
     if(path==='/api/auth/login'&&req.method==='POST'){
-      if(!configured)return send(503,{error:'ADMIN_NOT_CONFIGURED'});
+      if(!accountsConfigured)return send(503,{error:'ACCOUNTS_NOT_CONFIGURED'});
       const input=await body(req);
-      if(typeof input.email!=='string'||typeof input.password!=='string'||input.password.length>1024)return send(400,{error:'INVALID_INPUT'});
+      if(typeof input.email!=='string'||typeof input.password!=='string'||input.email.length>254||input.password.length>1024)return send(400,{error:'INVALID_INPUT'});
       const ip=String(req.headers['x-vercel-forwarded-for']||req.headers['x-forwarded-for']||req.socket?.remoteAddress||'unknown').split(',')[0].trim();
       const attempt=await reserveLoginAttempt('login:'+ip+':'+input.email.trim().toLowerCase());
       const ipAttempt=attempt?await reserveLoginAttempt('login-ip:'+ip,Date.now(),80):null;
@@ -307,10 +364,11 @@ export default async function handler(req:Request,res:ServerResponse){
       const verifyLogin=async(hash:unknown)=>{try{return await verifyPasswordAsync(input.password,hash)}catch(error){if(error instanceof Error&&error.message==='PASSWORD_WORK_BUSY')await Promise.all([attempt.release(),ipAttempt.release()]);throw error}};
       if(input.email.trim().toLowerCase()!==process.env.ADMIN_EMAIL){
         const a=(await readCommerce({users:by(eq('email',input.email.trim().toLowerCase()))})).data.users.find(u=>u.email===input.email.trim().toLowerCase()&&!u.disabled);
-        if(!a||!await verifyLogin(a.hash))return send(401,{message:'Incorrect email or password.'});
+        if(!a||!await verifyLogin(a.hash)||(a.role==='PARTNER'&&!await approvedMerchant(a.businessId)))return send(401,{message:'Incorrect email or password.'});
         await Promise.all([attempt.release(),ipAttempt!.release()]);
         res.setHeader('Set-Cookie',[`spotera_account=${accountCookie(a)}; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age=28800`,'spotera_admin=; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age=0']);return send(200,{success:true,token:'cookie-session',user:publicAccount(a,true)});
       }
+      if(!configured)return send(503,{error:'ADMIN_NOT_CONFIGURED'});
       const hash=await adminPasswordHash();
       const valid=await verifyLogin(hash);
       if(!valid||input.email.trim().toLowerCase()!==process.env.ADMIN_EMAIL)return send(401,{error:'INVALID_CREDENTIALS',message:'Incorrect email or password.'});
@@ -321,19 +379,25 @@ export default async function handler(req:Request,res:ServerResponse){
     if(path==='/api/auth/change-password'&&req.method==='POST'){
       if(!owner&&!account)return send(401,{error:'AUTHENTICATION_REQUIRED'});
       const input=await body(req);if(typeof input.newPassword!=='string'||input.newPassword.length<12||input.newPassword.length>128)return send(400,{message:'Use a password between 12 and 128 characters.'});
+      if(typeof input.currentPassword!=='string'||input.currentPassword.length>1024)return send(403,{message:'Enter your current password.'});
+      const current=owner?await adminPasswordRecord():null;
+      const credential=owner?(process.env.ADMIN_PASSWORD_RECOVERY_HASH||current!.hash):account!.hash;
+      const attempt=await reserveLoginAttempt('password-change:'+actor!.id);
+      if(!attempt)return send(429,{message:'Too many attempts. Please try again later.'});
+      if(!await verifyPasswordAsync(input.currentPassword,credential))return send(403,{message:'Incorrect current password.'});
+      await attempt.release();
       const hash=await hashPasswordAsync(input.newPassword);
       if(!owner&&account){
-        if(typeof input.currentPassword!=='string'||input.currentPassword.length>128||!await verifyPasswordAsync(input.currentPassword,account.hash))return send(403,{message:'Incorrect current password.'});
         const updated=await transact(state=>{const a=state.users.find(u=>u.id===account.id&&!u.disabled);if(!a||a.hash!==account.hash)throw new CommerceError(409,'Sign in again.');a.hash=hash;return a},accountScope(account.id));
         res.setHeader('Set-Cookie',`spotera_account=${accountCookie(updated)}; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age=28800`);return send(200,{success:true});
       }
-      await put('auth/password.json',JSON.stringify({hash}),{access:'private',addRandomSuffix:false,allowOverwrite:true,contentType:'application/json',cacheControlMaxAge:0});
+      await saveAdminPassword(hash,current!.etag);
       res.setHeader('Set-Cookie',`spotera_admin=${issueAdminSession(process.env.ADMIN_EMAIL!,Date.now(),hash)}; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age=28800`);
       return send(200,{success:true});
     }
     if(path==='/api/media'  && req.method==='GET'){
       const name=url.searchParams.get('name')||'';if(!/^[a-f0-9-]{36}\.(jpg|png|webp|mp4|webm)$/.test(name))return send(404,{error:'NOT_FOUND'});
-      const file=await get(`media/${name}`,{access:'private'});if(!file||file.statusCode!==200)return send(404,{error:'NOT_FOUND'});
+      const file=await get(contentPath(`media/${name}`),{access:'private'});if(!file||file.statusCode!==200)return send(404,{error:'NOT_FOUND'});
       res.setHeader('Content-Type',file.blob.contentType);res.setHeader('Cache-Control','public, max-age=3600');res.end(Buffer.from(await new Response(file.stream).arrayBuffer()));return;
     }
     if(path==='/api/intro-config'&&req.method==='GET'){const {data}=await readPublished();return send(200,{success:true,intro:restoreOriginalIntro(data.intro)||null});}
@@ -401,7 +465,7 @@ export default async function handler(req:Request,res:ServerResponse){
         const input=await body(req);const ext:Record<string,string>={'image/jpeg':'jpg','image/png':'png','image/webp':'webp','video/mp4':'mp4','video/webm':'webm'};
         if(!ext[input.contentType]||typeof input.base64!=='string'||!/^[A-Za-z0-9+/]*={0,2}$/.test(input.base64))return send(400,{error:'INVALID_MEDIA'});
         const bytes=Buffer.from(input.base64,'base64');if(bytes.length>2_500_000)return send(413,{error:'FILE_TOO_LARGE',message:'Maximum file size is 2.5 MB. Use an HTTPS link for larger videos.'});
-        const name=`${randomUUID()}.${ext[input.contentType]}`;await put(`media/${name}`,bytes,{access:'private',addRandomSuffix:false,contentType:input.contentType});
+        const name=`${randomUUID()}.${ext[input.contentType]}`;await put(contentPath(`media/${name}`),bytes,{access:'private',addRandomSuffix:false,contentType:input.contentType});
         return send(200,{success:true,url:`/api/media?name=${name}`});
       }
       if(path==='/api/admin/content'&&req.method==='POST'){
@@ -421,7 +485,7 @@ export default async function handler(req:Request,res:ServerResponse){
       }
       if(path==='/api/admin/business-account'&&req.method==='POST'){
         const input=await body(req);const email=String(input.email||'').trim().toLowerCase();const {data}=await readPublished();
-        if(!data.businesses?.some((b:any)=>b.id===input.businessId)||!/^\S+@\S+\.\S+$/.test(email)||email===process.env.ADMIN_EMAIL||typeof input.password!=='string'||input.password.length<12||input.password.length>128)return send(400,{message:'Select a business, valid email, and a password of 12–128 characters.'});
+        if(!await approvedMerchant(input.businessId)||!/^\S+@\S+\.\S+$/.test(email)||email===process.env.ADMIN_EMAIL||typeof input.password!=='string'||input.password.length<12||input.password.length>128)return send(400,{message:'Select an approved business, valid email, and a password of 12–128 characters.'});
         const passwordHash=await hashPasswordAsync(input.password);
         const a=await transact(state=>{const existing=state.users.find(u=>u.email===email);if(existing&&existing.role!=='PARTNER')throw new CommerceError(409,'That email belongs to a customer.');if(existing){existing.hash=passwordHash;existing.businessId=input.businessId;existing.disabled=false;return existing}const created={id:randomUUID(),email,name:data.businesses.find((b:any)=>b.id===input.businessId).name,hash:passwordHash,role:'PARTNER' as const,businessId:input.businessId};state.users.push(created);return created},{users:by(eq('email',email))});return send(200,{success:true,user:publicAccount(a)});
       }
@@ -431,7 +495,7 @@ export default async function handler(req:Request,res:ServerResponse){
         return send(405,{message:'Invalid method.'});
       }
       if(path==='/api/admin/requests'&&req.method==='GET'){
-        const state=(await readCommerce({familyRequests:{limit:200},familyQuotes:{}})).data;
+        const state=(await readCommerce({familyRequests:{limit:200},familyQuotes:{related:{collection:'familyRequests',field:'id',targetField:'requestId',match:[],limit:200}}})).data;
         const quotesByRequest=new Map<string,NonNullable<typeof state.familyQuotes>>();
         for(const quote of state.familyQuotes||[]){const quotes=quotesByRequest.get(quote.requestId)||[];quotes.push(quote);quotesByRequest.set(quote.requestId,quotes)}
         return send(200,{requests:(state.familyRequests||[]).slice(0,200).map(({ownerId,...r})=>({...r,quotes:quotesByRequest.get(r.id)||[]}))});

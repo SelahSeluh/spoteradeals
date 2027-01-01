@@ -108,4 +108,19 @@ test('a booking date before the published offer start cannot be reserved',()=>{
  assert.throws(()=>reserve(emptyCommerce(),customer,{...deal,startDate:'2026-10-23'},input,now));
 });
 
+test('repeated checkout cannot duplicate a pending or funded reservation with spare stock',()=>{
+ const state=emptyCommerce(),offer={...deal,bookingSlotCapacity:100};
+ state.users.push({...customer,refundPoints:30000});
+ const order={...input,date:'2026-10-23'};
+ const first=reserve(state,customer,offer,order,now);
+ assert.throws(()=>reserve(state,customer,offer,order,now),/matching reservation/);
+ payWithPoints(state,first.id,customer,now);
+ assert.throws(()=>reserve(state,customer,offer,order,now),/matching reservation/);
+ assert.equal(state.users[0].refundPoints,20000);
+ assert.equal(state.bookings.length,1);
+ assert.equal(state.pointsLedger?.length,1);
+ cancel(state,customer,first.id,now);
+ assert.notEqual(reserve(state,customer,offer,order,now).id,first.id);
+});
+
 test('paid no-show cannot reclaim points, including same-day or later cancellation',()=>{const state=emptyCommerce(),b=paid(state);for(const time of [Date.parse('2026-10-21T20:00:00Z'),now,now+30*86400000])assert.throws(()=>cancel(state,customer,b.id,time),/before the booked day/);assert.equal(state.users[0].refundPoints,undefined);assert.equal(state.pointsLedger,undefined);const expired=visibleBookings(state,customer,now+86400000)[0];assert.equal(expired.status,'no_show');assert.equal(expired.bookingCode,'');assert.equal(expired.qrCodeData,'')});

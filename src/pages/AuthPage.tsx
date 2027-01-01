@@ -1,3 +1,4 @@
+import {readAuthStatus} from '../services/authStatus';
 import {customerText} from '../lib/customerLocale';
 import {PublicIntro} from '../components/PublicIntro';
 import {LanguagePicker,MapArtwork,useDesignText} from '../components/DesignPrimitives';
@@ -20,7 +21,7 @@ import {
 import { useApp } from '../context/AppContext';
 import { useToast } from '../context/ToastContext';
 import { SpoteraLogo } from '../components/SpoteraLogo';
-import { GoogleSignInButton } from '../components/GoogleSignInButton';
+
 import { authService } from '../services/authService';
 import { safeSessionStorage } from '../utils/storage';
 import { PaperWordmark } from '../components/Navbar';
@@ -76,20 +77,23 @@ export const AuthPage: React.FC = () => {
     }
   };
 
-  const handleGoogleSuccess = (user: any, token?: string) => {
-    handleAuthSuccess(user, token);
-    showToast.success(`Welcome to SpoteraDeals, ${user.name || 'Member'}!`);
-    navigateToDestination();
-  };
-
-  const handleGoogleError = (err: string) => {
-    setErrorMsg(err);
-    showToast.error(err);
-  };
-
-  const handleAppleAuth = () => {
-    setErrorMsg('Apple sign-in is not available yet. Please use email or continue as a guest.');
-  };
+  const [providers,setProviders]=useState<string[]>([]);
+  React.useEffect(()=>{
+    if(new URLSearchParams(location.search).has('social_error'))setErrorMsg('Sign-in failed. Use your original sign-in method or create an account.');
+    void readAuthStatus().then(data=>{
+      if(Array.isArray(data.providers))setProviders(['google','apple'].filter(p=>data.providers?.includes(p)));
+    }).catch(()=>{});
+  },[]);
+  async function signIn(provider:string){
+    if(activeTab==='register'&&!consent){setErrorMsg(d('consent'));return}
+    setIsSubmitting(true);
+    try{
+      const response=await fetch('/api/auth/social/start',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({provider,register:activeTab==='register',consent})});
+      const data=await response.json();
+      if(!response.ok||!/^https:\/\/[a-z0-9-]+\.supabase\.co\/auth\/v1\/authorize\?/.test(data.url))throw new Error();
+      location.assign(data.url);
+    }catch{setErrorMsg('Sign-in unavailable. Please try email.');setIsSubmitting(false)}
+  }
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -312,10 +316,11 @@ export const AuthPage: React.FC = () => {
           <label>{d('email')}<input type="email" required maxLength={254} autoComplete="email" placeholder="name@example.com" dir="ltr" value={email} onChange={e=>setEmail(e.target.value)}/></label>
           <label>{d('password')}<span className="fn-password"><input type={showPassword?'text':'password'} required minLength={activeTab==='register'?12:1} maxLength={128} autoComplete={activeTab==='login'?'current-password':'new-password'} value={password} onChange={e=>setPassword(e.target.value)} /><button type="button" aria-pressed={showPassword} aria-label={showPassword?d('hidePassword'):d('showPassword')} onClick={()=>setShowPassword(!showPassword)}>{showPassword?<EyeOff size={18}/>:<Eye size={18}/>}</button></span></label>
           {activeTab==='register'&&<label className="fn-consent"><input type="checkbox" required checked={consent} onChange={e=>setConsent(e.target.checked)}/><span>{d('consent')}</span></label>}
-          {activeTab==='login'&&<button type="button" className="sd-auth-forgot" onClick={()=>{setResetMode(true);setErrorMsg(null)}}>{d('forgot')}</button>}
+          {activeTab==='login'&&<button type="button" className="sd-auth-forgot min-h-[44px]" onClick={()=>{setResetMode(true);setErrorMsg(null)}}>{d('forgot')}</button>}
           <button className="sd-auth-submit" type="submit" disabled={isSubmitting}>{isSubmitting?d('wait'):activeTab==='login'?d('login'):d('register')}</button>
         </form>}
-        {!resetMode&&!resetToken&&<button className="sd-auth-guest" type="button" onClick={handleGuest}>{d('guest')} →</button>}
+        {!resetMode&&!resetToken&&providers.map(p=><button className="sd-auth-guest min-h-[44px]" disabled={isSubmitting} key={p} type="button" onClick={()=>signIn(p)}>{customerText(p==='apple'?'Continue with Apple':'Continue with Google',language)}</button>)}
+        {!resetMode&&!resetToken&&<button className="sd-auth-guest min-h-[44px]" type="button" onClick={handleGuest}>{d('guest')} →</button>}
         {!resetMode&&!resetToken&&<a className="sd-auth-about" href="/about" onClick={e=>{e.preventDefault();setActiveView('about')}}>{customerText("About SpoteraDeals",language)}</a>}
         <div className="sd-auth-legal">{customerText("By continuing, you agree to our",language)} <button type="button" onClick={()=>setActiveView('terms')}>{d('terms')}</button> {customerText('and',language)} <button type="button" onClick={()=>setActiveView('privacy')}>{d('privacy')}</button>{language==='ur'?' سے اتفاق کرتے ہیں۔':language==='zh'?'。':'.'}</div>
       </section>

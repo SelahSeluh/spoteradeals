@@ -107,9 +107,9 @@ export const DealDetailPage: React.FC<DealDetailPageProps> = ({ onClaimCoupon, o
   useEffect(()=>{
     if(!deal?.id||!bookingDate||!capacityTracked)return;
     const ctrl=new AbortController();setAvailabilityError('');
-    fetch('/api/deals/availability?'+new URLSearchParams({dealId:deal.id,date:bookingDate}),{signal:ctrl.signal,cache:'no-store'}).then(async r=>{const data=await r.json();if(!r.ok||!data.success)throw new Error('Unable to check availability.');if(!ctrl.signal.aborted)setAvailability({key:availabilityKey,slots:data.slots})}).catch(()=>{if(!ctrl.signal.aborted)setAvailabilityError(availabilityKey)});
+    fetch('/api/deals/availability?'+new URLSearchParams({dealId:deal.id,date:bookingDate}),{signal:ctrl.signal,cache:'no-store',...(isLoggedIn?{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'}:{})}).then(async r=>{const data=await r.json();if(!r.ok||!data.success)throw new Error('Unable to check availability.');if(!ctrl.signal.aborted)setAvailability({key:availabilityKey,slots:data.slots})}).catch(()=>{if(!ctrl.signal.aborted)setAvailabilityError(availabilityKey)});
     return()=>ctrl.abort();
-  },[availabilityKey,capacityTracked,JSON.stringify(slots)]);
+  },[availabilityKey,capacityTracked,isLoggedIn,JSON.stringify(slots)]);
   const currentAvailability=availability?.key===availabilityKey?availability.slots:null;
   const quantityNeeded=deal?.priceMode==='guest'?guestsCount:1;
   const access=useCheckoutAccess((deal?.discountPrice ?? 0)*quantityNeeded);

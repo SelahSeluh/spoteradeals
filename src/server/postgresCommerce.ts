@@ -7,7 +7,7 @@ export const tables={
 } as const;
 export type Collection=keyof typeof tables;
 type Condition={field:string;value:string};
-export type Filter={where?:Condition[];limit?:number;related?:{collection:Collection;field:string;targetField?:string;match:Condition[]}};
+export type Filter={where?:Condition[];limit?:number;related?:{collection:Collection;field:string;targetField?:string;match:Condition[];limit?:number}};
 export type Scope=Partial<Record<Collection,Filter>>;
 type Row={id:string;data:any};
 export interface Queryable {query(sql:string,params?:any[]):Promise<{rows:any[];rowCount?:number|null}>}
@@ -64,15 +64,27 @@ Cea13BX2ZgJc7Au30vihLhub52De4P/4gonKsNHYdbWjg7OWKwNv/zitGDVDB9Y2
 CMTyZKG3XEu5Ghl1LEnI3QmEKsqaCLv12BnVjbkSeZsMnevJPs1Ye6TjjJwdik5P
 o/bKiIz+Fq8=
 -----END CERTIFICATE-----`;
+// pg parses URL parameters after explicit connection options. Keep remote
+// certificate validation under server control, including for sslmode=require.
+export function databaseOptions(raw:string){
+ const url=new URL(raw);
+ if(!['postgres:','postgresql:'].includes(url.protocol))throw new Error('INVALID_DATABASE_URL');
+ const local=['127.0.0.1','localhost','[::1]'].includes(url.hostname);
+ const localPlain=local&&url.searchParams.get('sslmode')==='disable';
+ for(const key of [...url.searchParams.keys()]){
+   if(/^(ssl|uselibpqcompat|host|port|connectionString)/i.test(key))url.searchParams.delete(key);
+ }
+ const ssl=localPlain?false:url.hostname.endsWith('.pooler.supabase.com')
+   ?{rejectUnauthorized:true,ca:SUPABASE_POOLER_CA}:{rejectUnauthorized:true};
+ return {connectionString:url.toString(),ssl};
+}
 let pool:Pool|undefined;
 export function dbPool(){
  const connectionString=process.env.SPOTERA_DATABASE_URL||process.env.DATABASE_URL;
  if(!connectionString)throw new Error('DATABASE_URL_MISSING');
  if(!pool){
    // Supabase's managed pooler uses its own published CA; keep hostname and certificate checks enabled.
-   const host=new URL(connectionString).hostname;
-   const ssl=host.endsWith('.pooler.supabase.com')?{rejectUnauthorized:true,ca:SUPABASE_POOLER_CA}:{rejectUnauthorized:true};
-   pool=new Pool({connectionString,ssl,max:3,connectionTimeoutMillis:7000,idleTimeoutMillis:10000,statement_timeout:12000,application_name:'spotera-commerce'});pool.on('error',reportDatabaseFailure);
+   pool=new Pool({...databaseOptions(connectionString),max:3,connectionTimeoutMillis:7000,idleTimeoutMillis:10000,statement_timeout:12000,application_name:'spotera-commerce'});pool.on('error',reportDatabaseFailure);
  }
  return pool;
 }
@@ -105,7 +117,12 @@ function selectedSql(k:Collection,filter:Filter,args:any[]){
  for(const c of filter.where||[]){args.push(c.value);query+=' and '+fieldSql(k,c.field,'r')+'=$'+args.length}
  if(filter.related){
   const rel=filter.related;query+=' and '+fieldSql(k,rel.targetField||'id','r')+' in (select '+fieldSql(rel.collection,rel.field,'z')+' from spotera.'+tables[rel.collection]+' z where z.environment=$1';
-  for(const c of rel.match){args.push(c.value);query+=' and '+fieldSql(rel.collection,c.field,'z')+'=$'+args.length}query+=')';
+  for(const c of rel.match){args.push(c.value);query+=' and '+fieldSql(rel.collection,c.field,'z')+'=$'+args.length}
+  if(rel.limit!==undefined){
+   if(!Number.isInteger(rel.limit)||rel.limit<1||rel.limit>10000)throw new Error('INVALID_LIMIT');
+   args.push(rel.limit);query+=" order by coalesce(z.data->>'createdAt',z.data->>'at','') desc,z.id limit $"+args.length;
+  }
+  query+=')';
  }
  query+=" order by coalesce(r.data->>'createdAt',r.data->>'at','') desc,r.id";
  if(filter.limit!==undefined){if(!Number.isInteger(filter.limit)||filter.limit<0||filter.limit>10000)throw new Error('INVALID_LIMIT');args.push(filter.limit);query+=' limit $'+args.length}

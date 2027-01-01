@@ -42,9 +42,7 @@ import { useApp } from '../context/AppContext';
 import { useToast } from '../context/ToastContext';
 import { DealCard } from '../components/DealCard';
 import { SpoteraEmptyState } from '../components/SpoteraEmptyState';
-import { GoogleSignInButton } from '../components/GoogleSignInButton';
 import { Coupon, Booking, Deal, City } from '../types';
-import { safeStorage } from '../utils/storage';
 
 interface UserProfilePageProps {
   onClaimCoupon: (deal: Deal) => void;
@@ -174,7 +172,6 @@ export const UserProfilePage: React.FC<UserProfilePageProps> = ({ onClaimCoupon,
         location: cityInput,
         avatar: customPhotoUrl || prev.avatar,
       };
-      safeStorage.setItem('spotera_user', JSON.stringify(updated));
       return updated;
     });
     setActiveModal(null);
@@ -221,26 +218,17 @@ export const UserProfilePage: React.FC<UserProfilePageProps> = ({ onClaimCoupon,
           <Users className="w-10 h-10 text-white" />
         </div>
         <div className="space-y-2">
-          <h1 className="text-2xl font-black text-slate-900 font-sans tracking-tight"><LocaleText value={"Profile"}/></h1>
+          <h1 className="text-2xl font-black text-slate-900 font-sans tracking-tight"><LocaleText value={activeView==='coupons'?'Coupons':'Profile'}/></h1>
           <p className="text-xs text-slate-500 leading-relaxed max-w-xs mx-auto"><LocaleText value={"Sign in to access your wallet, saved deals, active voucher QR passes, and family bookings."}/></p>
         </div>
 
         <div className="space-y-3 pt-2">
-          <GoogleSignInButton
-            onSuccess={(u, tok) => {
-              handleAuthSuccess(u, tok);
-              showToast.success(`Welcome to SpoteraDeals!`);
-            }}
-            onError={(msg) => showToast.error(msg)}
-            label="Continue with Google"
-            disabled
-            size="lg"
-          />
+
 
           <button
             onClick={() => setActiveView('auth')}
             className="w-full py-3 px-6 bg-[#0D9CFD] hover:bg-[#0B8AE0] text-white text-xs font-extrabold rounded-2xl shadow-xs transition-all cursor-pointer min-h-[44px]"
-          ><LocaleText value={"Sign In with Email / Register"}/></button>
+          ><LocaleText value={"Sign In / Register"}/></button>
 
           <button
             onClick={() => setActiveView('explore')}
@@ -277,7 +265,7 @@ export const UserProfilePage: React.FC<UserProfilePageProps> = ({ onClaimCoupon,
             >
               <ChevronLeft className="w-5 h-5" />
             </button>
-            <h1 className="text-base sm:text-lg font-bold text-slate-900 tracking-wide uppercase"><LocaleText value={"Profile"}/></h1>
+            <h1 className="text-base sm:text-lg font-bold text-slate-900 tracking-wide uppercase"><LocaleText value={activeView==='coupons'?'Coupons':'Profile'}/></h1>
             <span className="text-xs font-semibold text-[#0C5CAB] bg-sky-50 px-2.5 py-0.5 rounded-full border border-sky-200/60 font-mono">
               @{usernameInput}
             </span>

@@ -11,21 +11,25 @@
 - The policy is disclosed in EN/AR/FR/RU before checkout, accepted explicitly, and stored with version/time. Cash refunds legally required and card disputes are not overridden by the policy; contact support for these exceptions.
 - No real customer data is migrated or deleted by this release. Existing unpaid reservations require support review, not automatic conversion to paid bookings.
 
-## Required production setup
+## Launch lock
 
-Confirmed receiving account: **Nextwave blogging services**, `acct_1TOui83YTRMQpiD2`.
+This branch blocks new production checkout and points reservations in server code. No environment variable can unlock new production bookings. Existing signed settlement, refund and dispute handlers are retained. Leave live credentials and payment flags unchanged. Require business licensing, payment account verification, isolated provider testing, security review and a separately approved release before accepting money.
 
-Store these as **Production Secret** environment variables in the existing Vercel `spotera-deals` project. Never paste keys into chat or commit them:
+## Configuration reference for isolated testing
 
-- `STRIPE_RESTRICTED_KEY`: an account-specific restricted key with minimum permissions for reading own account and creating/retrieving Checkout Sessions, including inline price/product creation as required. Do not grant payouts or bank-account changes.
-- `STRIPE_WEBHOOK_SECRET`: signing secret for `https://www.spoteradeals.com/api/payments/webhook`.
-- `STRIPE_PAYMENTS_ENABLED`: `true` only after sandbox and endpoint verification. Leave unset until ready.
+Account pinned by the source code, ownership still requires verification: **Nextwave blogging services**, `acct_1TOui83YTRMQpiD2`.
+
+Use only sandbox credentials in an isolated preview. Never paste keys into chat or commit them:
+
+- `STRIPE_RESTRICTED_KEY` must be a sandbox restricted key scoped to the required account, Checkout, price and PaymentIntent reads and session creation.
+- `STRIPE_WEBHOOK_SECRET`: signing secret for `https://<isolated-preview-host>/api/payments/webhook`.
+- `STRIPE_PAYMENTS_ENABLED`: `true` only within a disposable sandbox during approved test runs. Keep off elsewhere.
 
 Webhook events: `checkout.session.completed`, `checkout.session.async_payment_succeeded`, `checkout.session.async_payment_failed`, `checkout.session.expired`.
 
 Stripe connection in ChatGPT does **not** give the deployed website a reusable API credential. The account owner must securely provision the restricted key in Vercel. No client-side/publishable key is needed for hosted Checkout.
 
-Redeploy after environment changes. `/api/health` reports `paymentsConfigured` without exposing secrets. It only reports the presence of configuration, not successful account verification. Starting checkout also checks the key's own account and `charges_enabled` before creating a session.
+`/api/health` reports `paymentsConfigured` without exposing secrets. It only reports the presence of configuration, not successful account verification. Starting checkout also checks the key's own account and `charges_enabled` before creating a session.
 
 ## Verification before activation
 

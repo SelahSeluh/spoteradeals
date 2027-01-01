@@ -12,6 +12,8 @@ test('fresh launches choose the verified account destination, not a cached profi
  assert.equal(launchDestination('partners',undefined,true,false,false),'partners');
  assert.equal(launchDestination('auth',undefined,true,false,false),'auth');
  assert.equal(launchDestination('settings',undefined,true,false,false),'auth');
+ assert.equal(launchDestination('business-detail',undefined,true,false,false),'business-detail');
+ assert.equal(launchDestination('profile',undefined,true,true,false),'auth');
 });
 test('server cookie is authoritative; anonymous, revoked and unreachable sessions are distinct',async()=>{
  const user={id:'test-user',email:'test@example.com',role:'CUSTOMER'};
