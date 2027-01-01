@@ -8,6 +8,11 @@ const config: CapacitorConfig = {
     androidScheme: 'https',
     iosScheme: 'capacitor'
   },
+  android: {
+    // Capacitor 7 defaults to no inset adjustment. Android 16 cannot opt out of edge-to-edge.
+    // Keep touch targets, the navigation bar and landscape cutouts inside the usable WebView.
+    adjustMarginsForEdgeToEdge: 'force'
+  },
   plugins: {
     // Scope native HTTP calls explicitly in nativeApiFetch; preserve WebView web semantics.
     CapacitorHttp: { enabled: false },

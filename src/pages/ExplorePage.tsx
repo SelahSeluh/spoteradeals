@@ -59,6 +59,41 @@ export const ExplorePage: React.FC<ExplorePageProps> = ({ onClaimCoupon, onBookN
   const d=useDesignText();
   const labels=useDiscoveryLabels();
   const panel=React.useRef<HTMLDialogElement>(null);
+  // Older Safari/WKWebView versions render the dialog element but lack showModal().
+  // Keep the same filter UI available with a keyboard-accessible modal fallback.
+  const [fallbackPanelOpen,setFallbackPanelOpen]=useState(false);
+  const openPanel=()=>{
+    const dialog=panel.current;
+    if(!dialog)return;
+    if(typeof dialog.showModal==='function'){
+      if(!dialog.open)dialog.showModal();
+    }else setFallbackPanelOpen(true);
+  };
+  const closePanel=()=>{
+    const dialog=panel.current;
+    if(dialog&&typeof dialog.close==='function'&&dialog.open)dialog.close();
+    setFallbackPanelOpen(false);
+  };
+  React.useEffect(()=>{
+    if(!fallbackPanelOpen||!panel.current)return;
+    const dialog=panel.current;
+    const previous=document.activeElement as HTMLElement|null;
+    const overflow=document.body.style.overflow;
+    document.body.style.overflow='hidden';
+    const focusable=()=>Array.from(dialog.querySelectorAll<HTMLElement>('button:not([disabled]),input:not([disabled]),select:not([disabled]),textarea:not([disabled]),a[href],summary,[tabindex="0"]')).filter(e=>e.getClientRects().length>0);
+    (focusable()[0]||dialog).focus();
+    const onKey=(e:KeyboardEvent)=>{
+      if(e.key==='Escape'){e.preventDefault();setFallbackPanelOpen(false);return}
+      if(e.key!=='Tab')return;
+      const items=focusable(),first=items[0],last=items[items.length-1];
+      if(!first){e.preventDefault();dialog.focus();return}
+      const active=document.activeElement;
+      if(e.shiftKey&&(active===first||!dialog.contains(active))){e.preventDefault();last.focus()}
+      else if(!e.shiftKey&&(active===last||!dialog.contains(active))){e.preventDefault();first.focus()}
+    };
+    document.addEventListener('keydown',onKey);
+    return ()=>{document.removeEventListener('keydown',onKey);document.body.style.overflow=overflow;previous?.focus()};
+  },[fallbackPanelOpen]);
   const [childrenAges, setChildrenAges] = useState<number[]>([]);
   const [query,setQuery]=useState('');
   const [viewMode, setViewMode] = useState<'grid' | 'map'>('grid');
@@ -188,15 +223,16 @@ export const ExplorePage: React.FC<ExplorePageProps> = ({ onClaimCoupon, onBookN
         <div className="sd-title"><h1>{d('explore')}</h1></div>
         <div className="fn-explore-search sd-search">
           <label><Search size={20}/><input type="search" aria-label={labels.search} placeholder={labels.search} value={query} onChange={e=>setQuery(e.target.value)}/></label>
-          <button type="button" aria-haspopup="dialog" className="sd-filter-btn" onClick={()=>panel.current?.showModal()}><SlidersHorizontal size={17}/>{labels.filters}{count>0&&<b>{count}</b>}</button>
+          <button type="button" aria-haspopup="dialog" className="sd-filter-btn" onClick={openPanel}><SlidersHorizontal size={17}/>{labels.filters}{count>0&&<b>{count}</b>}</button>
         </div>
         <div className="sd-cats" role="group" aria-label={t('filterByCategory')}>
           {categories.map(({id,title,icon:Icon})=><button type="button" key={id} aria-pressed={selectedCategory===id} onClick={()=>setSelectedCategory(id as typeof selectedCategory)}><Icon size={16}/>{title}</button>)}
           {!categories.some(c=>c.id===selectedCategory)&&<button type="button" aria-pressed="true" onClick={()=>setSelectedCategory('All')}>{translateLiteral(selectedCategory,language)} ×</button>}
         </div>
-        <dialog className="sd-filter-panel" ref={panel} aria-labelledby="sd-filter-name" onClick={e=>{if(e.target===panel.current)panel.current?.close()}}>
+        {fallbackPanelOpen&&<div className="sd-filter-fallback-backdrop" aria-hidden="true" onClick={closePanel}/>}
+        <dialog className={`sd-filter-panel${fallbackPanelOpen?' sd-filter-fallback':''}`} ref={panel} open={fallbackPanelOpen||undefined} role="dialog" aria-modal="true" tabIndex={-1} aria-labelledby="sd-filter-name" onClick={e=>{if(e.target===panel.current)closePanel()}}>
           <div className="sd-panel-inner">
-            <div className="sd-panel-top"><h2 id="sd-filter-name">{labels.filters}</h2><button type="button" aria-label={t('close')} onClick={()=>panel.current?.close()}><X size={20}/></button></div>
+            <div className="sd-panel-top"><h2 id="sd-filter-name">{labels.filters}</h2><button type="button" aria-label={t('close')} onClick={closePanel}><X size={20}/></button></div>
             <div className="sd-fields">
               <label>{t('sortBy')}<select value={sort} onChange={e=>setSort(e.target.value)}>
                 <option value="recommended">{labels.recommended}</option>
@@ -238,7 +274,7 @@ export const ExplorePage: React.FC<ExplorePageProps> = ({ onClaimCoupon, onBookN
             </div>
             <div className="sd-panel-actions">
               <button type="button" onClick={reset}>{t('resetAll')}</button>
-              <button type="button" disabled={locating||invalidPriceRange(range)} onClick={()=>panel.current?.close()}>{labels.show}</button>
+              <button type="button" disabled={locating||invalidPriceRange(range)} onClick={closePanel}>{labels.show}</button>
             </div>
           </div>
         </dialog>
