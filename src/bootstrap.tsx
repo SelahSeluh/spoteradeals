@@ -2,6 +2,7 @@ import '@fontsource/kalam/400.css';
 import '@fontsource/kalam/700.css';
 import '@fontsource/nunito-sans/400.css';
 import '@fontsource/nunito-sans/700.css';
+import { Capacitor } from '@capacitor/core';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import App from './App.tsx';
@@ -15,8 +16,9 @@ import './paper-reference.css';
 import './components/discoveryControls.css';
 
 
-// Safely unregister stale service workers in development to prevent caching issues in iframe preview
-if (import.meta.env.DEV) {
+// Native apps ship their own local assets. A web service worker must not intercept
+// the Capacitor WebView's localhost requests. Also clean up workers from older APKs.
+if (import.meta.env.DEV || Capacitor.isNativePlatform()) {
   try {
     if (typeof navigator !== 'undefined' && 'serviceWorker' in navigator) {
       navigator.serviceWorker.getRegistrations().then((regs) => {
