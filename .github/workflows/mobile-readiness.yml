@@ -18,15 +18,6 @@ jobs:
         with:
           distribution: temurin
           java-version: '21'
-      - name: Resolve patched build-time dependency
-        run: npm install --package-lock-only --ignore-scripts --no-fund
-      - name: Export candidate lockfile
-        uses: actions/upload-artifact@v4
-        with:
-          name: mobile-audited-lock
-          path: package-lock.json
-          if-no-files-found: error
-          retention-days: 1
       - name: Install locked dependencies
         run: npm ci --no-audit --no-fund
       - name: Block high and critical dependency vulnerabilities
