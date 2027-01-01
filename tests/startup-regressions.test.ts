@@ -42,16 +42,34 @@ test('build keeps the root intro and SEO fallback while preserving dedicated pub
  assert.match(builder,/PUBLIC-CONTENT-START/);
 });
 
-test('one intro remains visible until ready, and dismisses exactly once',()=>{
- for(const order of [['appReady','minimumElapsed'],['minimumElapsed','appReady'],['skip','appReady'],['appReady','skip']] as const){
+test('one intro remains visible until BOTH explicit skip and readiness, and dismisses exactly once',()=>{
+ for(const order of [['skip','appReady'],['appReady','skip']] as const){
   let calls=0;const gate=createStartupGate(()=>calls++,true);
   gate[order[0]]();assert.equal(calls,0);
+  gate[order[0]]();assert.equal(calls,0);
   gate[order[1]]();assert.equal(calls,1);
-  gate.appReady();gate.skip();gate.minimumElapsed();assert.equal(calls,1);
+  gate.appReady();gate.skip();assert.equal(calls,1);
  }
  let calls=0;const gate=createStartupGate(()=>calls++,false);gate.appReady();assert.equal(calls,1);
 });
-
+test('old timer-set markers cannot dismiss the new manual intro and prepaint matches CSP',()=>{
+ const source=read('index.html');
+ for(const [key,expected] of [['spotera_intro_seen',true],['spotera_intro_acknowledged_v2',false]] as const){
+  const dom=new JSDOM(source,{url:'https://spoteradeals.com/',runScripts:'outside-only'});
+  dom.window.sessionStorage.setItem(key,'true');
+  const script=dom.window.document.querySelector('#spotera-prepaint')!.textContent!;
+  dom.window.eval(script);
+  assert.equal(dom.window.document.documentElement.hasAttribute('data-spotera-launch'),expected);
+  const picture=dom.window.document.querySelector('#spotera-launch-picture')!.textContent!;
+  assert.ok(read('vercel.json').includes("sha256-"+createHash("sha256").update(picture).digest("base64")));
+  dom.window.close();
+ }
+ const entry=read('src/main.tsx');
+ assert.doesNotMatch(entry,/minimumElapsed|introTimer/);
+ assert.match(entry,/skip\?\.addEventListener\('click',requestSkip\)/);
+ assert.match(entry,/root\.dataset\.startupDestinationPainted='true'/);
+ assert.doesNotMatch(read('src/components/OpeningAnimation.tsx'),/setTimeout\(\(\)=>close\.current\(\)/);
+});
 test('navigation preload prevents service-worker startup from delaying latest HTML',()=>{const sw=read('public/sw.js');assert.match(sw,/navigationPreload\?\.enable/);assert.match(sw,/event\.preloadResponse/);});
 
 test('the SEO content can never paint in an ordinary JavaScript browser',()=>{

@@ -19,7 +19,9 @@ export const OpeningAnimation:React.FC<OpeningAnimationProps>=({previewConfig,on
  const skyline='/find-your-next/map-1920.webp';
  useEffect(()=>{if(slides.length<2||reduced)return;const timer=setInterval(()=>setSlide(n=>n+1),Math.max(1000,(config.slideshowIntervalSeconds||2)*1000));return()=>clearInterval(timer)},[JSON.stringify(slides),config.slideshowIntervalSeconds,reduced]);
  const logo=(config.logoUrl==='/spoteradeals-logo.png'?undefined:safeMediaUrl(config.logoUrl))||'/spotera-mark.svg';
- useEffect(()=>{const id=window.setTimeout(()=>close.current(),config.enabled===false?0:duration*1000);return()=>clearTimeout(id)},[config.enabled,duration]);
+ // Replays and admin previews also require an explicit Skip action.
+ const skipButton=useRef<HTMLButtonElement>(null);
+ useEffect(()=>{skipButton.current?.focus({preventScroll:true})},[]);
  return <><style>{`
 .spotera-launch.spotera-launch{background:linear-gradient(180deg,#f5f9ff,#f8fbff 44%,#eaf4ff)!important;color:#15459c!important}
 .spotera-launch .story-backdrop{inset:32% 0 0!important;transform:none!important;animation:none!important;transition:none!important}
@@ -33,10 +35,10 @@ export const OpeningAnimation:React.FC<OpeningAnimationProps>=({previewConfig,on
 @keyframes spoteraSoftAppear{from{opacity:0}to{opacity:1}}
 .spotera-launch .story-content{left:0!important;right:0!important;margin-inline:auto!important;transform:none!important;animation:none!important}
 @media(prefers-reduced-motion:reduce){.spotera-launch .story-content{animation:none!important}}
-`}</style><section className="spotera-launch" style={{...(embedded?{position:'absolute',zIndex:1}:{}),'--story-duration':duration+'s'} as React.CSSProperties} aria-label="SpoteraDeals introduction">
+`}</style><section className="spotera-launch" style={{...(embedded?{position:'absolute',zIndex:1}:{}),'--story-duration':duration+'s'} as React.CSSProperties} role="dialog" aria-modal={embedded?undefined:true} aria-label="SpoteraDeals introduction">
  <div className="story-backdrop" aria-hidden="true">{video&&!reduced?<video src={video} autoPlay muted playsInline loop={config.videoLoop} poster={skyline}/>:image?<img src={image} onError={e=>{e.currentTarget.src=skyline}} alt=""/>:<picture><source media="(min-width: 900px) and (min-resolution: 2dppx), (min-width: 1200px) and (min-resolution: 1.5dppx), (min-width: 1921px)" srcSet="/find-your-next/map-4k.webp"/><img src={skyline} alt="" fetchPriority="high" width={1920} height={1080}/></picture>}</div>
  <div className="story-content"><div className="story-brand" dir="ltr"><img className="story-logo" src={logo} onError={e=>{e.currentTarget.src='/spotera-mark.svg'}} alt="" width={142} height={142}/><h1>Spotera<span>Deals</span></h1></div><div className="story-copy"><p>{slogan}</p></div></div>
-   <div className="story-controls"><div className="story-track" aria-hidden="true"><i/></div><button type="button" onClick={()=>close.current()}>{d('skip')}</button></div>
+   <div className="story-controls"><div className="story-track" aria-hidden="true"><i/></div><button ref={skipButton} type="button" onClick={()=>close.current()}>{d('skip')}</button></div>
  </section></>
 };
 
