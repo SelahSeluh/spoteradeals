@@ -12,6 +12,19 @@
           });
         }
 
+        // Older WebViews also lack AbortSignal.timeout, used by support and AI requests.
+        if (typeof AbortSignal !== 'undefined' && typeof AbortController !== 'undefined' && typeof AbortSignal.timeout !== 'function') {
+          Object.defineProperty(AbortSignal, 'timeout', {
+            configurable: true, writable: true,
+            value: function(milliseconds) {
+              if (typeof milliseconds !== 'number' || !isFinite(milliseconds) || milliseconds < 0) throw new TypeError('Invalid timeout');
+              var controller = new AbortController();
+              window.setTimeout(function(){ controller.abort(); }, Math.min(milliseconds, 2147483647));
+              return controller.signal;
+            }
+          });
+        }
+
         // Motion's focus gesture probes :focus-visible through Element.matches.
         // Older WebViews throw a SyntaxError for that selector. Preserve native
         // behavior on newer devices and for all other selectors.

@@ -1,10 +1,17 @@
 // Keep the first paint independent of React, application CSS, fonts and API calls.
+import {Capacitor, CapacitorHttp} from '@capacitor/core';
+import {createNativeApiFetch} from './utils/nativeApiFetch';
 import {isLaunchLocation} from './utils/launchLocation';
 import {createStartupGate} from './utils/startupGate';
 import {designText} from './lib/findNextCopy';
 import {primeLaunchSession} from './utils/launchSession';
 import {primePublicConfig} from './utils/startupData';
 import type {Language} from './types';
+// Install only on the bundled iOS/Android app, before any startup API request.
+if(Capacitor.isNativePlatform()){
+  window.fetch=createNativeApiFetch(window.fetch.bind(window),options=>CapacitorHttp.request(options),window.location.href,
+    (path,status)=>console.info('[Spotera Native API]',path,status));
+}
 const earlyIntro = document.getElementById('spotera-early-intro');
 primeLaunchSession();
 primePublicConfig();

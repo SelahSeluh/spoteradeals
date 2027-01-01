@@ -15,9 +15,9 @@
     "mobile:sync": "npm run mobile:build",
     "mobile:android": "npx cap open android",
     "mobile:ios": "npx cap open ios",
-    "mobile:init:android": "npx cap add android",
-    "mobile:init:ios": "npx cap add ios",
-    "mobile:build": "npm run build:web && npx cap sync"
+    "mobile:init:android": "npm run build:web && npx cap add android && node scripts/prepare-native.mjs android",
+    "mobile:init:ios": "npm run build:web && npx cap add ios --packagemanager SPM && node scripts/prepare-native.mjs ios",
+    "mobile:build": "npm run build:web && npx cap sync && node scripts/prepare-native.mjs projects"
   },
   "dependencies": {
     "@fontsource/kalam": "5.3.0",

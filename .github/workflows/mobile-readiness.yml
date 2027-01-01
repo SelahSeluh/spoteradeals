@@ -34,11 +34,50 @@ jobs:
         run: npx cap add android
       - name: Android asset sync
         run: npx cap sync android
-      - name: Build Android debug APK
-        run: cd android && chmod +x gradlew && ./gradlew assembleDebug
+      - name: Apply native branding and permissions
+        run: node scripts/prepare-native.mjs android
+      - name: Install Android 36 SDK
+        run: sdkmanager 'platforms;android-36'
+      - name: Build debug APK and unsigned Play release bundle
+        run: cd android && chmod +x gradlew && ./gradlew assembleDebug bundleRelease
       - name: Upload debug APK
         uses: actions/upload-artifact@v4
         with:
           name: spoteradeals-android-debug
           path: android/app/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
+      - name: Verify Android target API
+        run: |
+          AAPT=$(find "$ANDROID_HOME/build-tools" -name aapt2 | sort -V | tail -1)
+          "$AAPT" dump badging android/app/build/outputs/apk/debug/app-debug.apk | grep "targetSdkVersion:'36'"
+      - name: Upload unsigned Android release bundle
+        uses: actions/upload-artifact@v4
+        with:
+          name: spoteradeals-android-unsigned-aab
+          path: android/app/build/outputs/bundle/release/*.aab
+          if-no-files-found: error
+  ios-simulator:
+    if: github.event_name != 'pull_request'
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - run: npm run build:web
+      - name: Generate iOS project
+        run: npx cap add ios --packagemanager SPM
+      - run: npx cap sync ios
+      - run: node scripts/prepare-native.mjs ios
+      - name: Build unsigned iOS simulator application
+        run: |
+          xcodebuild -version
+          xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Debug -destination 'generic/platform=iOS Simulator' -derivedDataPath "$PWD/ios-build" CODE_SIGNING_ALLOWED=NO build
+          ditto -c -k --sequesterRsrc --keepParent ios-build/Build/Products/Debug-iphonesimulator/App.app spoteradeals-ios-simulator.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: spoteradeals-ios-simulator
+          path: spoteradeals-ios-simulator.zip
           if-no-files-found: error

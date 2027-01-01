@@ -9,6 +9,9 @@ const config: CapacitorConfig = {
     iosScheme: 'capacitor'
   },
   plugins: {
+    // Scope native HTTP calls explicitly in nativeApiFetch; preserve WebView web semantics.
+    CapacitorHttp: { enabled: false },
+    CapacitorCookies: { enabled: false },
     SplashScreen: {
       launchAutoHide: true,
       launchShowDuration: 0,
