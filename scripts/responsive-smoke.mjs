@@ -63,15 +63,18 @@ async function layout(page,label){
  const measurement=await page.evaluate(()=>{
    const w=document.documentElement.clientWidth;
    const body=Math.max(document.documentElement.scrollWidth,document.body.scrollWidth);
-   const problems=[];
+   const problems=[],smallControls=[];
    const main=document.querySelector('main[data-paper-page]')||document.querySelector('.pp-auth')||document.body;
    const isVisible=e=>{const r=e.getBoundingClientRect(),s=getComputedStyle(e);return r.width>0&&r.height>0&&s.visibility!=='hidden'&&s.display!=='none'};
    for(const el of main.querySelectorAll('button,input:not([type=checkbox]):not([type=radio]),select,textarea')){
      if(!isVisible(el)||el.closest('[aria-hidden=true], [hidden]'))continue;
      const r=el.getBoundingClientRect();
+     if(el.tagName==='BUTTON'&&(r.width<44||r.height<44)&&r.left>=0&&r.right<=w&&smallControls.length<15){
+       smallControls.push({label:(el.getAttribute('aria-label')||el.textContent||el.getAttribute('title')||'(unlabelled)').trim().slice(0,60),size:[Math.round(r.width),Math.round(r.height)]});
+     }
      if(r.width>w+3)problems.push((el.getAttribute('aria-label')||el.textContent||el.tagName).trim().slice(0,45)+' width '+Math.round(r.width));
    }
-   return {width:w,scrollWidth:body,oversizedControls:problems.slice(0,8)};
+   return {width:w,scrollWidth:body,oversizedControls:problems.slice(0,8),smallControls};
  });
  assert.ok(measurement.scrollWidth<=measurement.width+4,label+' document widened: '+JSON.stringify(measurement));
  assert.equal(measurement.oversizedControls.length,0,label+' oversized controls: '+JSON.stringify(measurement));
@@ -83,24 +86,32 @@ async function runCase([name,width,height,lang],fallback=false){
  await context.addInitScript(({lang,fallback})=>{try{localStorage.setItem('spotera_lang',lang)}catch{};if(fallback&&window.HTMLDialogElement){Object.defineProperty(HTMLDialogElement.prototype,'showModal',{value:undefined,configurable:true});Object.defineProperty(HTMLDialogElement.prototype,'close',{value:undefined,configurable:true})}},{lang,fallback});
  await context.route('**/*',route=>{const u=route.request().url();if(u.startsWith(origin+'/')||u.startsWith('data:')||u.startsWith('blob:'))return route.continue();return route.abort()});
  const page=await context.newPage();
- const errors=[],steps=[];
+ const errors=[],steps=[],accessibility=[];
+ const runA11y=engine==='chromium'&&['old-compact','iphone','ipad','laptop','rtl-phone','legacy-dialog'].includes(name);
+ async function audit(label){
+   if(!runA11y)return;
+   if(!await page.evaluate(()=>Boolean(window.axe)))await page.addScriptTag({path:require.resolve('axe-core/axe.min.js')});
+   const result=await page.evaluate(()=>window.axe.run({runOnly:{type:'rule',values:['button-name','link-name','color-contrast','label','select-name','aria-valid-attr-value']}}));
+   accessibility.push({label,violations:result.violations.map(v=>({id:v.id,impact:v.impact,nodes:v.nodes.slice(0,15).map(n=>({target:n.target,summary:n.failureSummary}))}))});
+ }
  page.on('pageerror',err=>errors.push(err.message));
  try{
    await page.goto(href('auth'));
    await page.locator('.sd-auth-guest').waitFor({state:'visible',timeout:12000});
-   steps.push(['auth',await layout(page,'auth')]);
+   steps.push(['auth',await layout(page,'auth')]);await audit('auth');
    const tabs=page.locator('.sd-auth-tabs [role=tab]');
    await tabs.nth(1).click();await tabs.nth(1).getAttribute('aria-selected').then(v=>assert.equal(v,'true'));
    steps.push(['registration',await layout(page,'registration')]);await tabs.nth(0).click();
    const toggle=page.locator('.fn-password button');await toggle.click();assert.equal(await page.locator('.fn-password input').getAttribute('type'),'text');await toggle.click();
-   await page.locator('.sd-auth-guest').click();await settle(page,'home');steps.push(['home',await layout(page,'home')]);
+   await page.locator('.sd-auth-guest').click();await settle(page,'home');steps.push(['home',await layout(page,'home')]);await audit('home');
    const tabbar=page.getByTestId('tab-bar');
    if(await tabbar.isVisible()){await tabbar.locator('button').nth(1).click();await settle(page,'explore')}
    else {await page.goto(href('explore'));await settle(page,'explore')}
-   steps.push(['explore',await layout(page,'explore')]);
+   steps.push(['explore',await layout(page,'explore')]);await audit('explore');
    await page.locator('.sd-filter-btn').click();
    await page.locator('.sd-filter-panel[open]').waitFor({state:'visible',timeout:8000});
    if(fallback)assert.ok(await page.locator('.sd-filter-panel.sd-filter-fallback').isVisible(),'legacy modal fallback missing');
+   await audit('filter-dialog');
    const bounds=await page.locator('.sd-filter-panel').boundingBox();
    assert.ok(bounds && bounds.x>=-3 && bounds.x+bounds.width<=width+3 && bounds.y>=-3 && bounds.y+bounds.height<=height+3,'filter bounds '+JSON.stringify(bounds));
    await page.locator('.sd-fields select').first().selectOption('high');
@@ -126,14 +137,14 @@ async function runCase([name,width,height,lang],fallback=false){
    await page.locator('.fn-password input').fill('FixturePassword-123');
    await page.locator('.sd-auth-submit').click();
    await page.locator('.sd-auth-submit').waitFor({state:'hidden',timeout:12000});
-   await page.goto(href('profile'));await settle(page,'profile');steps.push(['mock-signed-in-profile',await layout(page,'mock-signed-in-profile')]);
+   await page.goto(href('profile'));await settle(page,'profile');steps.push(['mock-signed-in-profile',await layout(page,'mock-signed-in-profile')]);await audit('profile');
    for(const view of ['bookings','rewards','settings']){await page.goto(href(view));await settle(page,view);steps.push(['mock-signed-in-'+view,await layout(page,view)])}
    if(name==='fold-unfolded'){await page.setViewportSize({width:360,height:800});await layout(page,'folded-live-resize');await page.setViewportSize({width:720,height:900});await layout(page,'unfolded-live-resize')}
    assert.deepEqual(errors,[],'uncaught browser errors');
-   reports.push({name,width,height,lang,fallback,passed:true,steps});console.log('PASS',engine,name,steps.length+' screens');
+   reports.push({name,width,height,lang,fallback,passed:true,steps,accessibility});console.log('PASS',engine,name,steps.length+' screens');
  }catch(err){
    await page.screenshot({path:join(out,name+'.png'),fullPage:false}).catch(()=>{});
-   reports.push({name,width,height,lang,fallback,passed:false,steps,errors,error:String(err)});console.error('FAIL',engine,name,String(err));
+   reports.push({name,width,height,lang,fallback,passed:false,steps,errors,accessibility,error:String(err)});console.error('FAIL',engine,name,String(err));
  }finally{await context.close()}
 }
 try{

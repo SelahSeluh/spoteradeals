@@ -21,7 +21,7 @@ jobs:
       - run: npm run build:web
       - name: Install isolated browser test dependencies
         run: |
-          npm install --prefix "$RUNNER_TEMP/spotera-browser" --no-save --no-audit --no-fund playwright@1.62.1
+          npm install --prefix "$RUNNER_TEMP/spotera-browser" --no-save --no-audit --no-fund playwright@1.62.1 axe-core@4.10.3
           "$RUNNER_TEMP/spotera-browser/node_modules/.bin/playwright" install --with-deps ${{ matrix.engine }}
       - name: Exercise responsive app and account gates
         env:

@@ -107,3 +107,29 @@ body:has(.sd-filter-panel[open]){overflow:hidden}
 .sd-filter-panel.sd-filter-fallback[open]{position:fixed;inset:0;z-index:1003;display:block;margin:auto;overflow:hidden}
 @media(max-width:639px){.sd-filter-panel.sd-filter-fallback[open]{top:auto;bottom:0;left:0;right:0;margin:0;width:100%;max-height:95vh;max-height:95svh}}
 @media(max-height:440px){.sd-panel-top,.sd-panel-actions{padding-block:6px}.sd-panel-inner{max-height:95vh;max-height:95svh}}
+
+/* Accessible targets, retaining the existing blue, white and orange brand. */
+@media(pointer:coarse),(max-width:767px){
+ .pp-auth .sd-auth-submit,.pp-auth .sd-auth-guest,.pp-auth .sd-auth-tabs button,
+ .pp-auth .sd-auth-providers button,.sd-controls .sd-filter-btn,.sd-panel-actions button,
+ .sd-segment button,.sd-options button,.fn-menu-card>button{min-height:48px!important}
+ .pp-auth .fn-password>button{width:48px!important;height:48px!important;min-width:48px!important;min-height:48px!important;inset-inline-end:0}
+ .pp-auth .fn-password input{padding-inline-end:52px!important}
+ .paper-nav .fn-icon,.paper-nav .fn-menu-toggle,.paper-nav .fn-saved,
+ .fn-narrow .fn-icon,.paper-chat-launch,.sd-panel-top button{
+   min-width:48px!important;min-height:48px!important
+ }
+ nav[data-testid=tab-bar] button{min-height:48px!important}
+ .sd-discovery .sd-map-tools button{height:48px!important;width:48px!important}
+}
+@media(min-width:320px) and (max-width:767px){nav[data-testid=tab-bar] button{min-width:44px}}
+/* The pale original orange/slate text had insufficient contrast on white. */
+nav[data-testid=tab-bar] button[aria-current=page] span,
+nav[data-testid=tab-bar] button[aria-current=page] svg{color:#a34400!important}
+nav[data-testid=tab-bar] button:not([aria-current=page]) span,
+nav[data-testid=tab-bar] button:not([aria-current=page]) svg{color:#52647d!important}
+.pp-auth .text-slate-400,.pp-auth .text-gray-400,.sd-discovery .text-slate-400,.sd-discovery .text-gray-400,
+.fn-narrow .text-slate-400,.fn-narrow .text-gray-400,.paper-passes .text-slate-400,.paper-passes .text-gray-400{color:#52647d!important}
+.pp-auth input::placeholder,.sd-search input::placeholder{color:#52647d;opacity:1}
+.fn-dialog dt{color:#52647d}
+.spotera-request-count{color:#102448}

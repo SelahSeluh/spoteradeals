@@ -1143,34 +1143,42 @@ export const AppProvider: React.FC<{ children: React.ReactNode; initialCatalog?:
   };
 
   // Actions
-  const apiAction = async (path:string, input?:unknown) => {
-    const response=await fetch(path,input===undefined?{}:{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(input)});
+  const apiAction = async (path:string, input?:unknown, signal?:AbortSignal) => {
+    const response=await fetch(path,input===undefined?{credentials:'same-origin',cache:'no-store',signal}:{method:'POST',credentials:'same-origin',cache:'no-store',headers:{'Content-Type':'application/json'},body:JSON.stringify(input),signal});
     const data=await response.json();if(!response.ok||data.success===false)throw new Error(data.message||'Could not complete this request.');return data;
   };
   const [walletSnapshot,setWalletSnapshot]=useState<WalletSnapshot|null>(null);
   const accountKey=isLoggedIn?user.id:'';
   const accountKeyRef=useRef(accountKey);accountKeyRef.current=accountKey;
-  const refreshBookings = async () => { const requestedAccount=accountKey;try{
+  const refreshBookings = async (signal?:AbortSignal) => { const requestedAccount=accountKey;try{
+    if(signal?.aborted)return;
     const params=new URLSearchParams(window.location.search),sessionId=params.get('checkout_session_id');
-    if(sessionId&&isLoggedIn){try{const verified=await apiAction('/api/payments/verify',{sessionId});if(verified.paid){params.delete('checkout_session_id');window.history.replaceState(null,'',`${window.location.pathname}${params.size?'?'+params:''}#bookings`);setActiveView('bookings')}}catch{/* Keep pending until a verified Stripe event or reconciliation succeeds. */}}
-    const data=await apiAction('/api/bookings');if(accountKeyRef.current!==requestedAccount)return;setBookings(data.bookings||[]);setUser(prev=>({...prev,refundPoints:data.refundPoints||0}));if(requestedAccount)setWalletSnapshot(readWallet(requestedAccount,data));
-  }catch{if(accountKeyRef.current===requestedAccount){setBookings([]);if(requestedAccount)setWalletSnapshot({userId:requestedAccount,balance:0,entries:[],status:'unavailable'})}} };
+    if(sessionId&&isLoggedIn){try{const verified=await apiAction('/api/payments/verify',{sessionId},signal);if(signal?.aborted)return;if(verified.paid){params.delete('checkout_session_id');window.history.replaceState(null,'',`${window.location.pathname}${params.size?'?'+params:''}#bookings`);setActiveView('bookings')}}catch{/* Keep pending until a verified Stripe event or reconciliation succeeds. */}}
+    if(signal?.aborted)return;
+    const data=await apiAction('/api/bookings',undefined,signal);if(signal?.aborted||accountKeyRef.current!==requestedAccount)return;setBookings(data.bookings||[]);setUser(prev=>({...prev,refundPoints:data.refundPoints||0}));if(requestedAccount)setWalletSnapshot(readWallet(requestedAccount,data));
+  }catch{if(!signal?.aborted&&accountKeyRef.current===requestedAccount){setBookings([]);if(requestedAccount)setWalletSnapshot({userId:requestedAccount,balance:0,entries:[],status:'unavailable'})}} };
   useEffect(()=>{setBookings([]);setCoupons([]);setWalletSnapshot(null)},[accountKey]);
   useEffect(()=>{
     if(!isLoggedIn&&!isAdminAuthenticated&&!isPartnerAuthenticated)return;
     const checkoutPending=new URLSearchParams(window.location.search).has('checkout_session_id');
     if(!needsBookingRefresh(activeView,user.role,checkoutPending))return;
     let disposed=false,inFlight=false,lastStarted=0;
+    let controller=new AbortController();
     let timer:ReturnType<typeof setTimeout>|undefined;
     const load=async()=>{
-      if(disposed||document.hidden||inFlight||Date.now()-lastStarted<3000)return;
+      if(disposed||document.hidden||controller.signal.aborted||inFlight||Date.now()-lastStarted<3000)return;
+      const requestController=controller;
       inFlight=true;lastStarted=Date.now();
-      try{await refreshBookings()}finally{inFlight=false}
+      try{await refreshBookings(requestController.signal)}catch{/* No background rejection may escape on page teardown. */}
+      finally{if(controller===requestController)inFlight=false}
     };
     const tick=()=>{if(disposed)return;void load();timer=setTimeout(tick,bookingRefreshDelay())};
+    const suspend=()=>{controller.abort()};
+    const resume=()=>{if(controller.signal.aborted){controller=new AbortController();inFlight=false;lastStarted=0;void load()}};
     void load();timer=setTimeout(tick,bookingRefreshDelay());
     window.addEventListener('focus',load);document.addEventListener('visibilitychange',load);
-    return()=>{disposed=true;clearTimeout(timer);window.removeEventListener('focus',load);document.removeEventListener('visibilitychange',load)}
+    window.addEventListener('pagehide',suspend);window.addEventListener('pageshow',resume);
+    return()=>{disposed=true;controller.abort();clearTimeout(timer);window.removeEventListener('focus',load);document.removeEventListener('visibilitychange',load);window.removeEventListener('pagehide',suspend);window.removeEventListener('pageshow',resume)}
   },[isLoggedIn,isAdminAuthenticated,isPartnerAuthenticated,accountKey,activeView,user.role]);
   const createBooking = async (deal:Deal,date:string,timeSlot:string,childrenCount:number,packageName:string,totalPrice:number,pointsOnly=false):Promise<Booking> => {
     const copy=paymentCopy(language);
