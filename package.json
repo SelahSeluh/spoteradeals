@@ -12,10 +12,12 @@
     "clean": "rm -rf dist server.js",
     "lint": "tsc --noEmit",
     "build:web": "vite build",
-    "mobile:init": "npx cap add android && npx cap add ios",
-    "mobile:sync": "npm run build:web && npx cap sync",
+    "mobile:sync": "npm run mobile:build",
     "mobile:android": "npx cap open android",
-    "mobile:ios": "npx cap open ios"
+    "mobile:ios": "npx cap open ios",
+    "mobile:init:android": "npx cap add android",
+    "mobile:init:ios": "npx cap add ios",
+    "mobile:build": "npm run build:web && npx cap sync"
   },
   "dependencies": {
     "@fontsource/kalam": "5.3.0",
