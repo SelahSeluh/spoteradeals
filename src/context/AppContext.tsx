@@ -3,6 +3,9 @@ import {readLocationPreference,storeLocationPreference,validatePreference,type L
 import {readWallet,type WalletSnapshot} from '../lib/walletLedger';
 import {isLaunchLocation} from '../utils/launchLocation';
 import {readLaunchSession,readInitialLaunchSession,launchDestination} from '../utils/launchSession';
+import {completePendingLogout} from '../utils/sessionLogout';
+import {Capacitor} from '@capacitor/core';
+import {rememberNativeCheckout,pendingNativeCheckouts,forgetNativeCheckout,clearNativeCheckouts} from '../utils/nativeCheckout';
 import {initialDiscoveryFilters} from '../lib/publicSeo';
 import {appNavigationTarget,discoveryCity} from '../utils/discoveryNavigation';
 import {bookingTimeSlots} from '../utils/bookingSchedule';
@@ -822,6 +825,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode; initialCatalog?:
 
   const logout = () => {
     authEpoch.current++;logoutPending.current=true;
+    if(Capacitor.isNativePlatform()&&user.id)clearNativeCheckouts(user.id);
     void authService.logout(sessionToken||'cookie-session').finally(()=>{logoutPending.current=false});
     setUser(defaultGuestUser);
     setIsLoggedIn(false);
@@ -832,6 +836,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode; initialCatalog?:
     safeStorage.removeItem('spotera_session_token');
     safeStorage.removeItem('spotera_user');
     safeStorage.removeItem('spotera_has_entered');
+    safeStorage.removeItem('spotera_admin_auth');
+    safeStorage.removeItem('spotera_partner_auth');
     safeSessionStorage.removeItem('spotera_welcome_modal_seen');
     safeSessionStorage.removeItem('spotera_auth_chosen');
     safeSessionStorage.removeItem('paper_guest_entered');
@@ -847,6 +853,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode; initialCatalog?:
     const cleanPass = pass;
 
     try {
+      if(!await completePendingLogout())return {success:false,message:'Sign-out could not finish. Please reconnect and try again.'};
       const res = await fetch('/api/auth/login', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -880,12 +887,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode; initialCatalog?:
   };
 
   const adminLogout = () => {
-    authEpoch.current++;logoutPending.current=true;
-    void authService.logout(sessionToken||'cookie-session').finally(()=>{logoutPending.current=false});
-    setIsAdminAuthenticated(false);
-    safeStorage.removeItem('spotera_admin_auth');
-    safeStorage.removeItem('spotera_session_token');
-    setSessionToken(null);
+    logout();
   };
 
   const [partnerEmail, setPartnerEmail] = useState<string>(() => {
@@ -900,12 +902,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode; initialCatalog?:
   const partnerLoginWithCreds = () => ({success:false,message:'Use the regular email sign-in screen with your administrator-provided business account.'});
   const changePartnerPassword = () => {setActiveView('partners');};
   const partnerLogout = () => {
-    authEpoch.current++;logoutPending.current=true;
-    void authService.logout(sessionToken||'cookie-session').finally(()=>{logoutPending.current=false});
-    setIsPartnerAuthenticated(false);setIsLoggedIn(false);setUser(defaultGuestUser);
-    safeStorage.removeItem('spotera_partner_auth');
-    safeStorage.removeItem('spotera_session_token');
-    setSessionToken(null);
+    logout();
   };
 
   const [selectedDealId, setSelectedDealIdState] = useState<string | null>(() => parseDealIdFromLocation());
@@ -1153,20 +1150,38 @@ export const AppProvider: React.FC<{ children: React.ReactNode; initialCatalog?:
   const refreshBookings = async (signal?:AbortSignal) => { const requestedAccount=accountKey;try{
     if(signal?.aborted)return;
     const params=new URLSearchParams(window.location.search),sessionId=params.get('checkout_session_id');
-    if(sessionId&&isLoggedIn){try{const verified=await apiAction('/api/payments/verify',{sessionId},signal);if(signal?.aborted)return;if(verified.paid){params.delete('checkout_session_id');window.history.replaceState(null,'',`${window.location.pathname}${params.size?'?'+params:''}#bookings`);setActiveView('bookings')}}catch{/* Keep pending until a verified Stripe event or reconciliation succeeds. */}}
+    const native=Capacitor.isNativePlatform();
+    const pending=native&&requestedAccount?pendingNativeCheckouts(requestedAccount):[];
+    const ids=[...new Set([...(sessionId?[sessionId]:[]),...pending])];
+    if(isLoggedIn&&requestedAccount){
+      for(const id of ids){
+        if(signal?.aborted||accountKeyRef.current!==requestedAccount)return;
+        try{
+          const verified=await apiAction('/api/payments/verify',{sessionId:id},signal);
+          if(signal?.aborted||accountKeyRef.current!==requestedAccount)return;
+          if(verified.paid===true){
+            if(native)forgetNativeCheckout(requestedAccount,id);
+            if(id===sessionId){params.delete('checkout_session_id');window.history.replaceState(null,'',`${window.location.pathname}${params.size?'?'+params:''}#bookings`);setActiveView('bookings');}
+          }
+        }catch{/* No client-side payment confirmation. Keep pending for server reconciliation. */}
+      }
+    }
     if(signal?.aborted)return;
-    const data=await apiAction('/api/bookings',undefined,signal);if(signal?.aborted||accountKeyRef.current!==requestedAccount)return;setBookings(data.bookings||[]);setUser(prev=>({...prev,refundPoints:data.refundPoints||0}));if(requestedAccount)setWalletSnapshot(readWallet(requestedAccount,data));
+    const data=await apiAction('/api/bookings',undefined,signal);if(signal?.aborted||accountKeyRef.current!==requestedAccount)return;
+    if(native&&requestedAccount){for(const booking of (data.bookings||[])){if(booking.checkoutSessionId&&booking.status!=='pending_payment')forgetNativeCheckout(requestedAccount,booking.checkoutSessionId);}}
+    setBookings(data.bookings||[]);setUser(prev=>({...prev,refundPoints:data.refundPoints||0}));if(requestedAccount)setWalletSnapshot(readWallet(requestedAccount,data));
   }catch{if(!signal?.aborted&&accountKeyRef.current===requestedAccount){setBookings([]);if(requestedAccount)setWalletSnapshot({userId:requestedAccount,balance:0,entries:[],status:'unavailable'})}} };
   useEffect(()=>{setBookings([]);setCoupons([]);setWalletSnapshot(null)},[accountKey]);
   useEffect(()=>{
     if(!isLoggedIn&&!isAdminAuthenticated&&!isPartnerAuthenticated)return;
-    const checkoutPending=new URLSearchParams(window.location.search).has('checkout_session_id');
+    const checkoutPending=new URLSearchParams(window.location.search).has('checkout_session_id')||(Capacitor.isNativePlatform()&&pendingNativeCheckouts(accountKey).length>0);
     if(!needsBookingRefresh(activeView,user.role,checkoutPending))return;
     let disposed=false,inFlight=false,lastStarted=0;
     let controller=new AbortController();
     let timer:ReturnType<typeof setTimeout>|undefined;
     const load=async()=>{
       if(disposed||document.hidden||controller.signal.aborted||inFlight||Date.now()-lastStarted<3000)return;
+      if(!needsBookingRefresh(activeView,user.role,new URLSearchParams(window.location.search).has('checkout_session_id')||(Capacitor.isNativePlatform()&&pendingNativeCheckouts(accountKey).length>0)))return;
       const requestController=controller;
       inFlight=true;lastStarted=Date.now();
       try{await refreshBookings(requestController.signal)}catch{/* No background rejection may escape on page teardown. */}
@@ -1187,7 +1202,17 @@ export const AppProvider: React.FC<{ children: React.ReactNode; initialCatalog?:
     const usePoints=(user.refundPoints||0)>=amountMinor&&window.confirm(copy.points);
     if(pointsOnly&&!usePoints)throw new Error('Checkout cancelled. No payment was taken.');
     const data=await apiAction('/api/bookings',{dealId:deal.id,date,timeSlot,childrenCount,usePoints,expectedAmountMinor:amountMinor,refundPolicyVersion:REFUND_POLICY_VERSION});
-    if(data.checkoutUrl){const url=new URL(data.checkoutUrl);if(url.origin!=='https://checkout.stripe.com')throw new Error('Invalid checkout address.');window.location.assign(url.href);return data.booking;}
+    if(data.checkoutUrl){
+      const url=new URL(data.checkoutUrl);
+      if(url.origin!=='https://checkout.stripe.com'||url.username||url.password)throw new Error('Invalid checkout address.');
+      if(Capacitor.isNativePlatform()){
+        if(!rememberNativeCheckout(user.id,data.booking?.checkoutSessionId))throw new Error('Invalid checkout reference. No payment was taken.');
+        // Keep the app on My passes when the customer returns from the browser.
+        // The server remains authoritative and the pending item has no redeemable QR.
+        setActiveView('bookings');
+      }
+      window.location.assign(url.href);return data.booking;
+    }
     if(data.booking?.status!=='confirmed'||!['paid','paid_points'].includes(data.booking.paymentStatus))throw new Error('Payment has not been confirmed.');
     setBookings(prev=>[data.booking,...prev.filter(b=>b.id!==data.booking.id)]);await refreshBookings();return data.booking;
   };

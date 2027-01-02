@@ -1,0 +1,47 @@
+appId: com.spoteradeals.app
+---
+- launchApp:
+    clearState: true
+- extendedWaitUntil:
+    visible: "Skip intro"
+    timeout: 60000
+- tapOn: "Skip intro"
+- extendedWaitUntil:
+    visible: ".*Browse as guest.*"
+    timeout: 45000
+- tapOn: ".*Browse as guest.*"
+- extendedWaitUntil:
+    visible: "Find your next UAE outing"
+    timeout: 45000
+- takeScreenshot: native-home
+- tapOn: "Passes"
+- extendedWaitUntil:
+    visible: "Sign in to view your passes."
+    timeout: 20000
+- tapOn: "How to redeem your Spotera pass"
+- assertVisible: ".*QR codes are single-use.*"
+- takeScreenshot: native-pass-gate
+- tapOn: "Wallet"
+- extendedWaitUntil:
+    visible: "Sign in to view your wallet."
+    timeout: 20000
+- tapOn: "How your wallet works"
+- assertVisible: "Track activity"
+- takeScreenshot: native-wallet-gate
+- tapOn: "Plan"
+- extendedWaitUntil:
+    visible: "Plan within your budget"
+    timeout: 20000
+- assertVisible: "Find matches"
+- takeScreenshot: native-plan
+- tapOn: "Explore"
+- extendedWaitUntil:
+    visible: "Filters"
+    timeout: 20000
+- takeScreenshot: native-explore
+- tapOn: "Profile"
+- extendedWaitUntil:
+    visible: "Welcome back"
+    timeout: 20000
+- assertVisible: ".*Browse as guest.*"
+- takeScreenshot: native-account-gate

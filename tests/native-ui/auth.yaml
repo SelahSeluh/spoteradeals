@@ -1,0 +1,40 @@
+appId: com.spoteradeals.app
+---
+- launchApp:
+    clearState: true
+- extendedWaitUntil:
+    visible: "Skip intro"
+    timeout: 60000
+- tapOn: "Skip intro"
+- extendedWaitUntil:
+    visible: "Welcome back"
+    timeout: 45000
+- tapOn: "name@example.com"
+- inputText: ${QA_EMAIL}
+- tapOn: "Password"
+- inputText: ${QA_PASSWORD}
+- hideKeyboard
+- tapOn:
+    text: "Sign in"
+    index: 1
+- extendedWaitUntil:
+    visible: "Find your next UAE outing"
+    timeout: 45000
+- tapOn: "Profile"
+- extendedWaitUntil:
+    visible: "Spotera Native QA"
+    timeout: 20000
+- tapOn: "Sign out"
+- extendedWaitUntil:
+    visible: "Welcome back"
+    timeout: 20000
+- stopApp
+- launchApp
+- tapOn:
+    text: "Skip intro"
+    optional: true
+- extendedWaitUntil:
+    visible: "Welcome back"
+    timeout: 45000
+- assertVisible: ".*Browse as guest.*"
+- assertNotVisible: "Spotera Native QA"

@@ -5,6 +5,8 @@ on:
   pull_request:
     branches: [main]
   workflow_dispatch:
+permissions:
+  contents: read
 jobs:
   web-validation:
     runs-on: ubuntu-latest
@@ -65,6 +67,59 @@ jobs:
           name: spoteradeals-android-unsigned-aab
           path: android/app/build/outputs/bundle/release/*.aab
           if-no-files-found: error
+  android-native-ui:
+    if: github.event_name != 'pull_request'
+    needs: web-validation
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      MAESTRO_CLI_NO_ANALYTICS: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: actions/download-artifact@v4
+        with:
+          name: spoteradeals-android-debug
+          path: native-apk
+      - name: Enable Android emulator hardware acceleration
+        run: |
+          test -e /dev/kvm
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Install official Maestro local CLI
+        run: |
+          curl --fail --silent --show-error --location https://get.maestro.mobile.dev -o "$RUNNER_TEMP/maestro-install.sh"
+          bash "$RUNNER_TEMP/maestro-install.sh"
+          echo "$HOME/.maestro/bin" >> "$GITHUB_PATH"
+          "$HOME/.maestro/bin/maestro" --version
+      - name: Launch and exercise the actual Android app
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          disable-animations: true
+          script: |
+            mkdir -p native-ui-results
+            adb install -r "$(find native-apk -name '*.apk' -type f | head -1)"
+            result=0; maestro test --format junit --output native-ui-results/junit.xml --debug-output native-ui-results tests/native-ui/guest.yaml || result=$?; adb logcat -d | grep -F '[Spotera Native API]' > native-ui-results/api-status.txt || true; adb exec-out screencap -p > native-ui-results/final.png; if [ "$result" -eq 0 ]; then bash scripts/native-auth-smoke.sh || result=$?; fi; exit "$result"
+      - name: Verify actual native API bridge responses
+        run: |
+          cat native-ui-results/api-status.txt
+          grep -F '/api/auth/me 200' native-ui-results/api-status.txt
+          grep -F '/api/public-catalog 200' native-ui-results/api-status.txt
+      - name: Upload Android interaction evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: spoteradeals-android-native-ui
+          path: native-ui-results/
+          if-no-files-found: warn
   voucher-concurrency:
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -110,6 +165,7 @@ jobs:
     timeout-minutes: 40
     env:
       DEVICE_PROFILE: ${{ matrix.profile }}
+      MAESTRO_CLI_NO_ANALYTICS: '1'
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -127,6 +183,13 @@ jobs:
           xcodebuild -version
           xcodebuild -workspace ios/App/App.xcworkspace -scheme App -configuration Debug -destination 'generic/platform=iOS Simulator' -derivedDataPath "$PWD/ios-build" CODE_SIGNING_ALLOWED=NO build
           ditto -c -k --sequesterRsrc --keepParent ios-build/Build/Products/Debug-iphonesimulator/App.app spoteradeals-ios-simulator.zip
+      - name: Install official Maestro local CLI for iOS interaction testing
+        if: matrix.profile == 'compact-older' || matrix.profile == 'large-iphone'
+        run: |
+          curl --fail --silent --show-error --location https://get.maestro.mobile.dev -o "$RUNNER_TEMP/maestro-install.sh"
+          bash "$RUNNER_TEMP/maestro-install.sh"
+          echo "$HOME/.maestro/bin" >> "$GITHUB_PATH"
+          "$HOME/.maestro/bin/maestro" --version
       - name: Launch on one representative Apple simulator
         timeout-minutes: 25
         run: |
@@ -162,6 +225,9 @@ jobs:
           test -s ios-simulator-results/launch.png
           xcrun simctl spawn "$udid" launchctl list > ios-simulator-results/processes.txt
           grep -F 'com.spoteradeals.app' ios-simulator-results/processes.txt || { echo 'SpoteraDeals process not found after launch'; exit 1; }
+          if [ "$DEVICE_PROFILE" != 'ipad' ]; then
+            maestro --device "$udid" test --format junit --output ios-simulator-results/guest-junit.xml --debug-output ios-simulator-results/guest tests/native-ui/guest.yaml
+          fi
       - name: Upload iOS launch smoke results
         if: always()
         uses: actions/upload-artifact@v4

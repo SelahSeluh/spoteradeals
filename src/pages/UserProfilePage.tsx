@@ -1,6 +1,8 @@
 import {LocaleText} from '../components/LocaleText';
 import React, { useState } from 'react';
-import QRCode from 'qrcode';
+import {VoucherQrSymbol} from '../components/VoucherQrSymbol';
+import {hasPaidPass} from '../utils/bookingStatus';
+import {copyPublicText} from '../utils/publicShare';
 import {
   ChevronLeft,
   ChevronRight,
@@ -128,11 +130,11 @@ export const UserProfilePage: React.FC<UserProfilePageProps> = ({ onClaimCoupon,
   const [supportMessage, setSupportMessage] = useState('');
   const [supportFeedback, setSupportFeedback] = useState<string | null>(null);
 
-  const [selectedCouponQr, setSelectedCouponQr] = useState<{ coupon: Coupon; url: string } | null>(null);
+  const [selectedCouponQr, setSelectedCouponQr] = useState<{ coupon: Coupon } | null>(null);
 
   const savedDeals = deals.filter((d) => user.savedDealIds?.includes(d.id));
   const userCoupons = coupons.filter(
-    (c) => (user.id && c.userId === user.id) || (user.email && c.userEmail === user.email)
+    (c) => c.status==='active' && c.userId===user.id && bookings.some(b=>b.id===c.id&&b.userId===user.id&&hasPaidPass(b)&&b.bookingCode===c.code)
   );
   const userBookings = bookings.filter(
     (b) => (user.id && b.userId === user.id) || (user.email && b.userEmail === user.email)
@@ -186,20 +188,9 @@ export const UserProfilePage: React.FC<UserProfilePageProps> = ({ onClaimCoupon,
     showToast.info(t('toastSignedOut'));
   };
 
-  const handleShowCouponQr = async (coupon: Coupon) => {
-    try {
-      const qrDataUrl = await QRCode.toDataURL(coupon.qrCodeData || coupon.code, {
-        width: 320,
-        margin: 2,
-        color: {
-          dark: '#0C5CAB',
-          light: '#FFFFFF',
-        },
-      });
-      setSelectedCouponQr({ coupon, url: qrDataUrl });
-    } catch (err) {
-      console.error('Error generating QR code:', err);
-    }
+  const handleShowCouponQr = (coupon: Coupon) => {
+    if(userCoupons.some(c=>c.id===coupon.id&&c.code===coupon.code))setSelectedCouponQr({coupon});
+    else showToast.error('This pass is no longer available for redemption.');
   };
 
   // Extract initials dynamically from real user name
@@ -863,7 +854,7 @@ export const UserProfilePage: React.FC<UserProfilePageProps> = ({ onClaimCoupon,
                       <span className="px-2.5 py-0.5 rounded-full text-[10px] font-black bg-emerald-50 text-[#1FAE7B] border border-emerald-200/80">
                         {coupon.status.toUpperCase()}
                       </span>
-                      <span className="text-[10px] font-bold text-slate-400"><LocaleText value={"Expires:"}/>{new Date(coupon.expiresAt).toLocaleDateString()}
+                      <span className="text-[10px] font-bold text-slate-400"><LocaleText value={"Expires:"}/>{new Date(coupon.expiresAt||coupon.expiryDate).toLocaleDateString()}
                       </span>
                     </div>
 
@@ -1255,7 +1246,7 @@ export const UserProfilePage: React.FC<UserProfilePageProps> = ({ onClaimCoupon,
                     <div className="flex items-center justify-between">
                       <div className="font-extrabold text-[#1D6FE0]">{c.businessName}</div>
                       <span className="text-[10px] font-bold text-slate-400">
-                        {new Date(c.expiresAt).toLocaleDateString()}
+                        {new Date(c.expiresAt||c.expiryDate).toLocaleDateString()}
                       </span>
                     </div>
                     <div className="font-bold text-slate-900">{c.dealTitle}</div>
@@ -1601,7 +1592,7 @@ export const UserProfilePage: React.FC<UserProfilePageProps> = ({ onClaimCoupon,
       )}
 
       {/* 14. Coupon QR Code Pass Modal (Never trapped, Back & Close navigation) */}
-      {selectedCouponQr && (
+      {selectedCouponQr && userCoupons.some(c=>c.id===selectedCouponQr.coupon.id&&c.code===selectedCouponQr.coupon.code) && (
         <div
           role="dialog"
           aria-modal="true"
@@ -1645,11 +1636,7 @@ export const UserProfilePage: React.FC<UserProfilePageProps> = ({ onClaimCoupon,
             </div>
 
             <div className="bg-slate-50 p-4 rounded-2xl border border-slate-200 inline-block shadow-2xs">
-              <img
-                src={selectedCouponQr.url}
-                alt="QR Code Pass"
-                className="w-48 h-48 mx-auto rounded-xl shadow-xs bg-white p-1"
-              />
+              <VoucherQrSymbol value={selectedCouponQr.coupon.code} label="Voucher QR code"/>
             </div>
 
             <div className="flex items-center justify-between bg-slate-50 p-3 rounded-xl border border-slate-200">
@@ -1661,9 +1648,9 @@ export const UserProfilePage: React.FC<UserProfilePageProps> = ({ onClaimCoupon,
               </div>
               <button
                 type="button"
-                onClick={() => {
-                  navigator.clipboard.writeText(selectedCouponQr.coupon.code);
-                  showToast.success('Pass code copied to clipboard!');
+                onClick={async () => {
+                  try{await copyPublicText(selectedCouponQr.coupon.code);showToast.success('Pass code copied to clipboard!');}
+                  catch{showToast.error('Could not copy the pass code.');}
                 }}
                 className="px-2.5 py-1.5 bg-white hover:bg-blue-50 text-[#0C5CAB] border border-blue-200 rounded-lg text-xs font-bold transition-colors cursor-pointer flex items-center gap-1"
               >

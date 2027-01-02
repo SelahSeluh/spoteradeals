@@ -1,3 +1,4 @@
+import {PUBLIC_SHARE_ORIGIN,copyPublicText} from '../utils/publicShare';
 import {LocaleText} from './LocaleText';
 import React, { useState } from 'react';
 import {
@@ -25,8 +26,8 @@ export const LinkShareModal: React.FC<{ onClose: () => void }> = ({ onClose }) =
   const { showToast } = useToast();
   const [copiedId, setCopiedId] = useState<string | null>(null);
 
-  // Get current deployment origin
-  const sharedAppOrigin = window.location.origin;
+  // Shared links must remain reachable outside the current app.
+  const sharedAppOrigin = PUBLIC_SHARE_ORIGIN;
 
   const links = [
     {
@@ -101,11 +102,9 @@ export const LinkShareModal: React.FC<{ onClose: () => void }> = ({ onClose }) =
     },
   ];
 
-  const handleCopy = (id: string, textToCopy: string) => {
-    navigator.clipboard.writeText(textToCopy);
-    setCopiedId(id);
-    showToast.success(t('toastInfoCopied'));
-    setTimeout(() => setCopiedId(null), 2500);
+  const handleCopy = async (id: string, textToCopy: string) => {
+    try{await copyPublicText(textToCopy);setCopiedId(id);showToast.success(t('toastInfoCopied'));setTimeout(() => setCopiedId(null), 2500);}
+    catch{showToast.error(t('errorGeneric'));}
   };
 
   return (

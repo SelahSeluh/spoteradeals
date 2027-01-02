@@ -1,3 +1,4 @@
+import {publicDealLink,copyPublicText} from '../utils/publicShare';
 import {getDealCoordinates,calculateHaversineKm} from '../lib/geoUtils';
 import {confirmedOffer} from '../utils/catalogTrust';
 import {localizedAED,customerText,localizedNumber} from '../lib/customerLocale';
@@ -64,18 +65,9 @@ export const DealCard: React.FC<DealCardProps> = ({
 
   const handleCopyLink = async (e: React.MouseEvent) => {
     e.stopPropagation();
-    const dealUrl = `${window.location.origin}/#deal/${deal.id}`;
+    const dealUrl = publicDealLink(deal.id);
     try {
-      if (navigator.clipboard && navigator.clipboard.writeText) {
-        await navigator.clipboard.writeText(dealUrl);
-      } else {
-        const input = document.createElement('input');
-        input.value = dealUrl;
-        document.body.appendChild(input);
-        input.select();
-        document.execCommand('copy');
-        document.body.removeChild(input);
-      }
+      await copyPublicText(dealUrl);
       showToast.success(customerText('Link copied!',language));
     } catch {
       showToast.error(customerText('Could not copy link',language));
