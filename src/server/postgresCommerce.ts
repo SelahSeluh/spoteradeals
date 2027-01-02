@@ -161,7 +161,10 @@ export async function writeChanges(client:Queryable,before:Commerce,after:Commer
  }
 }
 export async function transactPostgres<T>(change:(state:Commerce)=>T,scope=fullScope){
- const pool=dbPool();
+ return transactWithPool(dbPool(),change,scope);
+}
+// Dependency injection lets isolated CI exercise the exact production transaction and retry path without production credentials.
+export async function transactWithPool<T>(pool:Pool,change:(state:Commerce)=>T,scope=fullScope){
  for(let attempt=0;attempt<5;attempt++){
   let client:PoolClient|undefined;
   try{client=await pool.connect();await client.query('begin isolation level serializable');const before=isScopedSnapshot(scope)?await readScopedSnapshot(client,scope):await (async()=>{await ensureImported(client!);return readRows(client!,scope)})();const after=structuredClone(before);const value=change(after);await writeChanges(client,before,after,scope);await client.query('commit');return value}

@@ -5,6 +5,10 @@
   "outputDirectory": "dist",
   "rewrites": [
     {
+      "source": "/v",
+      "destination": "/v/index.html"
+    },
+    {
       "source": "/sitemap.xml",
       "destination": "/api/status?route=sitemap"
     },
@@ -66,6 +70,32 @@
     }
   ],
   "headers": [
+    {
+      "source": "/v",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "no-store"
+        },
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex, nofollow, noarchive"
+        }
+      ]
+    },
+    {
+      "source": "/v/index.html",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "no-store"
+        },
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex, nofollow, noarchive"
+        }
+      ]
+    },
     {
       "source": "/:view(bookings|settings|profile|admin|partners|rewards|booking-confirm|auth|dashboard|admin-dashboard|partner|vendors|vendor|wallet|vouchers|points|booking_confirm|favorites|saved|login|wishlist|membership|coupons)",
       "headers": [
@@ -138,5 +168,3 @@
     }
   ]
 }
-
-

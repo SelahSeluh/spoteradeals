@@ -1,9 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {buildVoucherSymbol,decodeVoucherPixels,normalizeVoucherCode,quietZone} from '../src/utils/qrCompatibility';
+import {buildVoucherSymbol,decodeVoucherPixels,normalizeVoucherCode,quietZone,encodeVoucherPayload,VOUCHER_LINK} from '../src/utils/qrCompatibility';
 import {redeem,emptyCommerce} from '../src/server/commerce';
 
-const reference='SP-FixTURE_a9-BcD_2qL9XzS7';
+const reference='SP-FixTURE_a9-BcD_2qL9XzS7Q';
 function raster(value:string,pixels:number,rotation=0,inverted=false){
   const symbol=buildVoucherSymbol(value)!;
   const modules=Array.from({length:symbol.size},()=>Array<boolean>(symbol.size).fill(false));
@@ -74,4 +74,13 @@ test('reference is not case-folded or shortened',()=>{
   assert.throws(()=>redeem(state,partner,reference.toUpperCase(),now),/not found/);
   assert.throws(()=>redeem(state,partner,reference.slice(-8),now),/not found/);
   assert.equal(state.auditLogs.length,0);
+});
+
+test('first-party camera link preserves exact reference; rejects foreign URLs and malformed links',()=>{
+ assert.equal(encodeVoucherPayload(reference),VOUCHER_LINK+reference);
+ assert.equal(normalizeVoucherCode(VOUCHER_LINK+reference),reference);
+ assert.equal(normalizeVoucherCode('https://example.invalid/v#'+reference),'');
+ assert.equal(normalizeVoucherCode(VOUCHER_LINK+'bad'),'');
+ assert.equal(normalizeVoucherCode(VOUCHER_LINK+reference+'?x=1'),'');
+ assert.equal(encodeVoucherPayload('legacy-promo-code'),'legacy-promo-code');
 });

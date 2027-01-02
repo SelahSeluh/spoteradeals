@@ -11,7 +11,8 @@ const require=createRequire(process.env.QA_PLAYWRIGHT_PACKAGE||import.meta.url);
 const localRequire=createRequire(import.meta.url);
 const {PNG}=localRequire('pngjs'),decode=localRequire('jsqr');
 const playwright=require('playwright'),engine=process.env.QA_ENGINE||'chromium';
-const reference='SP-FiXTuRE_9aBcD-q7Z2xL1';
+const reference='SP-FiXTuRE_9aBcD-q7Z2xL1XYZ';
+const payload='https://spoteradeals.com/v#'+reference;
 const out=resolve('qa-results',engine);mkdirSync(out,{recursive:true});
 const bundle=await build({
  stdin:{contents:`
@@ -59,6 +60,8 @@ const js=bundle.outputFiles[0].text;
 const assets=resolve('dist/assets');
 const css=readdirSync(assets).filter(x=>x.endsWith('.css')).map(x=>readFileSync(join(assets,x),'utf8')).join('\n');
 const server=createServer((req,res)=>{
+ if(req.url==='/v'){res.writeHead(200,{'Content-Type':'text/html'});return res.end(readFileSync('public/v/index.html','utf8'))}
+ if(req.url==='/voucher-reference.js'){res.writeHead(200,{'Content-Type':'text/javascript'});return res.end(readFileSync('public/voucher-reference.js','utf8'))}
  if(req.url==='/qr.js'){res.writeHead(200,{'Content-Type':'text/javascript'});return res.end(js)}
  if(req.url==='/qr.css'){res.writeHead(200,{'Content-Type':'text/css'});return res.end(css)}
  res.writeHead(200,{'Content-Type':'text/html'});res.end('<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="/qr.css"></head><body><div id="root"></div><script src="/qr.js"></script></body></html>');
@@ -78,12 +81,12 @@ async function scenario([name,width,height,dpr],camera=false){
   const bbox=await symbol.boundingBox();
   assert.ok(bbox&&bbox.width>=120&&bbox.width<=width&&Math.abs(bbox.width-bbox.height)<2,'QR should remain square and readable '+JSON.stringify(bbox));
   const png=await symbol.screenshot();const bitmap=PNG.sync.read(png);
-  assert.equal(decode(new Uint8ClampedArray(bitmap.data),bitmap.width,bitmap.height,{inversionAttempts:'attemptBoth'})?.data,reference,'actual rendered QR did not decode');
+  assert.equal(decode(new Uint8ClampedArray(bitmap.data),bitmap.width,bitmap.height,{inversionAttempts:'attemptBoth'})?.data,payload,'actual rendered QR did not decode');
   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=document.documentElement.clientWidth+3),'horizontal overflow');
   result.steps.push('rendered QR decoded at actual screenshot resolution');
   if(name==='unfolded'){
     await page.setViewportSize({width:280,height:653});
-    const after=PNG.sync.read(await symbol.screenshot());assert.equal(decode(new Uint8ClampedArray(after.data),after.width,after.height)?.data,reference);
+    const after=PNG.sync.read(await symbol.screenshot());assert.equal(decode(new Uint8ClampedArray(after.data),after.width,after.height)?.data,payload);
     await page.setViewportSize({width,height});result.steps.push('QR remained readable after folding and unfolding');
   }
   const scanner=page.getByTestId('vendor-qr-scanner');
@@ -126,6 +129,19 @@ async function scenario([name,width,height,dpr],camera=false){
       assert.equal(await page.evaluate(()=>window.__qr.calls.length),0);
       result.steps.push('late camera permission response disposed safely');
     }else result.steps.push('synthetic live camera unavailable in this browser; optical photo and manual path verified');
+  }
+  if(name==='pc'){
+    // A phone's ordinary QR camera opens a URL. Verify the destination shows exactly the original code,
+    // without automatically contacting the booking API or attempting any check-in.
+    const landing=await context.newPage(),requests=[];
+    landing.on('request',req=>requests.push(req.url()));
+    await landing.goto(url+'/v#'+reference);
+    await landing.locator('#reference').waitFor({state:'visible'});
+    assert.equal(await landing.locator('#reference').textContent(),reference);
+    assert.ok(!requests.some(u=>u.includes('/api/')));
+    assert.ok(requests.every(u=>!new URL(u).pathname.includes(reference)&&!new URL(u).search.includes(reference)));
+    await landing.close();
+    result.steps.push('ordinary-camera link opens a private reference page without redemption');
   }
   assert.deepEqual(errors,[]);
   result.passed=true;console.log('PASS QR',engine,name,result.steps.join('; '));

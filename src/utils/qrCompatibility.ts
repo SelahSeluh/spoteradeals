@@ -1,14 +1,26 @@
 import QRCode from 'qrcode';
 import jsQR from 'jsqr';
 
-// Encode the exact case-sensitive server token, never a URL or shortened reference.
+// New paid booking QR symbols include a first-party HTTPS link so an ordinary camera can open a safe reference page. The token is a fragment, never a query or path sent to the web server. Old raw references remain valid.
+const bookingReference=/^SP-[A-Za-z0-9_-]{24}$/;
+export const VOUCHER_LINK='https://spoteradeals.com/v#';
 export function normalizeVoucherCode(value:unknown):string {
-  return typeof value==='string'&&value.trim().length<=256?value.trim():'';
+  if(typeof value!=='string')return '';
+  const text=value.trim();
+  if(!text||text.length>256)return '';
+  if(text.startsWith(VOUCHER_LINK)){const code=text.slice(VOUCHER_LINK.length);return bookingReference.test(code)?code:'';}
+  // Never interpret a third-party URL as a booking code or navigate to it from a scanner.
+  if(/^[a-z][a-z0-9+.-]*:\/\//i.test(text)||/[\u0000-\u001f\u007f]/.test(text))return '';
+  return text;
+}
+export function encodeVoucherPayload(value:unknown):string {
+  const code=normalizeVoucherCode(value);
+  return bookingReference.test(code)?VOUCHER_LINK+code:code;
 }
 
 export const quietZone=4;
 export function buildVoucherSymbol(value:string){
-  const code=normalizeVoucherCode(value);
+  const code=encodeVoucherPayload(value);
   if(!code)return null;
   try{
     const {modules}=QRCode.create(code,{errorCorrectionLevel:'H'});
