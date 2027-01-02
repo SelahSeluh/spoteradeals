@@ -100,10 +100,7 @@ jobs:
               print(kind+'\t'+found['udid']+'\t'+found['name'])
           PY
           cat ios-simulator-results/selected.tsv
-          while IFS=
-          path: spoteradeals-ios-simulator.zip
-          if-no-files-found: error
-\t' read -r kind udid label; do
+          while IFS="$(printf '\t')" read -r kind udid label; do
             echo "Testing $label ($udid)"
             xcrun simctl boot "$udid" || true
             xcrun simctl bootstatus "$udid" -b
