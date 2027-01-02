@@ -31,8 +31,8 @@ jobs:
         env:
           SPOTERA_LOAD_TEST_ADMIN_URL: postgresql://spotera_test:isolated_ci_only@127.0.0.1:5432/spotera_load_test
           SPOTERA_LOAD_USERS: '100000'
-          SPOTERA_LOAD_REQUESTS: '10000'
-          SPOTERA_LOAD_CONCURRENCY: '500'
+          SPOTERA_LOAD_REQUESTS: '100000'
+          SPOTERA_LOAD_CONCURRENCY: '1000'
         run: |
           set -o pipefail
           node --import tsx scripts/scale-load-test.ts | tee scale-result.txt

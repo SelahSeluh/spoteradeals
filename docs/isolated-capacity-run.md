@@ -1,3 +1,5 @@
-# Isolated capacity run
+# Isolated capacity runs
 
-This QA-only branch runs the release candidate against a local disposable PostgreSQL 17 container. It seeds 100,000 synthetic accounts and 200,000 synthetic booking records, and tests 10,000 authenticated requests with up to 500 in flight, rate limits, oversell protection, voucher races, refunds, and report isolation. Results do not establish deployed production capacity. No production credentials, live bookings or paid services are used.
+The first run passed: 100,000 synthetic accounts, 200,000 bookings, 10,000 authenticated HTTP requests with 500 in flight, zero errors. It also passed quota, capacity contention, redemption, refund and reporting checks (run 53255617026).
+
+The next run increases the test to 100,000 authenticated requests with up to 1,000 in flight on the same disposable PostgreSQL 17 environment. Neither run uses hosted data, production credentials or live bookings, nor certifies production capacity.
