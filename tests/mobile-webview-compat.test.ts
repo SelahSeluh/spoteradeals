@@ -78,3 +78,30 @@ test('service worker: cached images remain available but cache-busted requests s
   assert.equal(await offlineWorker(cached)('/image.png'),cached);
   assert.equal((await offlineWorker(cached)('/image.png?v=2'))?.status,503);
 });
+
+
+const preflight=readFileSync(new URL('../public/native-webview-preflight.js',import.meta.url),'utf8');
+const fallback=readFileSync(new URL('../public/native-compatibility.html',import.meta.url),'utf8');
+function guard(css:any,abortController:any=class {}){
+  const paths:string[]=[];
+  runInContext(preflight,createContext({window:{CSS:css,AbortController:abortController,location:{replace:(path:string)=>paths.push(path)}}}));
+  return paths;
+}
+test('factory WebView lacking modern CSS redirects to the offline update screen',()=>{
+  assert.deepEqual(guard({supports:()=>false}),['/native-compatibility.html']);
+  assert.deepEqual(guard(undefined),['/native-compatibility.html']);
+});
+test('supported native WebViews start normally independent of device brand',()=>{
+  assert.deepEqual(guard({supports:()=>true,registerProperty(){}}),[]);
+});
+test('unsupported CSS feature checks or absent abort support redirect safely',()=>{
+  assert.deepEqual(guard({supports:()=>true}),[]);
+  assert.deepEqual(guard({supports:()=>{throw Error('unsupported')},registerProperty(){}}),['/native-compatibility.html']);
+  assert.deepEqual(guard({supports:()=>true,registerProperty(){}},null),['/native-compatibility.html']);
+});
+test('offline compatibility page is independent of app bundle and does not submit credentials or bookings',()=>{
+  assert.match(fallback,/Update Android System WebView or Google Chrome/);
+  assert.match(fallback,/https:\/\/spoteradeals\.com\//);
+  assert.doesNotMatch(fallback,/<script|<form|<input/i);
+  assert.match(fallback,/no payment or booking has been submitted/i);
+});

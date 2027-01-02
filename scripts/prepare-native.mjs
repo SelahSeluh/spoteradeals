@@ -8,8 +8,19 @@ const mode=process.argv[2];
 if(!existsSync(logo))throw Error('Approved Spotera logo not found');
 const list=(dir)=>readdirSync(dir,{withFileTypes:true}).flatMap(e=>e.isDirectory()?list(join(dir,e.name)):[join(dir,e.name)]);
 const replace=(file,fn)=>writeFileSync(file,fn(readFileSync(file,'utf8')));
+function nativePreflight(dir){
+ const html=join(dir,'index.html');
+ if(!existsSync(join(dir,'native-compatibility.html'))||!existsSync(join(dir,'native-webview-preflight.js')))throw Error('Missing offline native compatibility assets');
+ replace(html,s=>{
+   if(s.includes('src="/native-webview-preflight.js"'))return s;
+   if(!/<head\b[^>]*>/i.test(s))throw Error('Native HTML head missing');
+   return s.replace(/<head\b[^>]*>/i,head=>head+'\n<script src="/native-webview-preflight.js"></script>');
+ });
+ console.log('Native startup compatibility guard installed:',dir);
+}
 function android(){
  const root='android/app/src/main';
+ nativePreflight(join(root,'assets','public'));
  replace('android/variables.gradle',s=>{
    for(const name of ['compileSdkVersion','targetSdkVersion']){
      if(!new RegExp(name+'\\s*=\\s*\\d+').test(s))throw Error('Missing '+name);
@@ -51,6 +62,7 @@ function android(){
 }
 function ios(){
  const dir='ios/App/App';
+ nativePreflight(join(dir,'public'));
  const assets=join(dir,'Assets.xcassets','AppIcon.appiconset');
  let count=0;
  for(const file of list(assets)){
