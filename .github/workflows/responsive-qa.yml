@@ -1,0 +1,43 @@
+name: Cross-browser responsive QA
+on:
+  push:
+    branches: [feature/ios-android-app]
+  workflow_dispatch:
+jobs:
+  responsive:
+    strategy:
+      fail-fast: false
+      matrix:
+        engine: [chromium, webkit, firefox]
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - run: npm run build:web
+      - name: Install isolated browser test dependencies
+        run: |
+          npm install --prefix "$RUNNER_TEMP/spotera-browser" --no-save --no-audit --no-fund playwright@1.62.1 axe-core@4.10.3
+          "$RUNNER_TEMP/spotera-browser/node_modules/.bin/playwright" install --with-deps ${{ matrix.engine }}
+      - name: Exercise responsive app and account gates
+        env:
+          QA_ENGINE: ${{ matrix.engine }}
+          QA_PLAYWRIGHT_PACKAGE: ${{ runner.temp }}/spotera-browser/package.json
+        run: node scripts/responsive-smoke.mjs
+      - name: Exercise QR decoding and merchant scanner
+        if: always()
+        env:
+          QA_ENGINE: ${{ matrix.engine }}
+          QA_PLAYWRIGHT_PACKAGE: ${{ runner.temp }}/spotera-browser/package.json
+        run: node scripts/qr-browser-smoke.mjs
+      - name: Upload browser QA report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: spotera-responsive-${{ matrix.engine }}
+          path: qa-results/${{ matrix.engine }}/
+          if-no-files-found: warn

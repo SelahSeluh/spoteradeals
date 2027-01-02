@@ -1,0 +1,243 @@
+name: Mobile readiness checks
+on:
+  push:
+    branches: [feature/ios-android-app]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  web-validation:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Install locked dependencies
+        run: npm ci --no-audit --no-fund
+      - name: Block high and critical dependency vulnerabilities
+        run: npm audit --audit-level=high
+      - name: Typecheck
+        run: npm run lint
+      - name: Automated tests
+        run: npm test
+      - name: Web bundle
+        run: npm run build:web
+      - name: Check Capacitor config
+        run: npx cap doctor
+      - name: Android project generation
+        run: npx cap add android
+      - name: Android asset sync
+        run: npx cap sync android
+      - name: Install image conversion utility
+        run: sudo apt-get update -qq && sudo apt-get install -y imagemagick
+      - name: Apply native branding and permissions
+        run: node scripts/prepare-native.mjs android
+      - name: Install Android 36 SDK
+        run: |
+          SDK="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
+          if [ ! -f "$SDK/platforms/android-36/android.jar" ]; then
+            SDKMANAGER=$(find "$SDK/cmdline-tools" -type f -name sdkmanager | sort -V | tail -1)
+            test -n "$SDKMANAGER"
+            "$SDKMANAGER" --sdk_root="$SDK" 'platforms;android-36'
+          fi
+          test -f "$SDK/platforms/android-36/android.jar"
+      - name: Build debug APK and unsigned Play release bundle
+        run: cd android && chmod +x gradlew && ./gradlew assembleDebug bundleRelease
+      - name: Upload debug APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: spoteradeals-android-debug
+          path: android/app/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
+      - name: Verify Android target API
+        run: |
+          AAPT=$(find "$ANDROID_HOME/build-tools" -name aapt2 | sort -V | tail -1)
+          "$AAPT" dump badging android/app/build/outputs/apk/debug/app-debug.apk | grep "targetSdkVersion:'36'"
+      - name: Upload unsigned Android release bundle
+        uses: actions/upload-artifact@v4
+        with:
+          name: spoteradeals-android-unsigned-aab
+          path: android/app/build/outputs/bundle/release/*.aab
+          if-no-files-found: error
+  android-native-ui:
+    if: github.event_name != 'pull_request'
+    needs: web-validation
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      MAESTRO_CLI_NO_ANALYTICS: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: actions/download-artifact@v4
+        with:
+          name: spoteradeals-android-debug
+          path: native-apk
+      - name: Enable Android emulator hardware acceleration
+        run: |
+          test -e /dev/kvm
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Install official Maestro local CLI
+        run: |
+          curl --fail --silent --show-error --location https://get.maestro.mobile.dev -o "$RUNNER_TEMP/maestro-install.sh"
+          bash "$RUNNER_TEMP/maestro-install.sh"
+          echo "$HOME/.maestro/bin" >> "$GITHUB_PATH"
+          "$HOME/.maestro/bin/maestro" --version
+      - name: Launch and exercise the actual Android app
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          disable-animations: true
+          script: |
+            mkdir -p native-ui-results
+            adb install -r "$(find native-apk -name '*.apk' -type f | head -1)"
+            result=0; maestro test --format junit --output native-ui-results/junit.xml --debug-output native-ui-results tests/native-ui/guest.yaml || result=$?; adb logcat -d | grep -F '[Spotera Native API]' > native-ui-results/api-status.txt || true; adb exec-out screencap -p > native-ui-results/final.png; if [ "$result" -eq 0 ]; then bash scripts/native-auth-smoke.sh || result=$?; fi; exit "$result"
+      - name: Verify actual native API bridge responses
+        run: |
+          cat native-ui-results/api-status.txt
+          grep -F '/api/auth/me 200' native-ui-results/api-status.txt
+          grep -F '/api/public-catalog 200' native-ui-results/api-status.txt
+      - name: Upload Android interaction evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: spoteradeals-android-native-ui
+          path: native-ui-results/
+          if-no-files-found: warn
+  voucher-concurrency:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: spotera_test
+          POSTGRES_PASSWORD: isolated_ci_only
+          POSTGRES_DB: spotera_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U spotera_test -d spotera_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - name: Race identical and independent QR redemptions on real isolated PostgreSQL
+        env:
+          SPOTERA_ISOLATED_TEST_DB: postgresql://spotera_test:isolated_ci_only@127.0.0.1:5432/spotera_test
+        run: node --import tsx --test tests/postgres-concurrency.test.ts
+  ios-simulator:
+    if: github.event_name != 'pull_request'
+    strategy:
+      fail-fast: false
+      max-parallel: 3
+      matrix:
+        include:
+          - profile: compact-older
+            runner: macos-15
+          - profile: large-iphone
+            runner: macos-latest
+          - profile: ipad
+            runner: macos-latest
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 40
+    env:
+      DEVICE_PROFILE: ${{ matrix.profile }}
+      MAESTRO_CLI_NO_ANALYTICS: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - run: npm run build:web
+      - name: Generate iOS project
+        run: npx cap add ios
+      - run: npx cap sync ios
+      - run: node scripts/prepare-native.mjs ios
+      - name: Build unsigned iOS simulator application
+        run: |
+          xcodebuild -version
+          xcodebuild -workspace ios/App/App.xcworkspace -scheme App -configuration Debug -destination 'generic/platform=iOS Simulator' -derivedDataPath "$PWD/ios-build" CODE_SIGNING_ALLOWED=NO build
+          ditto -c -k --sequesterRsrc --keepParent ios-build/Build/Products/Debug-iphonesimulator/App.app spoteradeals-ios-simulator.zip
+      - name: Install official Maestro local CLI for iOS interaction testing
+        if: matrix.profile == 'compact-older' || matrix.profile == 'large-iphone'
+        run: |
+          curl --fail --silent --show-error --location https://get.maestro.mobile.dev -o "$RUNNER_TEMP/maestro-install.sh"
+          bash "$RUNNER_TEMP/maestro-install.sh"
+          echo "$HOME/.maestro/bin" >> "$GITHUB_PATH"
+          "$HOME/.maestro/bin/maestro" --version
+      - name: Launch on one representative Apple simulator
+        timeout-minutes: 25
+        run: |
+          mkdir -p ios-simulator-results
+          xcrun simctl list devices available -j > ios-simulator-results/devices.json
+          python3 - <<'PY' > ios-simulator-results/selected.tsv
+          import json,re,os
+          devices=json.load(open('ios-simulator-results/devices.json'))['devices']
+          profile=os.environ['DEVICE_PROFILE']
+          versions=sorted((r for r in devices if '.iOS-' in r),key=lambda r:tuple(map(int,re.findall(r'\d+',r))),reverse=profile!='compact-older')
+          preferences={'compact-older':['iPhone SE (3rd generation)','iPhone 16e','iPhone 17e','iPhone 16','iPhone 17'],'large-iphone':['iPhone 17 Pro Max','iPhone 16 Pro Max','iPhone 17 Pro'],'ipad':['iPad Pro 13-inch (M5)','iPad Pro 13-inch (M4)','iPad Air 13-inch (M4)','iPad (A16)']}[profile]
+          found=None
+          for runtime in versions:
+              for name in preferences:
+                  found=next((d for d in devices[runtime] if d['name']==name and d.get('isAvailable')),None)
+                  if found: break
+              if found: break
+          if found is None:raise SystemExit('No supported simulator for '+profile)
+          print(found['udid']+'\t'+found['name']+'\t'+runtime)
+          PY
+          cat ios-simulator-results/selected.tsv
+          IFS="$(printf '\t')" read -r udid label runtime < ios-simulator-results/selected.tsv
+          echo "Testing $label ($runtime)"
+          trap 'xcrun simctl shutdown "$udid" || true' EXIT
+          xcrun simctl boot "$udid" || true
+          xcrun simctl bootstatus "$udid" -b
+          xcrun simctl status_bar "$udid" override --time '9:41' || true
+          xcrun simctl install "$udid" ios-build/Build/Products/Debug-iphonesimulator/App.app
+          xcrun simctl get_app_container "$udid" com.spoteradeals.app app
+          xcrun simctl launch --terminate-running-process "$udid" com.spoteradeals.app | tee ios-simulator-results/launch.txt
+          sleep 10
+          xcrun simctl io "$udid" screenshot ios-simulator-results/launch.png
+          test -s ios-simulator-results/launch.png
+          xcrun simctl spawn "$udid" launchctl list > ios-simulator-results/processes.txt
+          grep -F 'com.spoteradeals.app' ios-simulator-results/processes.txt || { echo 'SpoteraDeals process not found after launch'; exit 1; }
+          if [ "$DEVICE_PROFILE" != 'ipad' ]; then
+            maestro --device "$udid" test --format junit --output ios-simulator-results/guest-junit.xml --debug-output ios-simulator-results/guest tests/native-ui/guest.yaml
+          fi
+      - name: Upload iOS launch smoke results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: spoteradeals-ios-device-smoke-${{ matrix.profile }}
+          path: ios-simulator-results/
+          if-no-files-found: warn
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: spoteradeals-ios-simulator-${{ matrix.profile }}
+          path: spoteradeals-ios-simulator.zip
+          if-no-files-found: error

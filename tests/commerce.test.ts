@@ -109,3 +109,16 @@ test('a booking date before the published offer start cannot be reserved',()=>{
 });
 
 test('paid no-show cannot reclaim points, including same-day or later cancellation',()=>{const state=emptyCommerce(),b=paid(state);for(const time of [Date.parse('2026-10-21T20:00:00Z'),now,now+30*86400000])assert.throws(()=>cancel(state,customer,b.id,time),/before the booked day/);assert.equal(state.users[0].refundPoints,undefined);assert.equal(state.pointsLedger,undefined);const expired=visibleBookings(state,customer,now+86400000)[0];assert.equal(expired.status,'no_show');assert.equal(expired.bookingCode,'');assert.equal(expired.qrCodeData,'')});
+
+test('100,000 independently confirmed bookings produce distinct 144-bit QR references',()=>{
+ const seen=new Set<string>();
+ for(let i=0;i<100000;i++){
+  const state=emptyCommerce();const id='qa-booking-'+i,sessionId='cs_test_'+i;
+  state.bookings.push({id,checkoutSessionId:sessionId,amountMinor:1000,date:input.date,status:'pending_payment',paymentStatus:'unpaid'});
+  const b=confirmPaidBooking(state,id,{sessionId,amountMinor:1000,currency:'aed',paymentStatus:'paid'},now);
+  assert.match(b.bookingCode,/^SP-[A-Za-z0-9_-]{24}$/);
+  assert.equal(b.qrCodeData,b.bookingCode);assert.equal(seen.has(b.bookingCode),false);seen.add(b.bookingCode);
+ }
+ assert.equal(seen.size,100000);
+ console.log('100000 confirmed-booking voucher references: all distinct');
+});

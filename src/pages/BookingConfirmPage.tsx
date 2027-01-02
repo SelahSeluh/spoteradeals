@@ -17,6 +17,8 @@ import {checkoutLabels} from '../utils/checkoutAccess';
 import {localizedAED} from '../lib/customerLocale';
 import {bookingPresentation,hasPaidPass} from '../utils/bookingStatus';
 import { BookingQr } from '../components/BookingQr';
+import {copyPublicText, PUBLIC_SHARE_ORIGIN} from '../utils/publicShare';
+import {encodeVoucherPayload,VOUCHER_LINK} from '../utils/qrCompatibility';
 
 export const BookingConfirmPage: React.FC = () => {
   const { language, bookings, deals, selectedBookingId, setActiveView } = useApp();
@@ -40,20 +42,11 @@ export const BookingConfirmPage: React.FC = () => {
   const handleShareTicket = async () => {
     if (!booking || !hasPaidPass(booking)) return;
     const shareText = `SpoteraDeals Ticket: ${deal?.title || 'Family Activity'} — Reference: ${booking.bookingCode}`;
-    if (navigator.share) {
-      try {
-        await navigator.share({
-          title: 'SpoteraDeals Ticket',
-          text: shareText,
-          url: window.location.href,
-        });
-      } catch (err) {
-        // cancelled
-      }
-    } else {
-      navigator.clipboard?.writeText(shareText);
-      showToast('Ticket details copied to clipboard!', 'success');
-    }
+    const payload=encodeVoucherPayload(booking.bookingCode);
+    const url=payload.startsWith(VOUCHER_LINK)?payload:PUBLIC_SHARE_ORIGIN+'/bookings';
+    if(navigator.share){try{await navigator.share({title:'SpoteraDeals Ticket',text:shareText,url});return;}catch(e){if(e instanceof Error&&e.name==='AbortError')return;}}
+    try{await copyPublicText(shareText+'\n'+url);showToast('Ticket details copied to clipboard!','success');}
+    catch{showToast('Could not share the ticket. Show the QR code to venue staff.','error');}
   };
 
   if (!booking) {

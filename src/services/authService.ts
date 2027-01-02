@@ -1,4 +1,5 @@
 import { User, AuthProvider } from '../types';
+import {completePendingLogout, hasPendingLogout, logoutRevision, requestSessionLogout} from '../utils/sessionLogout';
 
 export interface AuthResponse {
   success: boolean;
@@ -29,6 +30,7 @@ export const authService = {
    */
   async signInWithGoogle(payload: GoogleProfilePayload): Promise<AuthResponse> {
     try {
+      if(!await completePendingLogout())return {success:false,message:'Sign-out could not finish. Please reconnect and try again.'};
       const res = await fetch('/api/auth/google', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -76,6 +78,7 @@ export const authService = {
    */
   async signInWithEmail(email: string, pass: string): Promise<AuthResponse> {
     try {
+      if(!await completePendingLogout())return {success:false,message:'Sign-out could not finish. Please reconnect and try again.'};
       const cleanEmail = email.trim().toLowerCase();
       const res = await fetch('/api/auth/login', {
         method: 'POST',
@@ -125,6 +128,7 @@ export const authService = {
    */
   async signUpWithEmail(payload: EmailRegisterPayload): Promise<AuthResponse> {
     try {
+      if(!await completePendingLogout())return {success:false,message:'Sign-out could not finish. Please reconnect and try again.'};
       const cleanEmail = payload.email.trim().toLowerCase();
       const res = await fetch('/api/auth/register', {
         method: 'POST',
@@ -179,13 +183,15 @@ export const authService = {
    * Verify and restore session from token
    */
   async verifySession(token: string): Promise<AuthResponse> {
+    if(hasPendingLogout()){void completePendingLogout();return {success:false};}
+    const revision=logoutRevision();
     try {
       const res = await fetch('/api/auth/me', {
         headers: { Authorization: `Bearer ${token}`, 'Content-Type':'application/json' },
       });
       if (!res.ok) return { success: false };
       const data = await res.json();
-      if (data.authenticated && data.user) {
+      if (data.authenticated && data.user && revision===logoutRevision() && !hasPendingLogout()) {
         return {
           success: true,
           token,
@@ -218,16 +224,8 @@ export const authService = {
   /**
    * Server session logout
    */
-  async logout(token?: string | null): Promise<void> {
-    if (!token) return;
-    try {
-      await fetch('/api/auth/logout', {
-        method: 'POST',
-        headers: { Authorization: `Bearer ${token}`, 'Content-Type':'application/json' },
-      });
-    } catch (e) {
-      // ignore
-    }
+  async logout(_token?: string | null): Promise<void> {
+    await requestSessionLogout();
   },
 
   /**

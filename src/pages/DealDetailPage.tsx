@@ -1,3 +1,4 @@
+import {publicDealLink,copyPublicText} from '../utils/publicShare';
 import {capacityConfirmed} from '../utils/merchantSchedule';
 import {mapsLink} from '../lib/outing';
 import {confirmedOffer} from '../utils/catalogTrust';
@@ -143,18 +144,9 @@ export const DealDetailPage: React.FC<DealDetailPageProps> = ({ onClaimCoupon, o
 
   const handleCopyLink = async () => {
     if (!deal) return;
-    const dealUrl = `${window.location.origin}/#deal/${deal.id}`;
+    const dealUrl = publicDealLink(deal.id);
     try {
-      if (navigator.clipboard && navigator.clipboard.writeText) {
-        await navigator.clipboard.writeText(dealUrl);
-      } else {
-        const input = document.createElement('input');
-        input.value = dealUrl;
-        document.body.appendChild(input);
-        input.select();
-        document.execCommand('copy');
-        document.body.removeChild(input);
-      }
+      await copyPublicText(dealUrl);
       showToast.success(t('toastInfoCopied'));
     } catch {
       showToast.error(t('errorGeneric'));
@@ -163,7 +155,7 @@ export const DealDetailPage: React.FC<DealDetailPageProps> = ({ onClaimCoupon, o
 
   const handleShare = async () => {
     if (!deal) return;
-    const dealUrl = `${window.location.origin}/#deal/${deal.id}`;
+    const dealUrl = publicDealLink(deal.id);
     const shareData = {
       title: getLocalizedTitle(deal, language),
       text: `${getLocalizedTitle(deal, language)} on SpoteraDeals for AED ${deal.discountPrice}!`,
@@ -173,10 +165,10 @@ export const DealDetailPage: React.FC<DealDetailPageProps> = ({ onClaimCoupon, o
       try {
         await navigator.share(shareData);
       } catch (err) {
-        // cancelled
+        if(!(err instanceof Error&&err.name==='AbortError'))await handleCopyLink();
       }
     } else {
-      handleCopyLink();
+      await handleCopyLink();
     }
   };
 

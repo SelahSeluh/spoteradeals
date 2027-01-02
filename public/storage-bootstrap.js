@@ -1,5 +1,50 @@
       /* Safe storage polyfill for restricted or sandboxed iframe environments */
       (function() {
+        // Older Android System WebViews do not implement these APIs yet.
+        // Install only missing features, before the deferred React bundle executes.
+        if (typeof Object.hasOwn !== 'function') {
+          Object.defineProperty(Object, 'hasOwn', {
+            configurable: true,
+            writable: true,
+            value: function(object, key) {
+              return Object.prototype.hasOwnProperty.call(object, key);
+            }
+          });
+        }
+
+        // Older WebViews also lack AbortSignal.timeout, used by support and AI requests.
+        if (typeof AbortSignal !== 'undefined' && typeof AbortController !== 'undefined' && typeof AbortSignal.timeout !== 'function') {
+          Object.defineProperty(AbortSignal, 'timeout', {
+            configurable: true, writable: true,
+            value: function(milliseconds) {
+              if (typeof milliseconds !== 'number' || !isFinite(milliseconds) || milliseconds < 0) throw new TypeError('Invalid timeout');
+              var controller = new AbortController();
+              window.setTimeout(function(){ controller.abort(); }, Math.min(milliseconds, 2147483647));
+              return controller.signal;
+            }
+          });
+        }
+
+        // Motion's focus gesture probes :focus-visible through Element.matches.
+        // Older WebViews throw a SyntaxError for that selector. Preserve native
+        // behavior on newer devices and for all other selectors.
+        if (typeof Element !== 'undefined' && Element.prototype.matches) {
+          var nativeMatches = Element.prototype.matches;
+          try {
+            nativeMatches.call(document.documentElement, ':focus-visible');
+          } catch (error) {
+            if (error && error.name === 'SyntaxError') {
+              Element.prototype.matches = function(selector) {
+                if (typeof selector === 'string' && selector.trim() === ':focus-visible') {
+                  // Conservatively display focus feedback instead of suppressing it.
+                  return nativeMatches.call(this, ':focus');
+                }
+                return nativeMatches.call(this, selector);
+              };
+            }
+          }
+        }
+
         function createStorageStore() {
           var store = {};
           return {

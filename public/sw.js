@@ -1,4 +1,4 @@
-const CACHE_NAME = 'spotera-workspaces-v19';
+const CACHE_NAME = 'spotera-workspaces-v20';
 const STATIC_ASSETS = [
   '/spoteradeals-logo.png',
   '/icon-192.png',
@@ -13,7 +13,7 @@ const STATIC_ASSETS = [
 self.addEventListener('install', (event) => {
   event.waitUntil(
     caches.open(CACHE_NAME).then((cache) => {
-      return cache.addAll(STATIC_ASSETS);
+      return Promise.all(STATIC_ASSETS.map((asset) => cache.add(asset).catch(() => {})));
     })
   );
   self.skipWaiting();
@@ -34,64 +34,45 @@ self.addEventListener('activate', (event) => {
   self.clients.claim();
 });
 
-// Fetch strategy:
-// 1. Never intercept or cache API requests (/api/*)
-// 2. Network-first for HTML / navigation requests so shared links and app always get latest HTML
-// 3. Network-first for images with fallback to cache to avoid serving stale assets
+// Every intercepted request must resolve to a Response, even when offline or
+// when the cache is unavailable. Do not serve a stale cache-busted asset.
+const unavailable = () => new Response('', { status: 503, statusText: 'Service Unavailable' });
+async function cachedImage(request) {
+  try { return await (await caches.open(CACHE_NAME)).match(request); } catch { return undefined; }
+}
+async function freshImage(request) {
+  const response = await fetch(request);
+  if (response.ok && response.headers.get('Content-Type')?.startsWith('image/')) {
+    try { await (await caches.open(CACHE_NAME)).put(request, response.clone()); } catch { /* Cache is optional. */ }
+  }
+  return response;
+}
+
 self.addEventListener('fetch', (event) => {
   const url = new URL(event.request.url);
+  if (url.origin !== self.location.origin || event.request.method !== 'GET' || url.pathname.startsWith('/api/')) return;
 
-  // Exclude API requests
-  if (url.origin !== self.location.origin || event.request.method !== 'GET' || url.pathname.startsWith('/api/')) {
-    return;
-  }
-
-  // Network-first for HTML navigations
   if (event.request.mode === 'navigate' || event.request.headers.get('accept')?.includes('text/html')) {
     event.respondWith(
-      (async () => (await event.preloadResponse?.catch(()=>undefined)) || fetch(event.request))().catch(() => {
-        return new Response('<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>SpoteraDeals offline</title><h1>You are offline</h1><p>Reconnect and reload this page to continue.</p><a href="/">Try again</a></html>', {status:503, headers:{'Content-Type':'text/html; charset=utf-8'}});
-      })
+      (async () => (await event.preloadResponse?.catch(() => undefined)) || fetch(event.request))().catch(() =>
+        new Response('<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>SpoteraDeals offline</title><h1>You are offline</h1><p>Reconnect and reload this page to continue.</p><a href="/">Try again</a></html>', {status:503, headers:{'Content-Type':'text/html; charset=utf-8'}})
+      )
     );
     return;
   }
 
-  // If request has cache-busting query parameter (?v= or ?t=), always fetch fresh from network
   if (url.searchParams.has('v') || url.searchParams.has('t')) {
-    event.respondWith(fetch(event.request));
+    event.respondWith(fetch(event.request).catch(unavailable));
     return;
   }
 
-  // Release-versioned bundled artwork is public and immutable until the next worker update.
-  // Do not wait for the network when repeatedly switching tabs.
+  // Immutable bundled artwork remains cache-first; other images remain network-first.
   if (/^\/(places|find-your-next)\//.test(url.pathname) && /\.(?:webp|jpg|jpeg|png|svg)$/i.test(url.pathname)) {
-    event.respondWith((async()=>{const cache=await caches.open(CACHE_NAME);const hit=await cache.match(event.request);if(hit)return hit;const response=await fetch(event.request);if(response.ok&&response.headers.get('Content-Type')?.startsWith('image/'))await cache.put(event.request,response.clone()).catch(()=>{});return response;})());
+    event.respondWith((async () => (await cachedImage(event.request)) || freshImage(event.request))().catch(unavailable));
     return;
   }
-
-  // Network-first with cache fallback for other static images and icons
-  if (
-    url.pathname.endsWith('.webp') ||
-    url.pathname.endsWith('.png') ||
-    url.pathname.endsWith('.jpg') ||
-    url.pathname.endsWith('.jpeg') ||
-    url.pathname.endsWith('.ico') ||
-    url.pathname.endsWith('.svg')
-  ) {
-    event.respondWith(
-      fetch(event.request)
-        .then((networkRes) => {
-          if (networkRes && networkRes.status === 200) {
-            const resClone = networkRes.clone();
-            caches.open(CACHE_NAME).then((cache) => cache.put(event.request, resClone));
-          }
-          return networkRes;
-        })
-        .catch(() => {
-          return caches.match(event.request);
-        })
-    );
-    return;
+  if (/\.(?:webp|png|jpg|jpeg|ico|svg)$/i.test(url.pathname)) {
+    event.respondWith(freshImage(event.request).catch(async () => (await cachedImage(event.request)) || unavailable()));
   }
 });
 

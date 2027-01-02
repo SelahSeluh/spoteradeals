@@ -3,7 +3,11 @@ import {PaymentAvailability,useCheckoutAccess} from './PaymentAvailability';
 import {LocaleText} from './LocaleText';
 import {bookingTimeSlots,validBookingSchedule,OPEN_HOURS_SLOT} from '../utils/bookingSchedule';
 import React, { useState, useEffect, useRef } from 'react';
-import QRCode from 'qrcode';
+import {Capacitor} from '@capacitor/core';
+import {VoucherQrSymbol} from './VoucherQrSymbol';
+import {hasPaidPass} from '../utils/bookingStatus';
+import {copyPublicText} from '../utils/publicShare';
+import {encodeVoucherPayload,VOUCHER_LINK} from '../utils/qrCompatibility';
 import {
   X,
   CalendarCheck,
@@ -51,7 +55,6 @@ export const BookingModal: React.FC<BookingModalProps> = ({ deal, onClose }) => 
   const isSubmittingRef = useRef<boolean>(false);
 
   const [confirmedBooking, setConfirmedBooking] = useState<Booking | null>(null);
-  const [qrUrl, setQrUrl] = useState<string>('');
   const [isCopied, setIsCopied] = useState<boolean>(false);
 
   // Close on Escape key or mobile back navigation
@@ -65,21 +68,6 @@ export const BookingModal: React.FC<BookingModalProps> = ({ deal, onClose }) => 
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [onClose]);
 
-  // Generate high quality QR code upon booking confirmation
-  useEffect(() => {
-    if (confirmedBooking) {
-      QRCode.toDataURL(confirmedBooking.bookingCode, {
-        width: 280,
-        margin: 2,
-        color: {
-          dark: '#0A2540',
-          light: '#FFFFFF',
-        },
-      })
-        .then((url) => setQrUrl(url))
-        .catch((err) => console.error('QR Generation error:', err));
-    }
-  }, [confirmedBooking]);
 
   useEffect(()=>{setTimeSlot(bookingTimeSlots(deal||{})[0]||'')},[deal?.id,JSON.stringify(deal?.bookingTimeSlots)]);
 
@@ -119,7 +107,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({ deal, onClose }) => 
         totalPrice, access.pointsOnly
       );
 
-      if(booking.status!=='confirmed')return;
+      if(!hasPaidPass(booking))return;
       setConfirmedBooking(booking);
       setStep('ticket');
       showToast.success('Payment verified. Your pass is ready.');
@@ -132,12 +120,22 @@ export const BookingModal: React.FC<BookingModalProps> = ({ deal, onClose }) => 
     }
   };
 
-  const handleCopyCode = () => {
-    if (!confirmedBooking) return;
-    navigator.clipboard.writeText(confirmedBooking.bookingCode);
-    setIsCopied(true);
-    showToast.success('Booking reference copied to clipboard!');
-    setTimeout(() => setIsCopied(false), 2500);
+  const handleCopyCode = async () => {
+    if (!confirmedBooking||!hasPaidPass(confirmedBooking)) return;
+    try{
+      await copyPublicText(confirmedBooking.bookingCode);
+      setIsCopied(true);
+      showToast.success('Booking reference copied to clipboard!');
+      setTimeout(() => setIsCopied(false), 2500);
+    }catch{showToast.error('Could not copy the reference. Show the QR code to venue staff.');}
+  };
+  const handleShareOrPrint = async () => {
+    if(!confirmedBooking||!hasPaidPass(confirmedBooking))return;
+    if(!Capacitor.isNativePlatform()){window.print();return;}
+    const payload=encodeVoucherPayload(confirmedBooking.bookingCode);
+    const text='SpoteraDeals booking reference: '+confirmedBooking.bookingCode;
+    if(navigator.share){try{await navigator.share({title:'SpoteraDeals pass',text,...(payload.startsWith(VOUCHER_LINK)?{url:payload}:{})});return;}catch(e){if(e instanceof Error&&e.name==='AbortError')return;}}
+    try{await copyPublicText(payload.startsWith(VOUCHER_LINK)?payload:text);showToast.success('Booking reference copied to clipboard!');}catch{showToast.error('Could not share the reference. Show the QR code to venue staff.');}
   };
 
   return (
@@ -414,7 +412,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({ deal, onClose }) => 
         {/* ========================================================================= */}
         {/* STEP 3: DIGITAL TICKET & QR CODE PASS (NEVER TRAP USER, CLEAR BACK & CLOSE) */}
         {/* ========================================================================= */}
-        {step === 'ticket' && confirmedBooking && (
+        {step === 'ticket' && confirmedBooking && hasPaidPass(confirmedBooking) && (
           <div className="p-5 sm:p-6 overflow-y-auto space-y-5 flex-1">
             {/* Top Confirmation Badge */}
             <div className="text-center space-y-2">
@@ -472,15 +470,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({ deal, onClose }) => 
                 {/* QR Code Presentation Box */}
                 <div className="bg-slate-50 rounded-2xl p-4 border border-slate-200 text-center space-y-2.5">
                   <div className="flex items-center justify-center">
-                    {qrUrl ? (
-                      <img
-                        src={qrUrl}
-                        alt="Booking QR Code Pass"
-                        className="w-48 h-48 rounded-xl border border-slate-200 shadow-xs bg-white p-1"
-                      />
-                    ) : (
-                      <div className="w-48 h-48 bg-slate-200 rounded-xl animate-pulse mx-auto" />
-                    )}
+                    <VoucherQrSymbol value={confirmedBooking.bookingCode} label="Booking QR code"/>
                   </div>
 
                   {/* Booking Reference with Copy Action */}
@@ -530,11 +520,11 @@ export const BookingModal: React.FC<BookingModalProps> = ({ deal, onClose }) => 
 
               <button
                 type="button"
-                onClick={() => window.print()}
+                onClick={handleShareOrPrint}
                 className="w-full py-2.5 text-slate-500 hover:text-slate-800 text-xs font-bold flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
               >
                 <Download className="w-3.5 h-3.5" />
-                <span><LocaleText value={"Print or Save Ticket PDF"}/></span>
+                <span><LocaleText value={Capacitor.isNativePlatform()?"Share booking reference":"Print or Save Ticket PDF"}/></span>
               </button>
             </div>
           </div>
