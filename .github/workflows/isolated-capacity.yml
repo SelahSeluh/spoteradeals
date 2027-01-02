@@ -1,0 +1,44 @@
+name: Isolated capacity regression
+on:
+  push:
+    branches: [qa/spotera-isolated-scale-20270102]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  scale:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: spotera_test
+          POSTGRES_PASSWORD: isolated_ci_only
+          POSTGRES_DB: spotera_load_test
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U spotera_test -d spotera_load_test"
+          --health-interval 5s --health-timeout 5s --health-retries 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - name: Load synthetic dataset and exercise real isolated HTTP and PostgreSQL
+        env:
+          SPOTERA_LOAD_TEST_ADMIN_URL: postgresql://spotera_test:isolated_ci_only@127.0.0.1:5432/spotera_load_test
+          SPOTERA_LOAD_USERS: '100000'
+          SPOTERA_LOAD_REQUESTS: '10000'
+          SPOTERA_LOAD_CONCURRENCY: '500'
+        run: |
+          set -o pipefail
+          node --import tsx scripts/scale-load-test.ts | tee scale-result.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: isolated-capacity-results
+          path: scale-result.txt
+          if-no-files-found: warn
