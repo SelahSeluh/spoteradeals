@@ -80,8 +80,10 @@ jobs:
           xcrun simctl spawn "$udid" launchctl list > ios-simulator-results/processes.txt
           grep -F 'com.spoteradeals.app' ios-simulator-results/processes.txt || { echo 'SpoteraDeals process not found after launch'; exit 1; }
           if [ "$DEVICE_PROFILE" != 'ipad' ]; then
-            MAESTRO_DEVICE="$udid" bash scripts/native-auth-smoke.sh
-            cp native-ui-results/auth-status.txt ios-simulator-results/auth-status.txt
+            result=0
+            MAESTRO_DEVICE="$udid" bash scripts/native-auth-smoke.sh || result=$?
+            cp native-ui-results/auth-status.txt ios-simulator-results/auth-status.txt 2>/dev/null || true
+            exit "$result"
           fi
       - name: Upload iOS launch smoke results
         if: always()
