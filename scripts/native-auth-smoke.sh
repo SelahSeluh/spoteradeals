@@ -32,5 +32,7 @@ python3 -c 'import sys,json;assert json.load(sys.stdin).get("success") is True' 
 grep -q spotera_account "$TMP/cookies"
 printf '%s\n' 'Disposable customer registered successfully.' > native-ui-results/auth-status.txt
 # Do not publish credential-containing auth flow screenshots or debug reports.
-maestro test -e QA_EMAIL="$QA_EMAIL" -e QA_PASSWORD="$QA_PASSWORD" --debug-output "$TMP/auth-debug" tests/native-ui/auth.yaml
+device_args=()
+if [ -n "${MAESTRO_DEVICE:-}" ]; then device_args=(--device "$MAESTRO_DEVICE"); fi
+maestro "${device_args[@]}" test -e QA_EMAIL="$QA_EMAIL" -e QA_PASSWORD="$QA_PASSWORD" --debug-output "$TMP/auth-debug" tests/native-ui/auth.yaml
 printf '%s\n' 'Native login, profile, sign out and relaunch passed.' >> native-ui-results/auth-status.txt
